@@ -1,0 +1,17 @@
+[
+  { "iso2": "BD", "iso3": "BGD", "name": "Bangladesh", "nameBn": "বাংলাদেশ", "callingCode": "+880", "currencyCode": "BDT", "flagEmoji": "🇧🇩", "capital": "Dhaka" },
+  { "iso2": "TH", "iso3": "THA", "name": "Thailand", "nameBn": "থাইল্যান্ড", "callingCode": "+66", "currencyCode": "THB", "flagEmoji": "🇹🇭", "capital": "Bangkok" },
+  { "iso2": "MY", "iso3": "MYS", "name": "Malaysia", "nameBn": "মালয়েশিয়া", "callingCode": "+60", "currencyCode": "MYR", "flagEmoji": "🇲🇾", "capital": "Kuala Lumpur" },
+  { "iso2": "SG", "iso3": "SGP", "name": "Singapore", "nameBn": "সিঙ্গাপুর", "callingCode": "+65", "currencyCode": "SGD", "flagEmoji": "🇸🇬", "capital": "Singapore" },
+  { "iso2": "SA", "iso3": "SAU", "name": "Saudi Arabia", "nameBn": "সৌদি আরব", "callingCode": "+966", "currencyCode": "SAR", "flagEmoji": "🇸🇦", "capital": "Riyadh" },
+  { "iso2": "AE", "iso3": "ARE", "name": "United Arab Emirates", "nameBn": "সংযুক্ত আরব আমিরাত", "callingCode": "+971", "currencyCode": "AED", "flagEmoji": "🇦🇪", "capital": "Abu Dhabi" },
+  { "iso2": "GB", "iso3": "GBR", "name": "United Kingdom", "nameBn": "যুক্তরাজ্য", "callingCode": "+44", "currencyCode": "GBP", "flagEmoji": "🇬🇧", "capital": "London" },
+  { "iso2": "US", "iso3": "USA", "name": "United States", "nameBn": "মার্কিন যুক্তরাষ্ট্র", "callingCode": "+1", "currencyCode": "USD", "flagEmoji": "🇺🇸", "capital": "Washington, D.C." },
+  { "iso2": "CA", "iso3": "CAN", "name": "Canada", "nameBn": "কানাডা", "callingCode": "+1", "currencyCode": "CAD", "flagEmoji": "🇨🇦", "capital": "Ottawa" },
+  { "iso2": "TR", "iso3": "TUR", "name": "Turkey", "nameBn": "তুরস্ক", "callingCode": "+90", "currencyCode": "TRY", "flagEmoji": "🇹🇷", "capital": "Ankara" },
+  { "iso2": "IN", "iso3": "IND", "name": "India", "nameBn": "ভারত", "callingCode": "+91", "currencyCode": "INR", "flagEmoji": "🇮🇳", "capital": "New Delhi" },
+  { "iso2": "MV", "iso3": "MDV", "name": "Maldives", "nameBn": "মালদ্বীপ", "callingCode": "+960", "currencyCode": "MVR", "flagEmoji": "🇲🇻", "capital": "Malé" },
+  { "iso2": "LK", "iso3": "LKA", "name": "Sri Lanka", "nameBn": "শ্রীলঙ্কা", "callingCode": "+94", "currencyCode": "LKR", "flagEmoji": "🇱🇰", "capital": "Colombo" },
+  { "iso2": "QA", "iso3": "QAT", "name": "Qatar", "nameBn": "কাতার", "callingCode": "+974", "currencyCode": "QAR", "flagEmoji": "🇶🇦", "capital": "Doha" },
+  { "iso2": "JP", "iso3": "JPN", "name": "Japan", "nameBn": "জাপান", "callingCode": "+81", "currencyCode": "JPY", "flagEmoji": "🇯🇵", "capital": "Tokyo" }
+]

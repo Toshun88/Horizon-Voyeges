@@ -1,0 +1,8 @@
+code,name,nameBn,district,division,zone,lat,lng,platformCount,isJunction,facilities,stationStatus
+DA,Dhaka (Kamalapur),ঢাকা (কমলাপুর),Dhaka,Dhaka,EAST,23.7317,90.4261,9,TRUE,"[""VIP_LOUNGE"",""WAITING_ROOM"",""PRAYER_ROOM"",""FOOD_COURT"",""WHEELCHAIR""]",ACTIVE
+AP,Dhaka Airport (Biman Bandar),ঢাকা বিমানবন্দর,Dhaka,Dhaka,EAST,23.8517,90.4082,4,FALSE,"[""WAITING_ROOM"",""WHEELCHAIR"",""PARKING""]",ACTIVE
+CA,Chattogram,চট্টগ্রাম,Chattogram,Chattogram,EAST,22.3353,91.8286,8,TRUE,"[""VIP_LOUNGE"",""WAITING_ROOM"",""PRAYER_ROOM"",""FOOD_COURT""]",ACTIVE
+CXB,Cox's Bazar Iconic,কক্সবাজার আইকনিক,Cox's Bazar,Chattogram,EAST,21.4632,91.9861,6,FALSE,"[""VIP_LOUNGE"",""LUGGAGE_LOCKER"",""FOOD_COURT"",""WHEELCHAIR""]",ACTIVE
+SY,Sylhet,সিলেট,Sylhet,Sylhet,EAST,24.8812,91.8703,4,FALSE,"[""WAITING_ROOM"",""PRAYER_ROOM""]",ACTIVE
+RJH,Rajshahi,রাজশাহী,Rajshahi,Rajshahi,WEST,24.3745,88.6042,5,TRUE,"[""WAITING_ROOM"",""FOOD_COURT""]",ACTIVE
+KHL,Khulna,খুলনা,Khulna,Khulna,WEST,22.8188,89.5544,4,TRUE,"[""WAITING_ROOM"",""PRAYER_ROOM""]",ACTIVE

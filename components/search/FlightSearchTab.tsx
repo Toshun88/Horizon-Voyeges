@@ -1,0 +1,438 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Plane,
+  ArrowLeftRight,
+  Calendar,
+  Users,
+  Search,
+  ChevronDown,
+  Plus,
+  Minus,
+  Check,
+} from 'lucide-react';
+import { useSearchStore } from '@/store/searchStore';
+import { useTranslation } from '@/lib/translations';
+import AirportSelectModal, { AirportOption } from './AirportSelectModal';
+
+export function FlightSearchTab() {
+  const router = useRouter();
+  const { t } = useTranslation();
+  const { flightSearch, setFlightSearch, swapFlightAirports } = useSearchStore();
+
+  const [modalType, setModalType] = useState<'from' | 'to' | null>(null);
+  const [passengerPopoverOpen, setPassengerPopoverOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const handleSelectAirport = (airport: AirportOption) => {
+    if (modalType === 'from') {
+      if (airport.code === flightSearch.toAirport) {
+        setErrorMsg('Departure and arrival airports cannot be identical');
+        return;
+      }
+      setFlightSearch({ fromAirport: airport.code, fromCity: airport.city });
+      setErrorMsg('');
+    } else if (modalType === 'to') {
+      if (airport.code === flightSearch.fromAirport) {
+        setErrorMsg('Departure and arrival airports cannot be identical');
+        return;
+      }
+      setFlightSearch({ toAirport: airport.code, toCity: airport.city });
+      setErrorMsg('');
+    }
+  };
+
+  const totalTravelers =
+    flightSearch.adults + flightSearch.children + flightSearch.infants;
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (flightSearch.fromAirport === flightSearch.toAirport) {
+      setErrorMsg('Origin and Destination airports must be different.');
+      return;
+    }
+
+    const queryParams = new URLSearchParams({
+      tripType: flightSearch.tripType,
+      from: flightSearch.fromAirport,
+      to: flightSearch.toAirport,
+      fromCity: flightSearch.fromCity,
+      toCity: flightSearch.toCity,
+      departureDate: flightSearch.departureDate,
+      adults: flightSearch.adults.toString(),
+      children: flightSearch.children.toString(),
+      infants: flightSearch.infants.toString(),
+      cabinClass: flightSearch.cabinClass,
+    });
+
+    if (flightSearch.tripType === 'roundTrip' && flightSearch.returnDate) {
+      queryParams.set('returnDate', flightSearch.returnDate);
+    }
+
+    router.push(`/flights?${queryParams.toString()}`);
+  };
+
+  return (
+    <div>
+      {/* Trip Type Selector */}
+      <div className="flex flex-wrap items-center gap-3 sm:gap-6 mb-4">
+        {(['oneWay', 'roundTrip', 'multiCity'] as const).map((type) => (
+          <label
+            key={type}
+            className="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-semibold text-slate-700 hover:text-brand-navy"
+          >
+            <input
+              type="radio"
+              name="tripType"
+              value={type}
+              checked={flightSearch.tripType === type}
+              onChange={() => setFlightSearch({ tripType: type })}
+              className="w-4 h-4 text-brand-orange border-slate-300 focus:ring-brand-orange"
+            />
+            <span>
+              {type === 'oneWay'
+                ? t('search.oneWay')
+                : type === 'roundTrip'
+                ? t('search.roundTrip')
+                : t('search.multiCity')}
+            </span>
+          </label>
+        ))}
+      </div>
+
+      {errorMsg && (
+        <div className="mb-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Main Grid */}
+      <form onSubmit={handleSearch} className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3">
+          {/* From Selector */}
+          <div className="md:col-span-3 relative">
+            <button
+              type="button"
+              onClick={() => setModalType('from')}
+              className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all group"
+            >
+              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                {t('search.from')}
+              </span>
+              <div className="flex items-center justify-between mt-1">
+                <div>
+                  <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
+                    {flightSearch.fromCity}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {flightSearch.fromAirport} Airport
+                  </span>
+                </div>
+                <span className="font-mono font-extrabold text-sm text-slate-400 group-hover:text-slate-800">
+                  {flightSearch.fromAirport}
+                </span>
+              </div>
+            </button>
+          </div>
+
+          {/* Desktop Swap Button */}
+          <div className="hidden md:flex md:col-span-1 items-center justify-center -mx-3 z-10">
+            <button
+              type="button"
+              onClick={swapFlightAirports}
+              className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-brand-orange text-slate-600 hover:text-brand-orange shadow-sm flex items-center justify-center transition-all hover:rotate-180 duration-200"
+              title="Swap Departure and Arrival"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Mobile Swap Button */}
+          <div className="flex md:hidden justify-center -my-2 z-10 relative">
+            <button
+              type="button"
+              onClick={swapFlightAirports}
+              className="w-9 h-9 rounded-full bg-white border border-slate-200 hover:border-brand-orange text-slate-600 hover:text-brand-orange shadow-md flex items-center justify-center transition-all hover:rotate-180 active:scale-95 duration-200"
+              title="Swap Departure and Arrival"
+              aria-label="Swap departure and arrival airports"
+            >
+              <ArrowLeftRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* To Selector */}
+          <div className="md:col-span-3 relative">
+            <button
+              type="button"
+              onClick={() => setModalType('to')}
+              className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all group"
+            >
+              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                {t('search.to')}
+              </span>
+              <div className="flex items-center justify-between mt-1">
+                <div>
+                  <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
+                    {flightSearch.toCity}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {flightSearch.toAirport} Airport
+                  </span>
+                </div>
+                <span className="font-mono font-extrabold text-sm text-slate-400 group-hover:text-slate-800">
+                  {flightSearch.toAirport}
+                </span>
+              </div>
+            </button>
+          </div>
+
+          {/* Dates */}
+          <div
+            className={`${
+              flightSearch.tripType === 'roundTrip'
+                ? 'md:col-span-3 grid grid-cols-2 gap-2'
+                : 'md:col-span-2'
+            }`}
+          >
+            {/* Departure Date */}
+            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                {t('search.departure')}
+              </span>
+              <input
+                type="date"
+                required
+                value={flightSearch.departureDate}
+                min={new Date().toISOString().split('T')[0]}
+                onChange={(e) => setFlightSearch({ departureDate: e.target.value })}
+                className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer mt-1"
+              />
+            </div>
+
+            {/* Return Date (if Round Trip) */}
+            {flightSearch.tripType === 'roundTrip' && (
+              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                  {t('search.return')}
+                </span>
+                <input
+                  type="date"
+                  required
+                  value={flightSearch.returnDate || ''}
+                  min={flightSearch.departureDate}
+                  onChange={(e) => setFlightSearch({ returnDate: e.target.value })}
+                  className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer mt-1"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Travelers and Cabin Class Popover */}
+          <div
+            className={`relative ${
+              flightSearch.tripType === 'roundTrip' ? 'md:col-span-2' : 'md:col-span-3'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setPassengerPopoverOpen(!passengerPopoverOpen)}
+              className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all"
+            >
+              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                {t('search.travelersClass')}
+              </span>
+              <div className="flex items-center justify-between mt-1">
+                <div className="truncate">
+                  <span className="font-bold text-slate-900 text-sm">
+                    {totalTravelers} Traveler{totalTravelers > 1 ? 's' : ''}
+                  </span>
+                  <span className="block text-xs text-slate-500 capitalize">
+                    {flightSearch.cabinClass.replace('_', ' ').toLowerCase()}
+                  </span>
+                </div>
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              </div>
+            </button>
+
+            {passengerPopoverOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30 sm:hidden bg-slate-900/30 backdrop-blur-2xs"
+                  onClick={() => setPassengerPopoverOpen(false)}
+                />
+                <div
+                  className="absolute right-0 left-0 sm:left-auto top-full mt-2 w-full sm:w-72 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-100 p-4 z-40 animate-in fade-in zoom-in-95 mx-auto"
+                  onMouseLeave={() => setPassengerPopoverOpen(false)}
+                >
+                <div className="space-y-4">
+                  {/* Adults */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">Adults</p>
+                      <p className="text-[11px] text-slate-500">Age 12+ years</p>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={flightSearch.adults <= 1}
+                        onClick={() =>
+                          setFlightSearch({ adults: flightSearch.adults - 1 })
+                        }
+                        className="w-7 h-7 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-5 text-center font-bold text-sm">
+                        {flightSearch.adults}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={flightSearch.adults >= 9}
+                        onClick={() =>
+                          setFlightSearch({ adults: flightSearch.adults + 1 })
+                        }
+                        className="w-7 h-7 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Children */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">Children</p>
+                      <p className="text-[11px] text-slate-500">Age 2-11 years</p>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={flightSearch.children <= 0}
+                        onClick={() =>
+                          setFlightSearch({ children: flightSearch.children - 1 })
+                        }
+                        className="w-7 h-7 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-5 text-center font-bold text-sm">
+                        {flightSearch.children}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={flightSearch.children >= 8}
+                        onClick={() =>
+                          setFlightSearch({ children: flightSearch.children + 1 })
+                        }
+                        className="w-7 h-7 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Infants */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">Infants</p>
+                      <p className="text-[11px] text-slate-500">Under 2 years (on lap)</p>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={flightSearch.infants <= 0}
+                        onClick={() =>
+                          setFlightSearch({ infants: flightSearch.infants - 1 })
+                        }
+                        className="w-7 h-7 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-5 text-center font-bold text-sm">
+                        {flightSearch.infants}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={flightSearch.infants >= flightSearch.adults}
+                        onClick={() =>
+                          setFlightSearch({ infants: flightSearch.infants + 1 })
+                        }
+                        className="w-7 h-7 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Cabin Class Selection */}
+                  <div className="pt-3 border-t border-slate-100">
+                    <p className="text-xs font-bold text-slate-700 uppercase mb-2">
+                      Cabin Class
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(['ECONOMY', 'PREMIUM_ECONOMY', 'BUSINESS', 'FIRST'] as const).map(
+                        (cls) => (
+                          <button
+                            key={cls}
+                            type="button"
+                            onClick={() => setFlightSearch({ cabinClass: cls })}
+                            className={`px-2 py-1.5 rounded-lg text-xs font-semibold text-left transition-colors flex items-center justify-between ${
+                              flightSearch.cabinClass === cls
+                                ? 'bg-brand-navy text-white'
+                                : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            <span>{cls.replace('_', ' ')}</span>
+                            {flightSearch.cabinClass === cls && (
+                              <Check className="w-3.5 h-3.5 text-brand-orange" />
+                            )}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPassengerPopoverOpen(false)}
+                    className="w-full py-2 bg-brand-orange hover:bg-brand-orange-hover text-white rounded-xl text-xs font-bold transition-colors"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+          </div>
+        </div>
+
+        {/* Submit Search Button */}
+        <div className="flex justify-end pt-2">
+          <button
+            type="submit"
+            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 transition-all duration-200 active:scale-95"
+          >
+            <Search className="w-4 h-4" />
+            <span>{t('search.searchFlights')}</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Airport Selection Modal */}
+      <AirportSelectModal
+        isOpen={modalType !== null}
+        onClose={() => setModalType(null)}
+        onSelect={handleSelectAirport}
+        title={
+          modalType === 'from'
+            ? 'Select Departure Airport'
+            : 'Select Destination Airport'
+        }
+      />
+    </div>
+  );
+}
+
+export default FlightSearchTab;

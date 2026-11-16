@@ -1,0 +1,2357 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                     String                  @id @default(uuid())
+  name                   String
+  email                  String?                 @unique
+  emailVerifiedAt        DateTime?
+  phone                  String?                 @unique
+  phoneVerifiedAt        DateTime?
+  passwordHash           String?
+  avatarUrl              String?
+  preferredLanguage      String                  @default("en") // "en" | "bn"
+  preferredCurrency      String                  @default("BDT") // "BDT" | "USD"
+  dateFormat             String                  @default("DD/MM/YYYY")
+  role                   String                  @default("CUSTOMER") // CUSTOMER, STAFF, AGENT, ADMIN
+  status                 String                  @default("ACTIVE") // ACTIVE, SUSPENDED, DELETED_PENDING, ANONYMIZED
+  totpSecretEncrypted    String?
+  totpEnabled            Boolean                 @default(false)
+  marketingConsent       Boolean                 @default(false)
+  marketingConsentAt     DateTime?
+  marketingConsentSource String?
+  termsAcceptedAt        DateTime?
+  termsVersion           String?                 @default("1.0")
+  failedLoginCount       Int                     @default(0)
+  lockedUntil            DateTime?
+  deletionScheduledAt    DateTime?
+  loyaltyPoints          Int                     @default(0)
+  referralCode           String?                 @unique
+  referredByUserId       String?
+  gender                 String?
+  dateOfBirth            String?
+  nationality            String?                 @default("Bangladeshi")
+  address                String?
+  emergencyContactName   String?
+  emergencyContactPhone  String?
+  billingName            String?
+  billingAddress         String?
+  billingBusinessName    String?
+  billingBinVat          String?
+  lastLoginAt            DateTime?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+
+  accounts               Account[]
+  sessions               AuthSession[]
+  verificationTokens     VerificationToken[]
+  otpCodes               OtpCode[]
+  passwordResetTokens    PasswordResetToken[]
+  loginAttempts          LoginAttempt[]
+  trustedDevices         TrustedDevice[]
+  recoveryCodes          TwoFactorRecoveryCode[]
+  travelers              Traveler[]
+  bookingIntents         BookingIntent[]
+  bookingDrafts          BookingDraft[]
+  bookings               Booking[]
+  wishlistItems          WishlistItem[]
+  savedSearches          SavedSearch[]
+  priceAlerts            PriceAlert[]
+  notificationPref       NotificationPreference?
+  addresses              UserAddress[]
+  coupons                CouponWallet[]
+  consents               ConsentRecord[]
+  agentProfile           AgentProfile?
+  staffProfile           StaffProfile?
+  customer               Customer?
+
+  @@index([email])
+  @@index([phone])
+  @@index([role, status])
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider              String    // GOOGLE, APPLE, FACEBOOK
+  providerAccountId     String
+  accessTokenEncrypted  String?
+  refreshTokenEncrypted String?
+  expiresAt             Int?
+  tokenType             String?
+  scope                 String?
+  idToken               String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model AuthSession {
+  id                String    @id @default(uuid())
+  sessionTokenHash  String    @unique
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress         String?
+  userAgent         String?
+  deviceName        String?   @default("Web Browser")
+  browser           String?
+  os                String?
+  approxLocation    String?   @default("Dhaka, Bangladesh")
+  rememberMe        Boolean   @default(false)
+  twoFactorVerified Boolean   @default(false)
+  reauthenticatedAt DateTime?
+  lastActiveAt      DateTime  @default(now())
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id         String    @id @default(uuid())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identifier String    // normalized email or phone
+  tokenHash  String    @unique
+  purpose    String    @default("EMAIL_VERIFY") // EMAIL_VERIFY, EMAIL_CHANGE, PHONE_CHANGE
+  newValue   String?
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([identifier, purpose])
+}
+
+model OtpCode {
+  id          String    @id @default(uuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  target      String    // normalized phone (+8801...) or email
+  channel     String    @default("SMS") // SMS, EMAIL, WHATSAPP
+  purpose     String    @default("LOGIN") // SIGNUP, LOGIN, RESET_PASSWORD, VERIFY_PHONE, VERIFY_EMAIL, MERGE_BOOKING, REAUTH
+  codeHash    String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  ipAddress   String?
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([target, purpose, consumedAt])
+  @@index([createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  ipAddress String?
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model LoginAttempt {
+  id               String   @id @default(uuid())
+  userId           String?
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  identifier       String   // normalized email or phone (masked if unknown)
+  method           String   @default("EMAIL") // EMAIL, PHONE_OTP, GOOGLE, ADMIN_2FA
+  ipAddress        String?
+  userAgent        String?
+  success          Boolean  @default(false)
+  failureReason    String?
+  isSuspicious     Boolean  @default(false)
+  reviewedByAdmin  Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@index([identifier, createdAt])
+  @@index([ipAddress, createdAt])
+  @@index([isSuspicious, reviewedByAdmin])
+}
+
+model TrustedDevice {
+  id                    String   @id @default(uuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceFingerprintHash String
+  deviceName            String
+  browser               String?
+  os                    String?
+  ipAddress             String?
+  lastUsedAt            DateTime @default(now())
+  expiresAt             DateTime
+  createdAt             DateTime @default(now())
+
+  @@unique([userId, deviceFingerprintHash])
+}
+
+model TwoFactorRecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, usedAt])
+}
+
+model Traveler {
+  id                   String    @id @default(uuid())
+  userId               String?
+  user                 User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                String    @default("MR") // MR, MRS, MS, MSTR, MISS
+  firstName            String
+  lastName             String
+  fullNameOnId         String?
+  dateOfBirth          String
+  gender               String    // MALE, FEMALE, OTHER
+  nationality          String    @default("Bangladeshi")
+  idType               String    @default("NID") // NID, BIRTH_REGISTRATION, PASSPORT
+  idNumberEncrypted    String?   // AES-256-GCM encrypted ID number
+  idNumberMasked       String?   // Masked display e.g. "*********9123"
+  keyVersion           Int       @default(1)
+  passportNumber       String?   // Kept only as masked or null; real value in encryptedData/idNumberEncrypted
+  passportIssueDate    String?
+  passportExpiry       String?
+  issuingCountry       String?   @default("Bangladesh")
+  nidNumber            String?   // Kept only as masked or null
+  idNumberHash         String?   // SHA-256 hash of plaintext ID for duplicate detection
+  email                String?
+  phone                String?
+  mealPreference       String?
+  seatPreference       String?
+  encryptedData        String?   // AES-256-GCM encrypted JSON blob for full sensitive passport/nid/birth_reg
+  frequentFlyerAirline String?
+  frequentFlyerNumber  String?
+  relationship         String    @default("SELF") // SELF, SPOUSE, CHILD, PARENT, COLLEAGUE, OTHER
+  isPrimary            Boolean   @default(false)
+  isDefault            Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @default(now()) @updatedAt
+
+  @@index([userId])
+}
+
+model WishlistItem {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemType     String   // HOTEL, PACKAGE, ROUTE, FLIGHT
+  itemSlug     String
+  itemTitle    String
+  itemMetaJson String?
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, itemType, itemSlug])
+  @@index([userId])
+}
+
+model SavedSearch {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  searchType   String   // FLIGHT, HOTEL, BUS, LAUNCH, TRAIN
+  fromLocation String
+  toLocation   String
+  queryJson    String
+  label        String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PriceAlert {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productType     String    // FLIGHT, HOTEL, BUS, TRAIN
+  routeOrSlug     String
+  targetPriceBDT  Int
+  currentPriceBDT Int?
+  active          Boolean   @default(true)
+  lastTriggeredAt DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([userId, active])
+}
+
+model NotificationPreference {
+  id                     String   @id @default(uuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingUpdatesEmail    Boolean  @default(true) // Required
+  bookingUpdatesSms      Boolean  @default(true) // Required
+  bookingUpdatesWhatsapp Boolean  @default(true)
+  tripRemindersEmail     Boolean  @default(true)
+  tripRemindersSms       Boolean  @default(true)
+  tripRemindersWhatsapp  Boolean  @default(false)
+  offersEmail            Boolean  @default(false)
+  offersSms              Boolean  @default(false)
+  offersWhatsapp         Boolean  @default(false)
+  newsletterEmail        Boolean  @default(false)
+  updatedAt              DateTime @updatedAt
+}
+
+model UserAddress {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String   @default("HOME") // HOME, WORK, BILLING
+  street     String
+  area       String?
+  city       String   @default("Dhaka")
+  postalCode String?
+  country    String   @default("Bangladesh")
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model CouponWallet {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code           String
+  title          String
+  discountType   String    @default("PERCENTAGE") // PERCENTAGE, FIXED
+  discountValue  Int
+  minSpendBDT    Int       @default(1000)
+  maxDiscountBDT Int       @default(1500)
+  expiresAt      DateTime
+  usedAt         DateTime?
+  bookingId      String?
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, code])
+  @@index([userId, usedAt])
+}
+
+model ConsentRecord {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentType String   // TERMS_AND_PRIVACY, MARKETING_EMAIL, MARKETING_SMS, DATA_EXPORT, ACCOUNT_DELETION
+  version     String   @default("1.0")
+  granted     Boolean  @default(true)
+  source      String   @default("WEB_SIGNUP") // WEB_SIGNUP, PROFILE_SETTINGS, CHECKOUT_MODAL
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, consentType])
+}
+
+model AgentProfile {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agencyName            String
+  tradeLicenseNo        String
+  civilAviationNo       String?
+  contactPerson         String
+  businessPhone         String
+  businessAddress       String
+  commissionRatePercent Float     @default(5.0)
+  creditLimitPaisa      Int       @default(5000000) // BDT 50,000 default
+  usedCreditPaisa       Int       @default(0)
+  approvalStatus        String    @default("PENDING") // PENDING, APPROVED, REJECTED, SUSPENDED
+  approvedBy            String?
+  approvedAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+model Airport {
+  id             String   @id @default(uuid())
+  code           String   @unique // IATA code (DAC, CGP, CXB)
+  icao           String?  // ICAO code (VGHS, VGEG, VGCB)
+  name           String
+  nameBn         String?
+  city           String
+  cityBn         String?
+  country        String
+  countryCode    String
+  isDomestic     Boolean  @default(false)
+  featured       Boolean  @default(false)
+  lat            Float?
+  lng            Float?
+  timezone       String?  @default("Asia/Dhaka")
+  aliases        String?  // Search keywords / aliases e.g. "Coxs Bazar, কক্সবাজার, CXB"
+  source         String   @default("open-dataset") // "demo" | "manual" | "supplier" | "open-dataset"
+  sourceId       String?  // ID in OurAirports / OpenFlights
+  licenseNote    String?  @default("OurAirports / OpenFlights (CC0 / ODbL)")
+  lastUpdatedAt  DateTime @default(now())
+  lastVerifiedAt DateTime @default(now())
+
+  @@index([isDomestic, featured])
+  @@index([city])
+}
+
+model Airline {
+  id             String   @id @default(uuid())
+  code           String   @unique // IATA 2-letter code (BG, BS, VQ, EK)
+  icao           String?  // ICAO 3-letter code (BBC, UBG, NVQ, UAE)
+  name           String
+  callsign       String?
+  logo           String?
+  country        String   @default("Bangladesh")
+  aliases        String?
+  source         String   @default("open-dataset")
+  sourceId       String?
+  licenseNote    String?  @default("OpenFlights Airline Dataset (ODbL)")
+  lastUpdatedAt  DateTime @default(now())
+  lastVerifiedAt DateTime @default(now())
+}
+
+model Flight {
+  id              String   @id @default(uuid())
+  flightNumber    String
+  airlineCode     String
+  airlineName     String
+  fromAirportCode String
+  toAirportCode   String
+  departureTime   String
+  arrivalTime     String
+  durationMinutes Int
+  stops           Int      @default(0)
+  baggageKg       Int      @default(20)
+  refundable      Boolean  @default(true)
+  basePrice       Int
+  taxPrice        Int
+  cabinClass      String   @default("ECONOMY") // ECONOMY, BUSINESS
+  seatsAvailable  Int      @default(9)
+  aircraft        String   @default("Boeing 737-800")
+  source          String   @default("demo") // "demo" | "manual" | "supplier"
+  sourceId        String?
+  licenseNote     String?
+  lastUpdatedAt   DateTime @default(now())
+  lastVerifiedAt  DateTime @default(now())
+
+  @@index([fromAirportCode, toAirportCode, departureTime])
+  @@index([airlineCode])
+  @@index([basePrice])
+}
+
+model Hotel {
+  id             String   @id @default(uuid())
+  name           String
+  slug           String   @unique
+  starRating     Int      @default(4)
+  guestRating    Float    @default(4.5)
+  reviewCount    Int      @default(120)
+  location       String
+  city           String
+  area           String
+  country        String   @default("Bangladesh")
+  address        String
+  description    String
+  latitude       Float?
+  longitude      Float?
+  mainImage      String
+  images         String   // JSON array of image URLs
+  amenities      String   // JSON array of strings
+  featured       Boolean  @default(false)
+  startingPrice  Int
+  rooms          Room[]
+  source         String   @default("manual") // "demo" | "manual" | "supplier"
+  sourceId       String?  // ID in supplier feed (e.g. Hotelbeds code)
+  licenseNote    String?
+  lastUpdatedAt  DateTime @default(now())
+  lastVerifiedAt DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  @@index([city, starRating, startingPrice])
+  @@index([featured])
+}
+
+model Room {
+  id                String   @id @default(uuid())
+  hotelId           String
+  hotel             Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  name              String
+  bedType           String
+  maxOccupancy      Int      @default(2)
+  sizeSqFt          Int      @default(320)
+  description       String
+  amenities         String   // JSON array of strings
+  pricePerNight     Int
+  originalPrice     Int
+  availableCount    Int      @default(5)
+  images            String   // JSON array of image URLs
+  breakfastIncluded Boolean  @default(true)
+  freeCancellation  Boolean  @default(true)
+  source            String   @default("manual") // "demo" | "manual" | "supplier"
+  sourceId          String?
+  lastUpdatedAt     DateTime @default(now())
+  lastVerifiedAt    DateTime @default(now())
+
+  @@index([hotelId, pricePerNight])
+}
+
+model Package {
+  id              String   @id @default(uuid())
+  title           String
+  slug            String   @unique
+  destination     String
+  country         String   @default("Bangladesh")
+  durationDays    Int
+  durationNights  Int
+  pricePerPerson  Int
+  originalPrice   Int
+  supplierCost    Int?
+  markupPercent   Float?   @default(10.0)
+  maxGroupSize    Int?     @default(20)
+  availableCount  Int?     @default(10)
+  departureDates  String?  // JSON array of dates
+  mainImage       String
+  images          String   // JSON array
+  description     String
+  itinerary       String   // JSON array of { day: number, title: string, description: string }
+  inclusions      String   // JSON array
+  exclusions      String   // JSON array
+  isHajjUmrah     Boolean  @default(false)
+  featured        Boolean  @default(false)
+  rating          Float    @default(4.8)
+  source          String   @default("manual") // "demo" | "manual"
+  sourceId        String?
+  licenseNote     String?
+  lastUpdatedAt   DateTime @default(now())
+  lastVerifiedAt  DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@index([destination, pricePerPerson])
+  @@index([featured, isHajjUmrah])
+}
+
+model Destination {
+  id             String   @id @default(uuid())
+  name           String
+  slug           String   @unique
+  division       String?
+  tagline        String
+  description    String
+  image          String
+  country        String
+  isDomestic     Boolean  @default(true)
+  popularFlight  String?
+  minFlightPrice Int?
+  minHotelPrice  Int?
+  topSeason      String?
+  source         String   @default("open-dataset")
+  sourceId       String?
+  lastUpdatedAt  DateTime @default(now())
+  lastVerifiedAt DateTime @default(now())
+}
+
+model Offer {
+  id            String   @id @default(uuid())
+  code          String   @unique
+  title         String
+  titleBn       String
+  subtitle      String
+  description   String
+  discountType  String   // PERCENTAGE, FIXED
+  discountValue Int
+  minSpend      Int      @default(0)
+  maxDiscount   Int      @default(5000)
+  validUntil    String
+  category      String   // FLIGHT, HOTEL, HOLIDAY, ALL
+  partnerName   String
+  partnerLogo   String?
+  badge         String
+  terms         String
+  source        String   @default("manual")
+  lastUpdatedAt DateTime @default(now())
+}
+
+model Booking {
+  id               String        @id @default(uuid())
+  bookingReference String        @unique
+  bookingType      String        // FLIGHT, HOTEL, PACKAGE, BUS, LAUNCH, TRAIN, VISA, OTHER
+  userId           String?
+  user             User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestEmail       String
+  guestPhone       String
+  guestName        String
+  status           String        @default("CONFIRMED") // DRAFT, SEAT_HELD, PAYMENT_PENDING, PAID, TICKET_PENDING, TICKETED, FAILED, CANCELLED, REFUNDED
+  totalAmount      Int           // BDT integer
+  totalAmountPaisa Int           @default(0) // BDT * 100 paisa
+  discountAmount   Int           @default(0)
+  taxAmount        Int           @default(0)
+  convenienceFee   Int           @default(0)
+  gatewayFeePaisa  Int           @default(0)
+  currency         String        @default("BDT")
+  promoCodeApplied String?
+  holdExpiresAt    DateTime?
+  ticketingStatus  String        @default("PENDING") // PENDING, ISSUED, FAILED, VOIDED
+  items            BookingItem[]
+  payments         Payment[]
+  invoices         Invoice[]
+  receipts         Receipt[]
+  tickets          Ticket[]
+  refunds          Refund[]
+  passengers       Passenger[]
+  counterSale      CounterSale?
+  supportTickets   SupportTicket[]
+  surveyResponses  SurveyResponse[]
+  crmQuotes        CrmQuote[]
+  gatewayTransactions GatewayTransaction[]
+  paymentLinks     PaymentLink[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([bookingReference])
+  @@index([status, createdAt])
+  @@index([guestEmail])
+}
+
+model BookingItem {
+  id          String   @id @default(uuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  itemType    String   // FLIGHT, HOTEL_ROOM, PACKAGE, BUS_SEAT, LAUNCH_CABIN, TRAIN_SEAT, VISA_SERVICE
+  itemId      String?
+  title       String
+  description String
+  detailsJson String   // JSON string of full specs
+  passengers  Passenger[]
+}
+
+model Payment {
+  id                  String           @id @default(uuid())
+  bookingId           String
+  booking             Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  userId              String?
+  method              String           // BKASH, NAGAD, ROCKET, CARD, INTERNET_BANKING, OFFICE, SSLCOMMERZ
+  transactionId       String           @unique
+  gatewayRef          String?          // Bank tran ID, val_id, paymentID
+  gatewayName         String           @default("MOCK") // SSLCOMMERZ, BKASH, NAGAD, MOCK, OFFICE
+  sessionKey          String?          // SSLCommerz sessionkey
+  valId               String?          // SSLCommerz val_id
+  bankTranId          String?          // Bank / MFS transaction reference
+  cardType            String?          // e.g. "VISA-Dutch Bangla", "BKASH-BKash"
+  cardBrand           String?          // VISA, MASTERCARD, AMEX
+  cardIssuer          String?          // e.g. "City Bank", "BRAC Bank"
+  cardIssuerCountry   String?          // e.g. "Bangladesh"
+  amount              Int              // BDT integer
+  amountPaisa         Int              @default(0) // Amount in smallest unit (Paisa)
+  storeAmountPaisa    Int?             // Net credited amount after gateway fees
+  gatewayFeePaisa     Int              @default(0)
+  refundAmount        Int              @default(0)
+  refundAmountPaisa   Int              @default(0)
+  currency            String           @default("BDT")
+  status              String           @default("INITIATED") // INITIATED, PENDING, PAID, FAILED, CANCELLED, EXPIRED, REFUND_PENDING, PARTIALLY_REFUNDED, REFUNDED, DISPUTED
+  riskLevel           String           @default("NORMAL")
+  cardLastFour        String?
+  walletNumber        String?
+  gatewayResponseJson String?
+  idempotencyKey      String?
+  ipAddress           String?
+  userAgent           String?
+  logs                PaymentLog[]
+  attempts            PaymentAttempt[]
+  receipts            Receipt[]
+  refunds             Refund[]
+  gatewayTransactions GatewayTransaction[]
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @default(now()) @updatedAt
+
+  @@index([bookingId])
+  @@index([status, createdAt])
+  @@index([transactionId])
+  @@index([valId])
+}
+
+model PaymentAttempt {
+  id               String   @id @default(uuid())
+  paymentId        String
+  payment          Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  attemptNumber    Int      @default(1)
+  tranId           String?  @unique // unique transaction ID per attempt: HV-<bookingRef>-<attemptNumber>
+  method           String   // BKASH, NAGAD, SSLCOMMERZ_CARD, SSLCOMMERZ_NETBANKING, OFFICE
+  gatewaySessionId String?  // val_id, sessionkey, etc.
+  amountPaisa      Int
+  status           String   @default("INITIATED") // INITIATED, PENDING, FAILED, COMPLETED
+  failureReason    String?
+  ipAddress        String?
+  userAgent        String?
+  createdAt        DateTime @default(now())
+
+  @@index([paymentId])
+  @@index([tranId])
+}
+
+model GatewayTransaction {
+  id                String    @id @default(uuid())
+  paymentId         String?
+  payment           Payment?  @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  bookingId         String?
+  booking           Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  gatewayName       String    @default("SSLCOMMERZ") // SSLCOMMERZ, MOCK
+  tranId            String    @unique
+  valId             String?   @unique
+  bankTranId        String?
+  amountPaisa       Int
+  storeAmountPaisa  Int?
+  currency          String    @default("BDT")
+  cardType          String?
+  cardBrand         String?
+  cardIssuer        String?
+  cardIssuerCountry String?
+  status            String    // VALID, VALIDATED, FAILED, CANCELLED, RISK
+  riskLevel         String?   // 0, 1
+  riskTitle         String?
+  rawPayloadJson    String?   // Redacted
+  validatedAt       DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([tranId])
+  @@index([valId])
+  @@index([bookingId])
+}
+
+model PaymentLink {
+  id              String    @id @default(uuid())
+  linkToken       String    @unique
+  bookingId       String?
+  booking         Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  title           String
+  description     String?
+  amountPaisa     Int
+  currency        String    @default("BDT")
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  status          String    @default("ACTIVE") // ACTIVE, PAID, EXPIRED, CANCELLED
+  paymentId       String?
+  expiresAt       DateTime
+  paidAt          DateTime?
+  createdByUserId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([linkToken])
+  @@index([bookingId])
+}
+
+model Refund {
+  id               String    @id @default(uuid())
+  bookingId        String
+  booking          Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  paymentId        String?
+  payment          Payment?  @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  refundReference  String    @unique // "REF-202611-001"
+  amountPaisa      Int       // Refunded to customer in paisa
+  deductionPaisa   Int       @default(0) // Cancellation deduction in paisa
+  reason           String
+  status           String    @default("PENDING") // PENDING, APPROVED, PROCESSED, REJECTED, FAILED
+  gatewayRefundRef String?
+  approvedBy       String?   // Admin username
+  processedAt      DateTime?
+  creditNoteNumber String?
+  createdAt        DateTime  @default(now())
+
+  @@index([bookingId])
+  @@index([paymentId])
+  @@index([status])
+}
+
+model Invoice {
+  id              String    @id @default(uuid())
+  invoiceNumber   String    @unique // e.g. "INV-2026-00001"
+  fiscalYear      String    // "2026-2027"
+  sequenceNumber  Int
+  bookingId       String
+  booking         Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  billingAddress  String?
+  subtotalPaisa   Int
+  vatPaisa        Int       @default(0)
+  serviceFeePaisa Int       @default(0)
+  discountPaisa   Int       @default(0)
+  gatewayFeePaisa Int       @default(0)
+  totalPaisa      Int
+  status          String    @default("ISSUED") // ISSUED, PAID, CANCELLED, REFUNDED
+  pdfUrl          String?
+  issuedAt        DateTime  @default(now())
+
+  @@unique([fiscalYear, sequenceNumber])
+  @@index([bookingId])
+  @@index([invoiceNumber])
+}
+
+model Receipt {
+  id            String   @id @default(uuid())
+  receiptNumber String   @unique // e.g. "REC-2026-00001"
+  bookingId     String
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  paymentId     String?
+  payment       Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  amountPaisa   Int
+  paymentMethod String
+  gatewayRef    String?
+  issuedBy      String   @default("SYSTEM") // SYSTEM or Staff Name
+  notes         String?
+  issuedAt      DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([paymentId])
+}
+
+model Ticket {
+  id             String           @id @default(uuid())
+  ticketNumber   String           @unique // e.g. "TKT-2026-00001" or Airline/Train PNR
+  bookingId      String
+  booking        Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  productType    String           // TRAIN, BUS, LAUNCH, FLIGHT, HOTEL, PACKAGE, VISA
+  issuerType     String           // "OPERATOR_ISSUED", "SUPPLIER_VOUCHER", "AGENCY_CONFIRMATION", "ASSISTED_RECEIPT"
+  issuerName     String           // "Bangladesh Railway", "Green Line Paribahan", "Biman Bangladesh Airlines", "Sayeman Beach Resort"
+  productTitle   String
+  passengerNames String           // JSON string of passenger names array
+  passengerCount Int              @default(1)
+  status         String           @default("ISSUED") // ISSUED, CONFIRMED, PENDING_OFFICIAL_ISSUANCE, CHECKED_IN, VOIDED, CANCELLED
+  checkedInAt    DateTime?
+  checkedInBy    String?
+  documents      TicketDocument[]
+  issuedAt       DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([bookingId])
+  @@index([ticketNumber])
+  @@index([productType, status])
+}
+
+model TicketDocument {
+  id               String    @id @default(uuid())
+  ticketId         String
+  ticket           Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  documentType     String    // "TICKET", "VOUCHER", "RECEIPT", "INVOICE"
+  documentVersion  Int       @default(1)
+  verificationCode String    @unique // 8-char secure code e.g. "HV-98A1B2"
+  qrPayload        String    // Public verification URL e.g. "https://horizonvoyages.com/verify/HV-98A1B2"
+  pdfStoragePath   String?
+  htmlSnapshot     String?
+  issuerStatement  String    // "Official Ticket issued by Bangladesh Railway" or "Operator Voucher issued by Green Line"
+  watermark        String?   // null, "CANCELLED", "REFUNDED", "PENDING OFFICIAL ISSUANCE"
+  isCurrent        Boolean   @default(true)
+  downloadCount    Int       @default(0)
+  lastDownloadedAt DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([ticketId, isCurrent])
+  @@index([verificationCode])
+}
+
+model WebhookEvent {
+  id           String    @id @default(uuid())
+  provider     String    // SSLCOMMERZ, BKASH, NAGAD
+  eventId      String?   // Gateway event / val_id / paymentID
+  signature    String?
+  payloadHash  String    // SHA-256 hash of raw payload for replay prevention
+  payloadJson  String
+  status       String    @default("PENDING") // PENDING, PROCESSED, IGNORED, FAILED
+  errorMessage String?
+  processedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([provider, payloadHash])
+  @@index([provider, status])
+}
+
+model ReconciliationRecord {
+  id                 String    @id @default(uuid())
+  gatewayName        String    // SSLCOMMERZ, BKASH, NAGAD, OFFICE
+  reconciliationDate String    // "YYYY-MM-DD"
+  totalGatewayTx     Int       @default(0)
+  totalLocalTx       Int       @default(0)
+  totalAmountPaisa   BigInt    @default(0)
+  mismatchCount      Int       @default(0)
+  mismatchesJson     String?   // Array of { txId, expected, found, issue }
+  status             String    @default("MATCHED") // MATCHED, MISMATCH_DETECTED, RESOLVED
+  resolvedBy         String?
+  resolvedAt         DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([gatewayName, reconciliationDate])
+}
+
+model LedgerEntry {
+  id              String   @id @default(uuid())
+  bookingId       String?
+  paymentId       String?
+  branchId        String?
+  counterId       String?
+  shiftId         String?
+  reversalOfId    String?
+  approverId      String?
+  accountType     String   // CASH_GATEWAY, CASH_DRAWER, ACCOUNTS_RECEIVABLE, SALES_REVENUE, VAT_PAYABLE, SERVICE_FEE_INCOME, GATEWAY_FEE_EXPENSE, REFUNDS_PAYABLE
+  entryType       String   // DEBIT, CREDIT
+  amountPaisa     Int
+  currency        String   @default("BDT")
+  description     String
+  referenceNumber String?  // Invoice #, Refund #, or Shift #
+  createdAt       DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([shiftId])
+  @@index([accountType, createdAt])
+}
+
+model PaymentLog {
+  id         String   @id @default(uuid())
+  paymentId  String
+  payment    Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  fromStatus String
+  toStatus   String
+  reason     String
+  operator   String?  // SYSTEM, WEBHOOK, ADMIN, USER
+  rawPayload String?
+  createdAt  DateTime @default(now())
+}
+
+model InventoryLock {
+  id               String   @id @default(uuid())
+  resourceType     String   // HOTEL_ROOM, BUS_SEAT, LAUNCH_CABIN
+  resourceId       String
+  lockKey          String   @unique // e.g. "BUS:DHAKA-COX:2026-11-20:B1"
+  bookingReference String
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+}
+
+model NotificationJob {
+  id           String   @id @default(uuid())
+  channel      String   // EMAIL, SMS, WHATSAPP
+  recipient    String
+  title        String
+  payloadJson  String
+  status       String   @default("PENDING") // PENDING, SENT, FAILED, DEAD_LETTER
+  attempts     Int      @default(0)
+  maxAttempts  Int      @default(3)
+  lastError    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  action      String   // LOGIN, FAILED_LOGIN, ROLE_CHANGE, DATA_EXPORT, USER_DELETION, PII_ACCESS, 2FA_CHANGE, STATUS_CHANGE, REFUND_TRIGGERED, ADMIN_OVERRIDE, INVENTORY_LOCK
+  actor       String   // USER, ADMIN, STAFF, AGENT, SYSTEM, GATEWAY_WEBHOOK
+  entityType  String   // USER, SESSION, BOOKING, PAYMENT, TRAVELER, INVENTORY
+  entityId    String
+  detailsJson String
+  ipAddress   String?
+  userAgent   String?
+  severity    String   @default("INFO") // INFO, WARN, CRITICAL
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+}
+
+model Review {
+  id             String   @id @default(uuid())
+  authorName     String
+  authorLocation String
+  rating         Int      @default(5)
+  comment        String
+  bookingType    String   // FLIGHT, HOTEL, PACKAGE, VISA
+  date           String
+  verified       Boolean  @default(true)
+  avatarUrl      String?
+  source         String   @default("manual") // "manual" | "supplier" | "demo"
+  sourceId       String?
+  lastUpdatedAt  DateTime @default(now())
+}
+
+model BlogPost {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  titleBn     String
+  excerpt     String
+  excerptBn   String
+  content     String
+  contentBn   String
+  author      String
+  category    String
+  readTime    String
+  coverImage  String
+  tags        String   // comma-separated or JSON
+  publishedAt String
+  source      String   @default("manual")
+}
+
+model VisaService {
+  id                  String   @id @default(uuid())
+  country             String
+  countryCode         String   @unique
+  visaType            String   // TOURIST, BUSINESS, TRANSIT
+  processingTime      String
+  feeBDT              Int
+  serviceChargeBDT    Int
+  requirements        String   // JSON array of requirement bullets
+  validity            String
+  description         String
+  documentsList       String   // JSON array of document titles
+  officialSourceUrl   String?
+  officialEmbassyName String?
+  disclaimer          String?  @default("Visa rules, fees, and processing times are subject to change without notice by respective immigration authorities. Horizon Voyages verifies guidelines regularly; please cross-reference with official embassy portals.")
+  source              String   @default("manual")
+  sourceId            String?
+  lastUpdatedAt       DateTime @default(now())
+  lastVerifiedAt      DateTime @default(now())
+}
+
+model Enquiry {
+  id          String   @id @default(uuid())
+  type        String   // VISA, PACKAGE, CORPORATE, GENERAL
+  name        String
+  email       String
+  phone       String
+  details     String
+  destination String?
+  travelDate  String?
+  guests      Int?
+  status      String   @default("NEW") // NEW, CONTACTED, RESOLVED
+  createdAt   DateTime @default(now())
+}
+
+model Newsletter {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// -------------------------------------------------------------
+// NEW REAL REFERENCE DATA MODELS (PHASE 1, 4, 5)
+// -------------------------------------------------------------
+
+model Division {
+  id            String     @id @default(uuid())
+  code          String     @unique // "DHAKA", "CHATTOGRAM", "SYLHET", "RAJSHAHI", "KHULNA", "BARISHAL", "RANGPUR", "MYMENSINGH"
+  name          String
+  nameBn        String
+  districts     District[]
+  source        String     @default("open-dataset")
+  lastUpdatedAt DateTime   @default(now())
+}
+
+model District {
+  id            String            @id @default(uuid())
+  divisionId    String
+  division      Division          @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  name          String
+  nameBn        String
+  lat           Float?
+  lng           Float?
+  upazilas      Upazila[]
+  source        String            @default("open-dataset")
+  lastUpdatedAt DateTime          @default(now())
+
+  @@index([divisionId])
+}
+
+model Upazila {
+  id            String   @id @default(uuid())
+  districtId    String
+  district      District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  name          String
+  nameBn        String
+  source        String   @default("open-dataset")
+  lastUpdatedAt DateTime @default(now())
+
+  @@index([districtId])
+}
+
+model Country {
+  id            String   @id @default(uuid())
+  iso2          String   @unique // "BD", "US", "TH", "MY", "SG", "SA", "AE", "GB", etc.
+  iso3          String   @unique // "BGD", "USA", "THA", etc.
+  name          String
+  nameBn        String?
+  callingCode   String
+  currencyCode  String
+  flagEmoji     String
+  capital       String?
+  source        String   @default("open-dataset")
+  lastUpdatedAt DateTime @default(now())
+}
+
+model TransportTerminal {
+  id             String   @id @default(uuid())
+  name           String
+  nameBn         String?
+  code           String?  // e.g. "DA" for Kamalapur, "SAD" for Sadarghat, "GAB" for Gabtoli
+  type           String   // "BUS_TERMINAL", "LAUNCH_TERMINAL", "RAILWAY_STATION"
+  city           String
+  cityBn         String?
+  district       String
+  districtBn     String?
+  address        String
+  lat            Float?
+  lng            Float?
+  zone           String?  // "EAST", "WEST", "RIVER_BASIN", "METRO"
+  source         String   @default("open-dataset")
+  sourceUrl      String?
+  status         String   @default("verified")
+  licenseNote    String?  @default("OpenStreetMap / Bangladesh Transport Directorate")
+  lastUpdatedAt  DateTime @default(now())
+  lastVerifiedAt DateTime @default(now())
+
+  @@index([type, city])
+}
+
+model ExchangeRate {
+  id             String   @id @default(uuid())
+  baseCurrency   String   @default("BDT")
+  targetCurrency String   @unique // "USD", "EUR", "GBP", "AED", "SAR", "THB", "MYR", "SGD"
+  rate           Float    // Units of target currency per 1 BDT
+  bdtRate        Float    // BDT per 1 unit of foreign currency (e.g. 1 USD = 121.5 BDT)
+  provider       String   @default("exchangerate-api")
+  updatedAt      DateTime @default(now()) @updatedAt
+  fetchedAt      DateTime @default(now())
+}
+
+model PublicHoliday {
+  id            String   @id @default(uuid())
+  country       String   @default("BD") // "BD", "SA", "AE", "TH", etc.
+  date          String   // "YYYY-MM-DD"
+  name          String
+  nameBn        String?
+  type          String   @default("NATIONAL") // "NATIONAL", "RELIGIOUS", "GOVERNMENT"
+  isPeakSeason  Boolean  @default(true)
+  source        String   @default("open-dataset")
+  lastUpdatedAt DateTime @default(now())
+}
+
+model TransportOperator {
+  id                    String             @id @default(uuid())
+  name                  String
+  nameBn                String?
+  vehicleType           String             // "BUS" | "LAUNCH"
+  licenseNumber         String?
+  contactPerson         String?
+  phone                 String?
+  email                 String?
+  contractStatus        String             @default("ACTIVE") // "ACTIVE", "PENDING", "EXPIRED"
+  commissionRatePercent Float              @default(5.0)
+  cancellationPolicy    String?
+  amenities             String?            // JSON array e.g. ["AC", "Water", "Wifi", "GPS"]
+  status                String             @default("verified") // "verified" | "unverified" | "demo"
+  source                String             @default("manual") // "manual" | "demo" | "supplier"
+  sourceId              String?
+  sourceUrl             String?
+  lastUpdatedAt         DateTime           @default(now())
+  lastVerifiedAt        DateTime           @default(now())
+  routes                TransportRoute[]
+  vehicles              TransportVehicle[]
+
+  @@index([vehicleType, contractStatus])
+}
+
+model TransportVehicle {
+  id                 String            @id @default(uuid())
+  operatorId         String
+  operator           TransportOperator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  registrationNumber String            // e.g. "BRTA-METRO-BA-11-2045" or "BIWTA-L-102"
+  vehicleType        String            // "BUS" | "LAUNCH"
+  modelName          String            // "Scania K410IB Multi-Axle", "MV Manami Luxury 3-Deck"
+  totalCapacity      Int
+  seatLayoutJson     String?           // Visual layout descriptor
+  amenities          String?
+  status             String            @default("ACTIVE") // "ACTIVE", "MAINTENANCE", "RETIRED"
+  source             String            @default("manual")
+  sourceUrl          String?
+  lastVerifiedAt     DateTime          @default(now())
+  trips              TransportTrip[]
+
+  @@index([operatorId, vehicleType])
+}
+
+model TransportRoute {
+  id             String            @id @default(uuid())
+  operatorId     String
+  operator       TransportOperator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  fromCity       String
+  toCity         String
+  boardingPoint  String
+  droppingPoint  String
+  coachType      String            // "AC Business Hino", "Scania Multi-Axle", "Double Deck Luxury Cabin"
+  departureTime  String
+  arrivalTime    String
+  fareBDT        Int
+  totalSeats     Int               @default(40)
+  distanceKm     Int?
+  durationMinutes Int?
+  seatLayoutJson String?           // Visual grid layout config
+  scheduleDays   String?           @default("ALL")
+  status         String            @default("verified") // "verified" | "unverified" | "demo"
+  source         String            @default("manual")
+  sourceUrl      String?
+  lastUpdatedAt  DateTime          @default(now())
+  lastVerifiedAt DateTime          @default(now())
+  trips          TransportTrip[]
+
+  @@index([fromCity, toCity, fareBDT])
+  @@index([operatorId])
+}
+
+model TransportTrip {
+  id             String               @id @default(uuid())
+  routeId        String
+  route          TransportRoute       @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  vehicleId      String?
+  vehicle        TransportVehicle?    @relation(fields: [vehicleId], references: [id])
+  tripNumber     String               // e.g. "GL-CXB-101" or "MM-BAR-01"
+  journeyDate    String               // "YYYY-MM-DD"
+  departureTime  String
+  arrivalTime    String
+  fareBDT        Int
+  availableSeats Int
+  status         String               @default("SCHEDULED") // "SCHEDULED", "BOARDING", "DEPARTED", "CANCELLED", "DELAYED"
+  delayMinutes   Int                  @default(0)
+  source         String               @default("manual")
+  sourceUrl      String?
+  lastVerifiedAt DateTime             @default(now())
+  seats          TransportSeat[]
+  locks          TransportSeatLock[]
+
+  @@index([journeyDate, status])
+  @@index([routeId, journeyDate])
+}
+
+model TransportSeat {
+  id                String        @id @default(uuid())
+  tripId            String
+  trip              TransportTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  seatNumber        String        // "A1", "A2", "CABIN-101", "DECK-42"
+  seatClass         String        @default("ECONOMY") // "SLEEPER", "BUSINESS", "ECONOMY", "VIP_CABIN", "DOUBLE_CABIN", "DECK"
+  deckLevel         String?       // "LOWER", "UPPER", "FIRST_DECK", "SECOND_DECK"
+  genderRestriction String        @default("ANY") // "ANY", "FEMALE_ONLY", "MALE_ONLY"
+  status            String        @default("AVAILABLE") // "AVAILABLE", "LOCKED", "BOOKED"
+  fareBDT           Int
+  bookingId         String?
+
+  @@unique([tripId, seatNumber])
+  @@index([tripId, status])
+}
+
+model TransportSeatLock {
+  id               String        @id @default(uuid())
+  tripId           String
+  trip             TransportTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  seatNumber       String
+  lockKey          String        @unique // e.g. "TRIP:tripId:SEAT:A1"
+  sessionId        String
+  bookingReference String?
+  expiresAt        DateTime
+  createdAt        DateTime      @default(now())
+
+  @@index([expiresAt])
+}
+
+model TransportRule {
+  id                String   @id @default(uuid())
+  category          String   // "BUS", "LAUNCH", "TRAIN", "GLOBAL"
+  ruleKey           String   @unique // e.g. "TRAIN_ADVANCE_BOOKING_DAYS", "TRAIN_NID_LIMIT", "BUS_REFUND_SCHEDULE"
+  title             String
+  description       String
+  ruleValue         String   // "10", "4", "24", or JSON
+  unit              String?  // "days", "tickets", "hours", "percentage"
+  officialSource    String   // "Bangladesh Railway Commercial Code", "BRTA Motor Vehicles Ordinance", "BIWTA Passenger By-Laws"
+  officialSourceUrl String
+  status            String   @default("verified")
+  lastVerifiedAt    DateTime @default(now())
+  lastUpdatedAt     DateTime @default(now())
+
+  @@index([category])
+}
+
+model TrainStation {
+  id             String   @id @default(uuid())
+  code           String   @unique // "DA" (Kamalapur), "CA" (Chattogram), "SY" (Sylhet), "RJH" (Rajshahi), "KHL" (Khulna)
+  name           String
+  nameBn         String
+  district       String
+  division       String
+  zone           String   // "EAST", "WEST"
+  lat            Float?
+  lng            Float?
+  platformCount  Int      @default(1)
+  isJunction     Boolean  @default(false)
+  facilities     String?  // JSON array: ["WAITING_ROOM", "VIP_LOUNGE", "PRAYER_ROOM", "WHEELCHAIR", "FOOD_COURT"]
+  stationStatus  String   @default("ACTIVE") // ACTIVE, RENOVATING, CLOSED
+  source         String   @default("open-dataset")
+  sourceUrl      String   @default("https://railway.gov.bd")
+  lastVerifiedAt DateTime @default(now())
+
+  @@index([code, zone])
+  @@index([stationStatus])
+}
+
+model TrainService {
+  id                 String          @id @default(uuid())
+  trainNumber        String          @unique // "701", "702", "703", "725", etc.
+  pairedTrainNumber  String?         // Opposite direction train number e.g. "702" for "701"
+  direction          String          @default("DOWN") // "UP" (towards Dhaka), "DOWN" (away from Dhaka)
+  name               String          // "Subarna Express"
+  nameBn             String          // "সুবর্ণ এক্সপ্রেস"
+  trainType          String          @default("INTERCITY") // "INTERCITY", "MAIL_EXPRESS", "COMMUTER", "SPECIAL", "TOURIST"
+  zone               String          @default("EAST") // "EAST", "WEST"
+  operatorUnit       String?         @default("BR_EAST") // "BR_EAST", "BR_WEST", "PRIVATE_LEASED"
+  originStation      String
+  originStationBn    String
+  destStation        String
+  destStationBn      String
+  offDay             String          // "Monday", "None", etc.
+  daysRunJson        String          @default("[\"SAT\",\"SUN\",\"MON\",\"TUE\",\"WED\",\"THU\",\"FRI\"]")
+  departureTime      String
+  arrivalTime        String
+  totalDistanceKm    Int
+  coachesJson        String          // JSON list of coach classes and layout
+  fareTableJson      String          // JSON matrix of class fares
+  effectiveFrom      String?         @default("2024-01-01")
+  effectiveTo        String?
+  seasonalNote       String?
+  completenessScore  Float           @default(100.0) // Audit quality metric 0-100%
+  isPublished        Boolean         @default(true)
+  verifiedBy         String?         @default("BR_COMMERCIAL_CIRCULAR")
+  source             String          @default("open-dataset")
+  sourceUrl          String          @default("https://railway.gov.bd")
+  status             String          @default("verified")
+  lastVerifiedAt     DateTime        @default(now())
+  stoppages          TrainStoppage[]
+
+  @@index([originStation, destStation])
+  @@index([isPublished, trainType])
+}
+
+model TrainStoppage {
+  id                   String       @id @default(uuid())
+  trainId              String
+  train                TrainService @relation(fields: [trainId], references: [id], onDelete: Cascade)
+  stationCode          String
+  stationName          String
+  stationNameBn        String
+  stopSequence         Int
+  arrivalTime          String
+  departureTime        String
+  haltMinutes          Int          @default(0)
+  dayOffset            Int          @default(0) // 0: same day, 1: overnight day+1
+  distanceFromOriginKm Int
+  platformNumber       String?
+  allowBoarding        Boolean      @default(true)
+  allowDeboarding      Boolean      @default(true)
+
+  @@unique([trainId, stopSequence])
+  @@index([trainId])
+  @@index([stationCode])
+}
+
+model TrainClass {
+  id            String   @id @default(uuid())
+  code          String   @unique // "AC_B", "SNIGDHA", "SHOVAN_CHAIR", "SHOVAN", "F_BERTH", "AC_S"
+  name          String   // e.g. "Snigdha (AC Chair)"
+  nameBn        String   // "স্নিগ্ধা (এসি চেয়ার)"
+  isAc          Boolean  @default(false)
+  berthType     String   @default("SEATING") // "SEATING", "BERTH", "CABIN"
+  seatPitchInch Int?     @default(34)
+  description   String?
+  status        String   @default("active")
+  createdAt     DateTime @default(now())
+}
+
+model TrainFareTable {
+  id                   String   @id @default(uuid())
+  classCode            String   // "AC_B", "SNIGDHA", "SHOVAN_CHAIR"
+  trainType            String   @default("INTERCITY")
+  fareBasis            String   @default("DISTANCE_SLAB") // "DISTANCE_SLAB", "STATION_PAIR"
+  fromStationCode      String?
+  toStationCode        String?
+  minDistanceKm        Int?
+  maxDistanceKm        Int?
+  baseFareBDT          Int
+  vatPercent           Float    @default(15.0)
+  serviceChargeBDT     Int      @default(20)
+  childDiscountPercent Float    @default(50.0)
+  effectiveFrom        String   @default("2024-01-01")
+  effectiveTo          String?
+  officialRef          String?  @default("Bangladesh Railway Commercial Code")
+  status               String   @default("verified")
+  createdAt            DateTime @default(now())
+
+  @@index([classCode, fareBasis])
+}
+
+model TrainCoachLayout {
+  id             String   @id @default(uuid())
+  layoutCode     String   @unique // "LAYOUT_SNIGDHA_78", "LAYOUT_SHOVAN_105", "LAYOUT_AC_BERTH_36"
+  name           String
+  nameBn         String?
+  classCode      String
+  totalSeats     Int
+  rowCount       Int
+  seatsPerRow    Int
+  aislePosition  String   @default("2-2")
+  seatsJson      String   // Array of { seatNumber, seatType, row, col, isAccessible, isLadies }
+  hasLavatory    Boolean  @default(true)
+  hasPowerOutlet Boolean  @default(true)
+  isBerth        Boolean  @default(false)
+  status         String   @default("verified")
+  createdAt      DateTime @default(now())
+}
+
+model TrainCoachComposition {
+  id               String   @id @default(uuid())
+  trainNumber      String   // "701", "702"
+  coachCode        String   // "KA", "KHA", "GA", "GHA", "UMO", "CHA", "CHO", "JA"
+  classCode        String   // "SNIGDHA", "SHOVAN_CHAIR", "AC_B"
+  layoutCode       String
+  position         Int      // Position in rake (1 = right behind engine)
+  seatCount        Int
+  runsFullRoute    Boolean  @default(true)
+  detachingStation String?
+  effectiveFrom    String   @default("2024-01-01")
+  effectiveTo      String?
+  status           String   @default("verified")
+  createdAt        DateTime @default(now())
+
+  @@unique([trainNumber, coachCode])
+  @@index([trainNumber])
+}
+
+model TrainQuota {
+  id                          String   @id @default(uuid())
+  quotaCode                   String   @unique // "GENERAL", "LADIES", "VIP", "FREEDOM_FIGHTER", "RAILWAY_STAFF", "ONLINE"
+  name                        String
+  nameBn                      String
+  allocationPercent           Float    @default(100.0)
+  releaseHoursBeforeDeparture Int      @default(6) // Released to general public N hours prior
+  eligibilityNote             String?
+  officialSource              String   @default("Bangladesh Railway Commercial Code")
+  status                      String   @default("verified")
+  createdAt                   DateTime @default(now())
+}
+
+model TrainDisruption {
+  id             String   @id @default(uuid())
+  trainNumber    String?  // Specific train number or null for all in section
+  stationCode    String?
+  disruptionType String   // "CANCELLATION", "DELAY", "DIVERSION", "SCHEDULE_CHANGE", "WEATHER"
+  severity       String   @default("WARNING") // "CRITICAL", "WARNING", "INFO"
+  title          String
+  titleBn        String
+  description    String
+  sourceUrl      String   @default("https://railway.gov.bd")
+  startDate      String   // "YYYY-MM-DD"
+  endDate        String
+  delayMinutes   Int?
+  divertedVia    String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@index([trainNumber, isActive])
+}
+
+model TrainRun {
+  id                      String   @id @default(uuid())
+  trainNumber             String
+  journeyDate             String   // "YYYY-MM-DD"
+  status                  String   @default("SCHEDULED") // "SCHEDULED", "ON_TIME", "DELAYED", "CANCELLED", "COMPLETED"
+  compositionSnapshotJson String?  // Snapshot of active rake coaches
+  totalCapacity           Int
+  bookedCount             Int      @default(0)
+  runDelayMinutes         Int      @default(0)
+  generatedAt             DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@unique([trainNumber, journeyDate])
+  @@index([journeyDate, status])
+}
+
+model TrainSeatOccupancy {
+  id             String    @id @default(uuid())
+  runId          String
+  trainNumber    String
+  coachCode      String    // "KA", "KHA"
+  seatNumber     String    // "1", "24", "A1"
+  fromStopSeq    Int       // Boarding stop sequence
+  toStopSeq      Int       // Deboarding stop sequence (free from this stop onward)
+  segmentBitmask Int       // Bitmask representing occupied segments
+  passengerName  String?
+  passengerNid   String?
+  bookingId      String?
+  status         String    @default("BOOKED") // "HELD", "BOOKED"
+  holdExpiresAt  DateTime?
+  holdSessionId  String?
+  createdAt      DateTime  @default(now())
+
+  @@index([runId, coachCode, seatNumber])
+  @@index([runId, status, holdExpiresAt])
+}
+
+model TrainStagingImport {
+  id                   String    @id @default(uuid())
+  importType           String    // "TIMETABLE", "FARES", "STATIONS", "COMPOSITION"
+  batchReference       String    @unique // "STG-202611-001"
+  rawPayloadJson       String    // Raw JSON data
+  validationErrorsJson String?   // Any validation errors
+  diffSummaryJson      String?   // Added, updated, removed diff summary
+  status               String    @default("STAGED") // "STAGED", "VALIDATED", "APPROVED", "REJECTED", "ROLLED_BACK"
+  verifiedByAdmin1     String?
+  verifiedByAdmin2     String?
+  approvalNotes        String?
+  appliedAt            DateTime?
+  createdAt            DateTime  @default(now())
+
+  @@index([status, importType])
+}
+
+model TrainAssistedRequest {
+  id             String   @id @default(uuid())
+  requestId      String   @unique // "TR-REQ-98124"
+  trainNumber    String
+  trainName      String
+  fromStation    String
+  toStation      String
+  journeyDate    String
+  seatClass      String
+  passengerCount Int      @default(1)
+  passengerNames String
+  passengerNids  String
+  contactPhone   String
+  contactEmail   String
+  serviceFeeBDT  Int      @default(100)
+  ticketFareBDT  Int
+  totalAmountBDT Int
+  paymentStatus  String   @default("PENDING") // PENDING, PAID, REFUNDED
+  bookingStatus  String   @default("REQUESTED") // REQUESTED, IN_PROGRESS, CONFIRMED, FAILED, REFUNDED
+  assignedPnr    String?
+  adminNotes     String?
+  sourceUrl      String   @default("https://eticket.railway.gov.bd")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([bookingStatus, journeyDate])
+}
+
+model DynamicPricingRule {
+  id              String   @id @default(uuid())
+  entityType      String   // "HOTEL", "PACKAGE", "TRANSPORT", "GLOBAL"
+  entityId        String?
+  name            String
+  ruleType        String   // "SEASONAL", "WEEKEND", "HOLIDAY", "LAST_MINUTE", "B2B_AGENT"
+  adjustmentType  String   // "PERCENTAGE", "FIXED"
+  adjustmentValue Float    // e.g. 15 for +15%, -500 for -500 BDT
+  startDate       String?
+  endDate         String?
+  isActive        Boolean  @default(true)
+  source          String   @default("manual")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+}
+
+model Supplier {
+  id                    String    @id @default(uuid())
+  name                  String    // "Amadeus Self-Service", "Hotelbeds APItude", "Green Line Paribahan"
+  category              String    // "FLIGHT", "HOTEL", "BUS", "LAUNCH"
+  contactEmail          String?
+  contactPhone          String?
+  contractStartDate     String?
+  contractEndDate       String?
+  commissionRatePercent Float     @default(5.0)
+  apiStatus             String    @default("SANDBOX") // "LIVE", "SANDBOX", "MANUAL", "DISCONNECTED"
+  averageLatencyMs      Int?      @default(350)
+  errorRatePercent      Float?    @default(0.1)
+  lastSuccessAt         DateTime?
+  source                String    @default("manual")
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+}
+
+// -------------------------------------------------------------
+// STAFF COUNTER SYSTEM (POS) MODELS
+// -------------------------------------------------------------
+
+model Branch {
+  id            String         @id @default(uuid())
+  code          String         @unique // "BR-GULSHAN", "BR-CHATTOGRAM", "BR-AIRPORT"
+  name          String
+  address       String
+  city          String         @default("Dhaka")
+  phone         String
+  email         String?
+  status        String         @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  counters      Counter[]
+  staffProfiles StaffProfile[]
+  shifts        Shift[]
+}
+
+model Counter {
+  id          String        @id @default(uuid())
+  branchId    String
+  branch      Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  code        String        // "C1-DESK", "C2-PHONE", "C3-VIP"
+  name        String
+  location    String?
+  printerType String        @default("THERMAL_80MM") // THERMAL_80MM, LASER_A4, BOTH
+  ipAddress   String?
+  status      String        @default("ACTIVE") // ACTIVE, MAINTENANCE, INACTIVE
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  shifts       Shift[]
+  counterSales CounterSale[]
+
+  @@unique([branchId, code])
+}
+
+model StaffProfile {
+  id                                String   @id @default(uuid())
+  userId                            String   @unique
+  user                              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeCode                      String   @unique // "HV-EMP-001"
+  branchId                          String?
+  branch                            Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  defaultCounterId                  String?
+  pinHash                           String?  // Salted scrypt hash for fast 4-digit PIN unlock
+  commissionRatePercent             Float    @default(1.5)
+  maxDiscountPercentWithoutApproval Float    @default(5.0)
+  maxRefundWithoutApprovalPaisa     Int      @default(200000) // ৳2,000 in paisa
+  permissions                       String   @default("[\"SELL\",\"REFUND\",\"REPRINT\"]")
+  createdAt                         DateTime @default(now())
+  updatedAt                         DateTime @updatedAt
+
+  @@index([branchId])
+}
+
+model Shift {
+  id                   String             @id @default(uuid())
+  branchId             String
+  branch               Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  counterId            String
+  counter              Counter            @relation(fields: [counterId], references: [id], onDelete: Cascade)
+  staffId              String             // User.id
+  openedAt             DateTime           @default(now())
+  closedAt             DateTime?
+  openingCashPaisa     Int                @default(0)
+  expectedCashPaisa    Int                @default(0)
+  countedCashPaisa     Int?
+  variancePaisa        Int?
+  varianceReason       String?
+  status               String             @default("OPEN") // OPEN, CLOSING_SUBMITTED, CLOSED, FORCE_CLOSED
+  supervisorApproverId String?
+  approvalNotes        String?
+  closingNotes         String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  cashDrawerCounts     CashDrawerCount[]
+  counterSales         CounterSale[]
+  cashEntries          CashEntry[]
+
+  @@index([staffId, status])
+  @@index([counterId, status])
+  @@index([branchId, createdAt])
+}
+
+model CashDrawerCount {
+  id         String   @id @default(uuid())
+  shiftId    String
+  shift      Shift    @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  phase      String   // "OPENING", "MIDDAY_CHECK", "CLOSING"
+  notes1000  Int      @default(0)
+  notes500   Int      @default(0)
+  notes200   Int      @default(0)
+  notes100   Int      @default(0)
+  notes50    Int      @default(0)
+  notes20    Int      @default(0)
+  notes10    Int      @default(0)
+  coins5     Int      @default(0)
+  coins2     Int      @default(0)
+  coins1     Int      @default(0)
+  totalPaisa BigInt   @default(0)
+  countedBy  String
+  verifiedBy String?
+  createdAt  DateTime @default(now())
+
+  @@index([shiftId, phase])
+}
+
+model WalkInCustomer {
+  id                 String        @id @default(uuid())
+  name               String
+  phone              String        @unique // Normalized E.164 e.g. "+8801711000000"
+  email              String?
+  nidNumberEncrypted String?
+  nidNumberMasked    String?
+  gender             String?       @default("MALE")
+  marketingConsent   Boolean       @default(false)
+  totalBookings      Int           @default(0)
+  totalSpentPaisa    BigInt        @default(0)
+  loyaltyPoints      Int           @default(0)
+  notes              String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  counterSales       CounterSale[]
+
+  @@index([phone])
+}
+
+model CounterSale {
+  id                  String          @id @default(uuid())
+  saleNumber          String          @unique // e.g. "CS-202611-0001"
+  shiftId             String
+  shift               Shift           @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  counterId           String
+  counter             Counter         @relation(fields: [counterId], references: [id], onDelete: Cascade)
+  staffId             String          // User.id
+  bookingId           String          @unique
+  booking             Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  paymentMethod       String          // CASH, BKASH_QR, NAGAD_QR, CARD_POS, BANK_TRANSFER, SPLIT, CREDIT
+  amountReceivedPaisa Int             @default(0)
+  changeGivenPaisa    Int             @default(0)
+  counterFeePaisa     Int             @default(0)
+  discountPaisa       Int             @default(0)
+  discountReason      String?
+  discountApproverId  String?
+  customerPhone       String?
+  customerName        String?
+  walkInCustomerId    String?
+  walkInCustomer      WalkInCustomer? @relation(fields: [walkInCustomerId], references: [id], onDelete: SetNull)
+  status              String          @default("COMPLETED") // COMPLETED, VOIDED, REFUNDED
+  voidReason          String?
+  voidedAt            DateTime?
+  voidedById          String?
+  reprintCount        Int             @default(0)
+  lastReprintAt       DateTime?
+  lastReprintReason   String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  commissions         CommissionRecord[]
+
+  @@index([shiftId])
+  @@index([counterId])
+  @@index([staffId])
+  @@index([createdAt])
+}
+
+model CashEntry {
+  id          String   @id @default(uuid())
+  shiftId     String
+  shift       Shift    @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  staffId     String
+  type        String   // FLOAT_IN, SALE_IN, CHANGE_OUT, DROP_OUT, REFUND_OUT, CORRECTION
+  amountPaisa Int
+  reference   String?
+  reason      String?
+  approverId  String?
+  createdAt   DateTime @default(now())
+
+  @@index([shiftId, type])
+}
+
+model CommissionRecord {
+  id              String      @id @default(uuid())
+  staffId         String      // User.id
+  counterSaleId   String
+  counterSale     CounterSale @relation(fields: [counterSaleId], references: [id], onDelete: Cascade)
+  bookingId       String
+  productType     String      // BUS, LAUNCH, TRAIN, FLIGHT, HOTEL, PACKAGE, VISA, OTHER
+  baseAmountPaisa Int
+  ratePercent     Float
+  commissionPaisa Int
+  payoutMonth     String      // "YYYY-MM"
+  status          String      @default("PENDING") // PENDING, APPROVED, PAID
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime    @default(now())
+
+  @@index([staffId, payoutMonth])
+  @@index([status])
+}
+
+model CorporateAccount {
+  id               String   @id @default(uuid())
+  accountCode      String   @unique // e.g. "CORP-001"
+  companyName      String
+  contactPerson    String
+  contactPhone     String
+  contactEmail     String
+  billingAddress   String?
+  creditLimitPaisa BigInt   @default(50000000) // ৳500,000 default
+  usedCreditPaisa  BigInt   @default(0)
+  status           String   @default("ACTIVE") // ACTIVE, SUSPENDED
+  paymentTermsDays Int      @default(30)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  crmOpportunities CrmOpportunity[]
+}
+
+// =========================================================================
+// CUSTOMER SUPPORT & CRM MODELS
+// =========================================================================
+
+model Customer {
+  id                 String                  @id @default(uuid())
+  userId             String?                 @unique
+  user               User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name               String
+  primaryPhone       String?
+  primaryEmail       String?
+  maskedNid          String?
+  maskedPassport     String?
+  encryptedNid       String?
+  encryptedPassport  String?
+  language           String                  @default("en") // "en" | "bn"
+  preferredChannel   String                  @default("WHATSAPP") // "WHATSAPP", "EMAIL", "SMS", "WEB_CHAT", "PHONE_CALL"
+  lifetimeValuePaisa BigInt                  @default(0)
+  totalBookingsCount Int                     @default(0)
+  consentMarketing   Boolean                 @default(false)
+  consentMarketingAt DateTime?
+  consentSource      String?                 // "CHECKOUT", "REGISTRATION", "SUPPORT_CHAT", "NEWSLETTER"
+  unsubscribeToken   String                  @unique @default(uuid())
+  notes              String?
+  isVip              Boolean                 @default(false)
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  contactMethods     CustomerContactMethod[]
+  conversations      Conversation[]
+  supportTickets     SupportTicket[]
+  supportNotes       SupportNote[]
+  customerTags       CustomerTag[]
+  campaignRecipients CampaignRecipient[]
+  surveyResponses    SurveyResponse[]
+  crmTasks           CrmTask[]
+  crmLeads           CrmLead[]
+  crmQuotes          CrmQuote[]
+
+  @@index([primaryPhone])
+  @@index([primaryEmail])
+  @@index([isVip])
+}
+
+model CustomerContactMethod {
+  id         String    @id @default(uuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type       String    // "PHONE", "EMAIL", "WHATSAPP", "TELEGRAM", "FACEBOOK"
+  value      String
+  isPrimary  Boolean   @default(false)
+  isVerified Boolean   @default(false)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([customerId])
+  @@index([value])
+}
+
+model Conversation {
+  id                  String          @id @default(uuid())
+  customerId          String?
+  customer            Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  channel             String          @default("WEB_CHAT") // "WEB_CHAT", "WHATSAPP", "EMAIL", "SMS", "PHONE_CALL", "CONTACT_FORM"
+  status              String          @default("ACTIVE") // "ACTIVE", "SNOOZED", "RESOLVED", "CLOSED"
+  subject             String?
+  bookingId           String?
+  assignedStaffId     String?
+  assignedStaffName   String?
+  lastMessageAt       DateTime        @default(now())
+  lastMessageSnippet  String?
+  unreadCountAgent    Int             @default(0)
+  unreadCountCustomer Int             @default(0)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  messages            Message[]
+  supportTickets      SupportTicket[]
+
+  @@index([customerId])
+  @@index([status, lastMessageAt])
+  @@index([channel])
+  @@index([assignedStaffId])
+}
+
+model Message {
+  id                String       @id @default(uuid())
+  conversationId    String
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderType        String       // "CUSTOMER", "AGENT", "SYSTEM", "BOT"
+  senderName        String?
+  senderId          String?
+  channel           String       @default("WEB_CHAT") // "WEB_CHAT", "WHATSAPP", "EMAIL", "SMS", "PHONE_CALL"
+  direction         String       @default("INBOUND") // "INBOUND", "OUTBOUND"
+  content           String
+  attachmentsJson   String?      // JSON array of { name, url, mimeType, size }
+  isInternalNote    Boolean      @default(false)
+  deliveryStatus    String       @default("DELIVERED") // "QUEUED", "SENT", "DELIVERED", "READ", "FAILED"
+  externalMessageId String?
+  createdAt         DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model SupportTicket {
+  id                     String           @id @default(uuid())
+  ticketNumber           String           @unique // e.g. "TCK-2026-0001"
+  customerId             String?
+  customer               Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  bookingId              String?
+  booking                Booking?         @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  conversationId         String?
+  conversation           Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  category               String           @default("GENERAL") // "BOOKING_CHANGE", "CANCELLATION_REFUND", "PAYMENT_PROBLEM", "TICKET_ISSUE", "SCHEDULE_CHANGE_DISRUPTION", "VISA_QUERY", "COMPLAINT", "CORPORATE_ENQUIRY", "GENERAL"
+  priority               String           @default("MEDIUM") // "LOW", "MEDIUM", "HIGH", "URGENT"
+  status                 String           @default("NEW") // "NEW", "OPEN", "WAITING_ON_CUSTOMER", "WAITING_ON_SUPPLIER", "RESOLVED", "CLOSED"
+  assignedStaffId        String?
+  assignedStaffName      String?
+  teamId                 String?
+  team                   SupportTeam?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  slaPolicyId            String?
+  slaPolicy              SlaPolicy?       @relation(fields: [slaPolicyId], references: [id], onDelete: SetNull)
+  subject                String
+  description            String?
+  firstResponseDueAt     DateTime?
+  firstResponseAt        DateTime?
+  isFirstResponseBreached Boolean         @default(false)
+  resolutionDueAt        DateTime?
+  resolvedAt             DateTime?
+  isResolutionBreached   Boolean          @default(false)
+  resolutionNotes        String?
+  mergedIntoTicketId     String?
+  parentTicketId         String?
+  disruptionId           String?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  events                 TicketEvent[]
+  notes                  SupportNote[]
+  surveyResponses        SurveyResponse[]
+  crmTasks               CrmTask[]
+
+  @@index([status, priority])
+  @@index([customerId])
+  @@index([bookingId])
+  @@index([assignedStaffId])
+}
+
+model TicketEvent {
+  id        String        @id @default(uuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  eventType String        // "STATUS_CHANGE", "PRIORITY_CHANGE", "REASSIGNED", "SLA_BREACHED", "MERGED", "NOTE_ADDED", "EMAIL_SENT"
+  actorId   String?
+  actorName String
+  oldValue  String?
+  newValue  String?
+  notes     String?
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model SupportNote {
+  id         String         @id @default(uuid())
+  customerId String?
+  customer   Customer?      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  ticketId   String?
+  ticket     SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String?
+  authorName String
+  content    String
+  createdAt  DateTime       @default(now())
+
+  @@index([customerId])
+  @@index([ticketId])
+}
+
+model SupportTag {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  color        String        @default("#14B8A6") // hex code
+  description  String?
+  createdAt    DateTime      @default(now())
+
+  customerTags CustomerTag[]
+}
+
+model CustomerTag {
+  id         String     @id @default(uuid())
+  customerId String
+  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tagId      String
+  tag        SupportTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  assignedBy String?
+  createdAt  DateTime   @default(now())
+
+  @@unique([customerId, tagId])
+}
+
+model CustomerSegment {
+  id                 String              @id @default(uuid())
+  name               String
+  description        String?
+  filterCriteriaJson String              // JSON criteria e.g. { "minTrips": 2, "destination": "Cox's Bazar" }
+  estimatedSize      Int                 @default(0)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  campaigns          MarketingCampaign[]
+}
+
+model MarketingCampaign {
+  id                 String              @id @default(uuid())
+  title              String
+  channel            String              // "EMAIL", "SMS", "WHATSAPP"
+  segmentId          String?
+  segment            CustomerSegment?    @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+  templateId         String?
+  template           MessageTemplate?    @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  status             String              @default("DRAFT") // "DRAFT", "SCHEDULED", "RUNNING", "COMPLETED", "CANCELLED"
+  scheduledAt        DateTime?
+  sentAt             DateTime?
+  sentCount          Int                 @default(0)
+  deliveredCount     Int                 @default(0)
+  unsubscribedCount  Int                 @default(0)
+  quietHoursEnforced Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  recipients         CampaignRecipient[]
+}
+
+model CampaignRecipient {
+  id             String            @id @default(uuid())
+  campaignId     String
+  campaign       MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customerId     String
+  customer       Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  channel        String
+  destination    String
+  status         String            @default("PENDING") // "PENDING", "SENT", "DELIVERED", "FAILED", "UNSUBSCRIBED"
+  sentAt         DateTime?
+  deliveredAt    DateTime?
+  unsubscribedAt DateTime?
+
+  @@index([campaignId, status])
+  @@index([customerId])
+}
+
+model MessageTemplate {
+  id            String              @id @default(uuid())
+  name          String              @unique
+  category      String              // "SUPPORT_CANNED", "BOOKING_CONFIRMATION", "TRIP_REMINDER", "REVIEW_REQUEST", "DISRUPTION_ALERT", "MARKETING"
+  channel       String              @default("ALL") // "ALL", "EMAIL", "SMS", "WHATSAPP", "CHAT"
+  subjectEn     String?
+  subjectBn     String?
+  bodyEn        String
+  bodyBn        String
+  variablesList String              // JSON array e.g. ["customer_name", "booking_ref", "pnr"]
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  campaigns     MarketingCampaign[]
+}
+
+model FAQArticle {
+  id             String   @id @default(uuid())
+  slug           String   @unique
+  category       String   // "BOOKING", "TRAIN", "BUS", "LAUNCH", "FLIGHT", "PAYMENT_REFUND", "CANCELLATION", "VISA"
+  titleEn        String
+  titleBn        String
+  contentEn      String
+  contentBn      String
+  isPublished    Boolean  @default(true)
+  viewCount      Int      @default(0)
+  helpfulYesCount Int     @default(0)
+  helpfulNoCount Int      @default(0)
+  orderRank      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([category, isPublished])
+}
+
+model SurveyResponse {
+  id           String         @id @default(uuid())
+  ticketId     String?
+  ticket       SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  customerId   String?
+  customer     Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  bookingId    String?
+  booking      Booking?       @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  agentId      String?
+  csatScore    Int            // 1 to 5 stars
+  npsScore     Int?           // 0 to 10 NPS
+  feedbackText String?
+  channel      String         @default("WEB") // "WEB", "WHATSAPP", "EMAIL", "SMS"
+  createdAt    DateTime       @default(now())
+
+  @@index([ticketId])
+  @@index([customerId])
+  @@index([agentId])
+}
+
+model CrmTask {
+  id                String         @id @default(uuid())
+  title             String
+  description       String?
+  dueDate           DateTime
+  priority          String         @default("MEDIUM") // "LOW", "MEDIUM", "HIGH"
+  status            String         @default("PENDING") // "PENDING", "COMPLETED", "CANCELLED"
+  assignedStaffId   String?
+  assignedStaffName String?
+  customerId        String?
+  customer          Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  ticketId          String?
+  ticket            SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  leadId            String?
+  lead              CrmLead?       @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  completedAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([assignedStaffId, status])
+  @@index([dueDate])
+}
+
+model CrmLead {
+  id                 String     @id @default(uuid())
+  leadNumber         String     @unique // "LED-2026-0001"
+  customerId         String?
+  customer           Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  title              String
+  contactName        String
+  contactPhone       String
+  contactEmail       String?
+  source             String     // "PACKAGE_INQUIRY", "CORPORATE_FORM", "UMRAH_INQUIRY", "GROUP_BOOKING", "WHATSAPP", "PHONE"
+  utmSource          String?
+  utmMedium          String?
+  utmCampaign        String?
+  destination        String?
+  travelDate         DateTime?
+  paxCount           Int        @default(1)
+  budgetBdt          Int?
+  stage              String     @default("NEW") // "NEW", "CONTACTED", "QUOTE_SENT", "NEGOTIATION", "WON", "LOST"
+  winLossReason      String?
+  assignedStaffId    String?
+  assignedStaffName  String?
+  corporateAccountId String?
+  notes              String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  quotes             CrmQuote[]
+  tasks              CrmTask[]
+
+  @@index([stage])
+  @@index([assignedStaffId])
+}
+
+model CrmQuote {
+  id                 String    @id @default(uuid())
+  quoteNumber        String    @unique // "QTE-2026-0001"
+  leadId             String?
+  lead               CrmLead?  @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  customerId         String?
+  customer           Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  title              String
+  destination        String
+  paxCount           Int       @default(1)
+  travelStartDate    DateTime?
+  travelEndDate      DateTime?
+  validUntil         DateTime
+  subtotalPaisa      BigInt    @default(0)
+  taxPaisa           BigInt    @default(0)
+  discountPaisa      BigInt    @default(0)
+  totalPaisa         BigInt    @default(0)
+  currency           String    @default("BDT")
+  itineraryJson      String    // Array of day-by-day items
+  inclusionsJson     String    // Array of included items
+  exclusionsJson     String    // Array of excluded items
+  termsConditions    String?
+  status             String    @default("DRAFT") // "DRAFT", "SENT", "ACCEPTED", "DECLINED", "EXPIRED", "CONVERTED"
+  convertedBookingId String?
+  convertedBooking   Booking?  @relation(fields: [convertedBookingId], references: [id], onDelete: SetNull)
+  sentAt             DateTime?
+  acceptedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([status])
+  @@index([leadId])
+}
+
+model CrmOpportunity {
+  id                  String            @id @default(uuid())
+  title               String
+  corporateAccountId  String?
+  corporateAccount    CorporateAccount? @relation(fields: [corporateAccountId], references: [id], onDelete: SetNull)
+  contactName         String
+  estimatedValuePaisa BigInt            @default(0)
+  stage               String            @default("DISCOVERY") // "DISCOVERY", "PROPOSAL", "NEGOTIATION", "CLOSED_WON", "CLOSED_LOST"
+  closeProbability    Int               @default(50) // 0 - 100%
+  expectedCloseDate   DateTime?
+  notes               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+}
+
+model SupportTeam {
+  id          String          @id @default(uuid())
+  name        String          @unique // "General Support", "Escalations & Refunds", "VIP & Corporate", "Sales Desk"
+  description String?
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+
+  tickets     SupportTicket[]
+}
+
+model BusinessHours {
+  id           String      @id @default(uuid())
+  name         String      @unique // "Dhaka Standard Support Hours"
+  timezone     String      @default("Asia/Dhaka")
+  scheduleJson String      // JSON schedule { sunday: { open: "09:00", close: "21:00" }, ... }
+  isDefault    Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+
+  slaPolicies  SlaPolicy[]
+}
+
+model SlaPolicy {
+  id                   String          @id @default(uuid())
+  name                 String          @unique // "Standard Support SLA", "VIP / Corporate SLA", "Urgent Refund SLA"
+  category             String?         // null means any category
+  priority             String?         // null means any priority
+  firstResponseTimeMins Int            @default(60) // minutes
+  resolutionTimeMins   Int             @default(480) // minutes
+  businessHoursId      String?
+  businessHours        BusinessHours?  @relation(fields: [businessHoursId], references: [id], onDelete: SetNull)
+  isDefault            Boolean         @default(false)
+  createdAt            DateTime        @default(now())
+
+  tickets              SupportTicket[]
+}
+
+model Passenger {
+  id                  String       @id @default(uuid())
+  bookingId           String
+  booking             Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingItemId       String?
+  bookingItem         BookingItem? @relation(fields: [bookingItemId], references: [id], onDelete: Cascade)
+  sourceTravelerId    String?      // Optional link to Traveler profile if autofilled
+  title               String       @default("MR") // MR, MRS, MS, MD, MASTER
+  firstName           String
+  lastName            String
+  dateOfBirth         String?
+  gender              String?
+  passengerType       String       @default("ADULT") // ADULT, CHILD, INFANT
+  idType              String?      // NID, PASSPORT, BIRTH_CERTIFICATE
+  idNumberEncrypted   String?
+  idNumberMasked      String?
+  passportIssueDate   String?
+  passportExpiryDate  String?
+  issuingCountry      String?      @default("Bangladesh")
+  phone               String?
+  email               String?
+  frequentFlyerAirline String?
+  frequentFlyerNumber String?
+  mealPreference      String?
+  seatPreference      String?
+  seatNumber          String?
+  cabinClass          String?
+  ticketNumber        String?
+  createdAt           DateTime     @default(now())
+
+  @@index([bookingId])
+  @@index([bookingItemId])
+  @@index([sourceTravelerId])
+}
+
+model BookingIntent {
+  id               String    @id @default(uuid())
+  intentToken      String    @unique
+  userId           String?
+  user             User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productType      String    // FLIGHT, HOTEL, BUS, LAUNCH, TRAIN, PACKAGE, VISA
+  productTitle     String
+  itemId           String?
+  itemPayloadJson  String    // JSON string of item and fare
+  searchParamsJson String?   // JSON string of search params
+  passengersCount  Int       @default(1)
+  priceShownBDT    Int
+  priceShownPaisa  Int       @default(0)
+  currency         String    @default("BDT")
+  returnUrl        String    @default("/booking")
+  expiresAt        DateTime  // 60 minutes TTL
+  resumedAt        DateTime?
+  convertedAt      DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([intentToken])
+  @@index([userId])
+}
+
+model BookingDraft {
+  id              String    @id @default(uuid())
+  draftToken      String    @unique
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productType     String
+  bookingDataJson String    // Encrypted JSON of in-progress form
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([draftToken])
+}
+
+model DataSource {
+  id             String    @id @default(uuid())
+  name           String    @unique // e.g. "Bangladesh Railway Timetable Feed", "BIWTA Passenger By-Laws"
+  category       String    // RAILWAY, ROAD_TRANSPORT, RIVER_VESSEL, AVIATION, PAYMENTS, GEOGRAPHY, VISA
+  authority      String    // "Bangladesh Railway", "BRTA", "BIWTA", "BIWTC", "CAAB", "Bangladesh Bank"
+  portalUrl      String
+  licenseType    String    // "Official Gazette / Government Open Data", "Direct Supplier Agreement", "Public Open Data"
+  status         String    @default("verified") // verified, unverified, demo
+  version        String?   // "2024-2026 Season Schedule"
+  lastVerifiedAt DateTime  @default(now())
+  lastUpdatedAt  DateTime  @updatedAt
+  notes          String?
+  createdAt      DateTime  @default(now())
+
+  @@index([category, status])
+}
+
+

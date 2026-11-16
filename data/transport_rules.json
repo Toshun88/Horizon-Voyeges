@@ -1,0 +1,125 @@
+{
+  "rules": [
+    {
+      "category": "TRAIN",
+      "ruleKey": "TRAIN_ADVANCE_BOOKING_DAYS",
+      "title": "Bangladesh Railway Advance Ticket Booking Window",
+      "description": "Tickets can be purchased up to 10 days in advance. Sales open online at 8:00 AM BST for Western Zone and 2:00 PM BST for Eastern Zone.",
+      "ruleValue": "10",
+      "unit": "days",
+      "officialSource": "Bangladesh Railway Commercial Directorate & E-Ticketing Manual",
+      "officialSourceUrl": "https://railway.gov.bd/site/page/f92931d8-4f15-46aa-b2b9-69b0fa69ab6f",
+      "status": "verified"
+    },
+    {
+      "category": "TRAIN",
+      "ruleKey": "TRAIN_MAX_SEATS_PER_NID",
+      "title": "Per-User and Per-NID Maximum Ticket Limit",
+      "description": "A passenger can purchase a maximum of 4 tickets per registered National ID (NID) or verified mobile account in a single transaction within 24 hours.",
+      "ruleValue": "4",
+      "unit": "tickets",
+      "officialSource": "Ministry of Railways Gazette on Ticketing Security & Identity Verification",
+      "officialSourceUrl": "https://mor.gov.bd",
+      "status": "verified"
+    },
+    {
+      "category": "TRAIN",
+      "ruleKey": "TRAIN_NID_MATCHING_POLICY",
+      "title": "Mandatory NID and Name Verification at Boarding",
+      "description": "The traveling passenger name must match the National ID / Birth Certificate number printed on the issued e-ticket. Traveling on another person's ticket is punishable under Section 112 of the Railways Act 1890.",
+      "ruleValue": "MANDATORY",
+      "unit": "policy",
+      "officialSource": "Railways Act 1890 (Act IX of 1890), Section 112",
+      "officialSourceUrl": "http://bdlaws.minlaw.gov.bd/act-details-75.html",
+      "status": "verified"
+    },
+    {
+      "category": "TRAIN",
+      "ruleKey": "TRAIN_REFUND_SCHEDULE",
+      "title": "Bangladesh Railway Cancellation & Refund Schedule",
+      "description": "Refund schedule before scheduled train departure: More than 48 hours: 10% deduction; 48 hours to 24 hours: 25% deduction; 24 hours to 12 hours: 50% deduction; Less than 12 hours: Non-refundable.",
+      "ruleValue": "[{\"windowHoursBefore\":48,\"deductionPercent\":10},{\"windowHoursBefore\":24,\"deductionPercent\":25},{\"windowHoursBefore\":12,\"deductionPercent\":50},{\"windowHoursBefore\":0,\"deductionPercent\":100}]",
+      "unit": "json_schedule",
+      "officialSource": "Bangladesh Railway Coaching Tariff No. 42",
+      "officialSourceUrl": "https://eticket.railway.gov.bd/refund-rules",
+      "status": "verified"
+    },
+    {
+      "category": "BUS",
+      "ruleKey": "BUS_SEAT_LOCK_EXPIRY",
+      "title": "Seat Reservation Hold Time During Checkout",
+      "description": "Selected bus seats are locked exclusively for 10 minutes to complete traveler details and digital payment before being released back to public availability.",
+      "ruleValue": "10",
+      "unit": "minutes",
+      "officialSource": "Horizon Voyages Transport Policy & BRTA Inter-District Charter",
+      "officialSourceUrl": "http://www.brta.gov.bd",
+      "status": "verified"
+    },
+    {
+      "category": "BUS",
+      "ruleKey": "BUS_MAX_SEATS_PER_BOOKING",
+      "title": "Maximum Bus Seats per Checkout",
+      "description": "A single booking order can hold a maximum of 4 seats.",
+      "ruleValue": "4",
+      "unit": "seats",
+      "officialSource": "BRTA Coach Operators Standard Operating Procedure",
+      "officialSourceUrl": "http://www.brta.gov.bd",
+      "status": "verified"
+    },
+    {
+      "category": "BUS",
+      "ruleKey": "BUS_LADIES_SEAT_RULE",
+      "title": "Ladies-Reserved Seats Adjacent Policy",
+      "description": "In 2x2 and 1x2 layouts, seats marked as female-only or adjacent to an unaccompanied female traveler may only be booked by female passengers.",
+      "ruleValue": "STRICT",
+      "unit": "policy",
+      "officialSource": "Bangladesh Road Transport Authority Passenger Code of Conduct",
+      "officialSourceUrl": "http://www.brta.gov.bd",
+      "status": "verified"
+    },
+    {
+      "category": "BUS",
+      "ruleKey": "BUS_CANCELLATION_SCHEDULE",
+      "title": "Inter-District Bus Ticket Cancellation Policy",
+      "description": "Cancellations made 24+ hours before departure: 10% deduction; 12-24 hours before: 25% deduction; Under 12 hours or no-show: Non-refundable.",
+      "ruleValue": "[{\"windowHoursBefore\":24,\"deductionPercent\":10},{\"windowHoursBefore\":12,\"deductionPercent\":25},{\"windowHoursBefore\":0,\"deductionPercent\":100}]",
+      "unit": "json_schedule",
+      "officialSource": "Bangladesh Bus-Truck Owners Association Tariff Guidelines",
+      "officialSourceUrl": "http://www.brta.gov.bd",
+      "status": "verified"
+    },
+    {
+      "category": "LAUNCH",
+      "ruleKey": "LAUNCH_CABIN_CANCELLATION_HOURS",
+      "title": "Inland Waterways Launch Cabin Cancellation Policy",
+      "description": "Cancellations made 12+ hours before departure: 15% handling fee; Under 12 hours: 50% deduction; Post-departure: Non-refundable.",
+      "ruleValue": "[{\"windowHoursBefore\":12,\"deductionPercent\":15},{\"windowHoursBefore\":0,\"deductionPercent\":50}]",
+      "unit": "json_schedule",
+      "officialSource": "BIWTA Passenger Vessel By-Laws (2018 revision)",
+      "officialSourceUrl": "http://www.biwta.gov.bd",
+      "status": "verified"
+    },
+    {
+      "category": "LAUNCH",
+      "ruleKey": "LAUNCH_WEATHER_SAFETY_POLICY",
+      "title": "Monsoon & Cyclone Weather Delay and Safety Cancellation",
+      "description": "Under River Port Cautionary Signal 2 and above, all river vessel sailings are temporarily halted by BIWTA port authority. In event of weather cancellation, 100% fare is refunded without deduction.",
+      "ruleValue": "100_PERCENT_REFUND",
+      "unit": "policy",
+      "officialSource": "BIWTA River Safety Directive No. 41/2023",
+      "officialSourceUrl": "http://www.biwta.gov.bd",
+      "status": "verified"
+    },
+    {
+      "category": "TRAIN",
+      "ruleKey": "TRAIN_ASSISTED_SERVICE_FEE",
+      "title": "Concierge Train Ticketing Assistance Service Fee",
+      "description": "Fixed concierge booking and document processing fee per passenger for assisted ticketing queue.",
+      "ruleValue": "100",
+      "unit": "BDT",
+      "officialSource": "Horizon Voyages Commercial Charter",
+      "officialSourceUrl": "https://horizonvoyages.com/terms",
+      "status": "verified"
+    }
+  ]
+}

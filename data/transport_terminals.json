@@ -1,0 +1,121 @@
+{
+  "terminals": [
+    {
+      "name": "Gabtoli Inter-District Bus Terminal",
+      "nameBn": "গাবতলী আন্তঃজেলা বাস টার্মিনাল",
+      "type": "BUS_TERMINAL",
+      "city": "Dhaka",
+      "district": "Dhaka",
+      "address": "Mirpur Road, Gabtoli, Dhaka-1216",
+      "lat": 23.7844,
+      "lng": 90.3475,
+      "source": "open-dataset",
+      "licenseNote": "OpenStreetMap Contributors (ODbL)"
+    },
+    {
+      "name": "Sayedabad Inter-District Bus Terminal",
+      "nameBn": "সায়েদাবাদ আন্তঃজেলা বাস টার্মিনাল",
+      "type": "BUS_TERMINAL",
+      "city": "Dhaka",
+      "district": "Dhaka",
+      "address": "Sayedabad, Jatrabari, Dhaka-1204",
+      "lat": 23.7142,
+      "lng": 90.4322,
+      "source": "open-dataset",
+      "licenseNote": "OpenStreetMap Contributors (ODbL)"
+    },
+    {
+      "name": "Mohakhali Inter-District Bus Terminal",
+      "nameBn": "মহাখালী আন্তঃজেলা বাস টার্মিনাল",
+      "type": "BUS_TERMINAL",
+      "city": "Dhaka",
+      "district": "Dhaka",
+      "address": "Bir Uttam AK Khandakar Road, Mohakhali, Dhaka-1212",
+      "lat": 23.7788,
+      "lng": 90.3986,
+      "source": "open-dataset",
+      "licenseNote": "OpenStreetMap Contributors (ODbL)"
+    },
+    {
+      "name": "Dampara Central Bus Stand",
+      "nameBn": "দামপাড়া সেন্ট্রাল বাস কাউন্টার",
+      "type": "BUS_TERMINAL",
+      "city": "Chattogram",
+      "district": "Chattogram",
+      "address": "Dampara, WASA Circle, Chattogram",
+      "lat": 22.3592,
+      "lng": 91.8217,
+      "source": "open-dataset",
+      "licenseNote": "OpenStreetMap Contributors (ODbL)"
+    },
+    {
+      "name": "Kolatoli Beach Bus Terminal",
+      "nameBn": "কলাতলী বিচ বাস টার্মিনাল",
+      "type": "BUS_TERMINAL",
+      "city": "Cox's Bazar",
+      "district": "Cox's Bazar",
+      "address": "Kolatoli Circle, Marine Drive Road, Cox's Bazar",
+      "lat": 21.4184,
+      "lng": 91.9866,
+      "source": "open-dataset",
+      "licenseNote": "OpenStreetMap Contributors (ODbL)"
+    },
+    {
+      "name": "Kadamtoli Central Bus Terminal",
+      "nameBn": "কদমতলী সেন্ট্রাল বাস টার্মিনাল",
+      "type": "BUS_TERMINAL",
+      "city": "Sylhet",
+      "district": "Sylhet",
+      "address": "Kadamtoli, Dakshin Surma, Sylhet-3100",
+      "lat": 24.8798,
+      "lng": 91.8654,
+      "source": "open-dataset",
+      "licenseNote": "OpenStreetMap Contributors (ODbL)"
+    },
+    {
+      "name": "Dhaka Sadarghat River Launch Port",
+      "nameBn": "ঢাকা সদরঘাট লঞ্চ টার্মিনাল (অভ্যন্তরীণ নৌ-বন্দর)",
+      "type": "LAUNCH_TERMINAL",
+      "city": "Dhaka",
+      "district": "Dhaka",
+      "address": "Buriganga Riverfront, Sadarghat, Old Dhaka",
+      "lat": 23.7042,
+      "lng": 90.4117,
+      "source": "open-dataset",
+      "licenseNote": "BIWTA (Bangladesh Inland Water Transport Authority)"
+    },
+    {
+      "name": "Barishal River Launch Port",
+      "nameBn": "বরিশাল নদীবন্দর লঞ্চ ঘাট",
+      "type": "LAUNCH_TERMINAL",
+      "city": "Barishal",
+      "district": "Barishal",
+      "address": "Kirtankhola Riverfront, Band Road, Barishal-8200",
+      "lat": 22.6983,
+      "lng": 90.3758,
+      "source": "open-dataset",
+      "licenseNote": "BIWTA (Bangladesh Inland Water Transport Authority)"
+    },
+    {
+      "name": "Kamalapur Central Railway Station",
+      "nameBn": "কমলাপুর কেন্দ্রীয় রেলওয়ে স্টেশন",
+      "type": "RAILWAY_STATION",
+      "city": "Dhaka",
+      "district": "Dhaka",
+      "address": "Kamalapur, Motijheel, Dhaka-1217",
+      "lat": 23.7317,
+      "lng": 90.4258,
+      "source": "open-dataset",
+      "licenseNote": "Bangladesh Railway Directorate"
+    }
+  ],
+  "roadDistanceEstimates": [
+    { "from": "Dhaka", "to": "Cox's Bazar", "distanceKm": 396, "estimatedDurationHours": 8.5, "note": "Via Dhaka-Chattogram Highway & Chattogram-Cox's Bazar Highway (Estimates based on road coordinate geometry)" },
+    { "from": "Dhaka", "to": "Chattogram", "distanceKm": 248, "estimatedDurationHours": 5.0, "note": "Via N1 Dhaka-Chattogram 4-lane Highway" },
+    { "from": "Dhaka", "to": "Sylhet", "distanceKm": 241, "estimatedDurationHours": 5.5, "note": "Via N2 Dhaka-Sylhet Highway" },
+    { "from": "Dhaka", "to": "Barishal", "distanceKm": 185, "estimatedDurationHours": 3.5, "note": "Via Padma Multipurpose Bridge & N8 Express Corridor" },
+    { "from": "Dhaka", "to": "Khulna", "distanceKm": 228, "estimatedDurationHours": 4.5, "note": "Via Padma Bridge & Bhanga-Bhatiapara-Khulna Highway" },
+    { "from": "Dhaka", "to": "Bogura", "distanceKm": 198, "estimatedDurationHours": 4.5, "note": "Via Bangabandhu Jamuna Bridge & N5 Highway" },
+    { "from": "Dhaka", "to": "Rajshahi", "distanceKm": 245, "estimatedDurationHours": 5.5, "note": "Via Jamuna Bridge & Natore-Rajshahi Highway" }
+  ]
+}

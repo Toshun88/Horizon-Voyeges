@@ -1,0 +1,26 @@
+{
+  "name": "Horizon Voyages - Travel & Flight Booking Bangladesh",
+  "short_name": "Horizon Voyages",
+  "description": "Book domestic & international flights, hotels, bus tickets, launch cabins, and holiday packages in Bangladesh. Pay with bKash, Nagad & cards.",
+  "start_url": "/",
+  "id": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B2545",
+  "theme_color": "#0B2545",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

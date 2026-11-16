@@ -1,0 +1,253 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  Plane,
+  Building2,
+  Palmtree,
+  FileCheck,
+  Bus,
+  Tag,
+  PhoneCall,
+  Menu,
+  X,
+  User,
+  Globe,
+  Coins,
+  ChevronDown,
+  ShieldCheck,
+  Compass,
+  BookOpen,
+} from 'lucide-react';
+import Logo from '@/components/ui/Logo';
+import { useTranslation } from '@/lib/translations';
+import { useAuthStore } from '@/store/authStore';
+import { APP_CONFIG } from '@/lib/constants';
+
+interface HeaderProps {
+  onOpenMobileMenu?: () => void;
+}
+
+export function Header({ onOpenMobileMenu }: HeaderProps) {
+  const pathname = usePathname();
+  const { t, locale, currency, toggleLocale, toggleCurrency } = useTranslation();
+  const { user, isAuthenticated, logout, hydrateSession } = useAuthStore();
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+
+  React.useEffect(() => {
+    hydrateSession();
+  }, [hydrateSession]);
+
+  const navItems = [
+    { href: '/flights', label: t('nav.flights'), icon: Plane },
+    { href: '/hotels', label: t('nav.hotels'), icon: Building2 },
+    { href: '/holidays', label: t('nav.holidays'), icon: Palmtree },
+    { href: '/visa', label: t('nav.visa'), icon: FileCheck },
+    { href: '/bus-launch', label: t('nav.busLaunch'), icon: Bus },
+    { href: '/offers', label: t('nav.offers'), icon: Tag, highlight: true },
+    { href: '/destinations', label: t('nav.destinations'), icon: Compass },
+    { href: '/blog', label: t('nav.blog'), icon: BookOpen },
+    { href: '/contact', label: t('nav.support'), icon: PhoneCall },
+  ];
+
+  return (
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all duration-200">
+      {/* Top micro-bar for hotline & credentials */}
+      <div className="hidden lg:block bg-brand-navy text-slate-200 text-xs py-1.5 px-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <span className="flex items-center gap-1.5 text-slate-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-brand-teal" />
+              <span>Govt. Approved OTA &bull; {APP_CONFIG.civilAviationLicense}</span>
+            </span>
+            <span className="text-slate-400">|</span>
+            <span className="text-slate-300">24/7 Support Hotline: <strong className="text-brand-orange">{APP_CONFIG.hotline}</strong></span>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs">
+            <Link href="/manage-booking" className="hover:text-brand-orange transition-colors">
+              {t('nav.manageBooking')}
+            </Link>
+            <span className="text-slate-400">|</span>
+            <Link href="/admin" className="hover:text-brand-orange transition-colors flex items-center gap-1">
+              <span>{t('nav.admin')}</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Header */}
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 md:h-20 gap-2">
+          {/* Logo & Mobile Menu Hamburger */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              onClick={onOpenMobileMenu}
+              className="xl:hidden p-2 rounded-lg text-brand-navy hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-orange min-h-[44px] min-w-[44px] flex items-center justify-center"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
+            </button>
+            <Logo size="md" showTagline />
+          </div>
+
+          {/* Desktop Navigation Links */}
+          <nav className="hidden xl:flex items-center gap-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+                    isActive
+                      ? 'text-brand-navy bg-slate-100 font-semibold'
+                      : 'text-slate-700 hover:text-brand-navy hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${item.highlight ? 'text-brand-orange' : 'text-slate-500'}`} />
+                  <span>{item.label}</span>
+                  {item.highlight && (
+                    <span className="bg-brand-orange text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full uppercase tracking-wider animate-pulse">
+                      Hot
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Controls: Currency, Language, Auth */}
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+            {/* Currency Switcher */}
+            <button
+              onClick={toggleCurrency}
+              className="compact-btn flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 hover:border-brand-orange hover:text-brand-orange transition-all bg-white"
+              title="Switch Currency (BDT / USD)"
+              aria-label="Switch currency"
+            >
+              <Coins className="w-3.5 h-3.5 text-brand-orange" />
+              <span>{currency}</span>
+            </button>
+
+            {/* Language Switcher */}
+            <button
+              onClick={toggleLocale}
+              className="compact-btn flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 hover:border-brand-teal hover:text-brand-teal transition-all bg-white"
+              title="Switch Language (English / বাংলা)"
+              aria-label="Switch language"
+            >
+              <Globe className="w-3.5 h-3.5 text-brand-teal" />
+              <span className="hidden sm:inline">{locale === 'en' ? 'বাংলা' : 'English'}</span>
+              <span className="sm:hidden">{locale === 'en' ? 'বাং' : 'EN'}</span>
+            </button>
+
+            {/* User / Sign In Button */}
+            {isAuthenticated && user ? (
+              <div className="relative">
+                <button
+                  onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                  className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 pr-2 sm:pr-3 py-1 sm:py-1.5 rounded-full border border-slate-200 hover:border-brand-navy transition-colors bg-slate-50 min-h-[38px]"
+                  aria-expanded={userDropdownOpen}
+                >
+                  <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-brand-navy text-white flex items-center justify-center font-bold text-xs">
+                    {user.name.charAt(0)}
+                  </div>
+                  <span className="hidden md:inline text-xs font-medium text-brand-navy max-w-[90px] truncate">
+                    {user.name.split(' ')[0]}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                </button>
+
+                {userDropdownOpen && (
+                  <div
+                    className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-100"
+                    onMouseLeave={() => setUserDropdownOpen(false)}
+                  >
+                    <div className="px-4 py-2.5 border-b border-slate-100">
+                      <p className="text-[11px] text-slate-400">
+                        {locale === 'bn' ? 'সাইন ইন করা অ্যাকাউন্ট' : 'Signed in as'}
+                      </p>
+                      <p className="text-sm font-bold text-brand-navy truncate">{user.name}</p>
+                      <p className="text-xs text-slate-500 truncate">{user.email || user.phone}</p>
+                    </div>
+                    <Link
+                      href="/account?tab=bookings"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-navy"
+                    >
+                      <Plane className="w-3.5 h-3.5 text-brand-orange" />
+                      <span>{locale === 'bn' ? 'আমার বুকিংসমূহ' : 'My Bookings'}</span>
+                    </Link>
+                    <Link
+                      href="/account?tab=travelers"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-navy"
+                    >
+                      <User className="w-3.5 h-3.5 text-brand-teal" />
+                      <span>{locale === 'bn' ? 'সংরক্ষিত যাত্রীগণ' : 'Saved Travelers'}</span>
+                    </Link>
+                    <Link
+                      href="/account?tab=wishlist"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-navy"
+                    >
+                      <Tag className="w-3.5 h-3.5 text-rose-500" />
+                      <span>{locale === 'bn' ? 'উইশলিস্ট' : 'Wishlist'}</span>
+                    </Link>
+                    <Link
+                      href="/account?tab=profile"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-navy"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>{locale === 'bn' ? 'প্রোফাইল ও নিরাপত্তা' : 'Profile & Security'}</span>
+                    </Link>
+                    {(user.role === 'ADMIN' || user.role === 'STAFF') && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-brand-orange hover:bg-slate-50"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Admin Portal</span>
+                      </Link>
+                    )}
+                    <div className="border-t border-slate-100 mt-1 pt-1">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setUserDropdownOpen(false);
+                          await logout();
+                          window.location.href = '/?notice=logged_out';
+                        }}
+                        className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>{locale === 'bn' ? 'লগ আউট' : 'Log out'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap min-h-[40px]"
+              >
+                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">{locale === 'bn' ? 'লগ ইন / সাইন আপ' : 'Log in / Sign up'}</span>
+                <span className="sm:hidden">{locale === 'bn' ? 'লগ ইন' : 'Log in'}</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default Header;

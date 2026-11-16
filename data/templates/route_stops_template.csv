@@ -1,0 +1,8 @@
+trainNumber,stationCode,stationName,stationNameBn,stopSequence,arrivalTime,departureTime,haltMinutes,dayOffset,distanceFromOriginKm,platformNumber,allowBoarding,allowDeboarding
+702,DA,Dhaka (Kamalapur),ঢাকা (কমলাপুর),1,16:30,16:30,0,0,0,4,TRUE,FALSE
+702,AP,Dhaka Airport,ঢাকা বিমানবন্দর,2,16:55,17:00,5,0,15,2,TRUE,TRUE
+702,CA,Chattogram,চট্টগ্রাম,3,21:50,21:50,0,0,320,1,FALSE,TRUE
+813,DA,Dhaka (Kamalapur),ঢাকা (কমলাপুর),1,22:30,22:30,0,0,0,5,TRUE,FALSE
+813,AP,Dhaka Airport,ঢাকা বিমানবন্দর,2,22:53,22:58,5,0,15,2,TRUE,TRUE
+813,CA,Chattogram,চট্টগ্রাম,3,03:40,04:00,20,1,320,1,TRUE,TRUE
+813,CXB,Cox's Bazar Iconic,কক্সবাজার আইকনিক,4,06:40,06:40,0,1,480,1,FALSE,TRUE

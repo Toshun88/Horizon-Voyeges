@@ -1,0 +1,6 @@
+quotaCode,name,nameBn,allocationPercent,releaseHoursBeforeDeparture,eligibilityNote
+GENERAL,General Public Online,সাধারণ পাবলিক অনলাইন,80.0,0,Open to all valid NID and passport holders
+LADIES,Ladies Adjacent Reserved,মহিলা সংরক্ষিত,10.0,0,Reserved for unaccompanied female passengers and children
+VIP,Government & Protocol VIP,ভিআইপি ও প্রটোকল কোটা,5.0,6,Released to general online booking 6 hours before departure
+FREEDOM_FIGHTER,Freedom Fighter Quota,বীর মুক্তিযোদ্ধা কোটা,3.0,6,Released to general online booking 6 hours before departure
+RAILWAY_STAFF,Railway Duty Pass,রেলওয়ে স্টাফ কোটা,2.0,6,Released to general online booking 6 hours before departure

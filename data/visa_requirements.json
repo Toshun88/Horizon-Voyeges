@@ -1,0 +1,265 @@
+[
+  {
+    "country": "Thailand",
+    "countryCode": "TH",
+    "visaType": "TOURIST",
+    "processingTime": "5-7 Working Days",
+    "feeBDT": 4500,
+    "serviceChargeBDT": 1500,
+    "validity": "3 Months Single Entry (Stay up to 60 days)",
+    "officialSourceUrl": "https://dhaka.thaiembassy.org/",
+    "officialEmbassyName": "Royal Thai Embassy, Dhaka (18 & 20 Madani Ave, Baridhara)",
+    "disclaimer": "Visa regulations, fees, and requirements are subject to revision by the Thai Ministry of Foreign Affairs. Horizon Voyages verifies these rules bi-weekly.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Original passport with at least 6 months validity from departure date",
+      "Two recent passport-size photographs (3.5cm x 4.5cm, white background, matte finish)",
+      "Bank statement of last 6 months showing minimum closing balance of BDT 100,000 per person or BDT 200,000 per family",
+      "Bank solvency certificate on bank letterhead",
+      "Employment verification letter / NOC from employer or trade license for business owners",
+      "Round-trip air ticket itinerary and confirmed hotel reservation"
+    ],
+    "documentsList": [
+      "Current & Previous Passports",
+      "2 Passport-size Photos",
+      "6-Month Bank Statement & Solvency Certificate",
+      "Forwarding Letter / Company NOC",
+      "Visiting Card & Office ID Copy",
+      "Trade License copy with English translation & notary (for business persons)"
+    ]
+  },
+  {
+    "country": "Malaysia",
+    "countryCode": "MY",
+    "visaType": "TOURIST",
+    "processingTime": "3-5 Working Days",
+    "feeBDT": 3500,
+    "serviceChargeBDT": 1200,
+    "validity": "3 Months Multiple Entry (eVisa)",
+    "officialSourceUrl": "https://malaysiavisa.imi.gov.my/",
+    "officialEmbassyName": "High Commission of Malaysia, Dhaka (House 19, Road 6, Baridhara)",
+    "disclaimer": "Malaysia eVisa approval is at the sole discretion of the Immigration Department of Malaysia.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Passport scan with at least 6 months validity",
+      "Digital passport photograph with white background",
+      "Confirmed return flight booking",
+      "Confirmed hotel booking covering full stay",
+      "Bank statement of last 3 months with BDT 80,000+ balance"
+    ],
+    "documentsList": [
+      "Scanned Passport Bio Page",
+      "Digital Passport Photo (35x50mm)",
+      "Air Ticket Reservation",
+      "Accommodation Voucher",
+      "Recent Bank Statement"
+    ]
+  },
+  {
+    "country": "Singapore",
+    "countryCode": "SG",
+    "visaType": "TOURIST",
+    "processingTime": "4-6 Working Days",
+    "feeBDT": 3200,
+    "serviceChargeBDT": 1800,
+    "validity": "Up to 2 Years Multiple Entry (Stay up to 30 days per entry)",
+    "officialSourceUrl": "https://www.ica.gov.sg/enter-transit-depart/entering-singapore/visa_requirements",
+    "officialEmbassyName": "Consulate of the Republic of Singapore, Dhaka (Ventura Avenue, Gulshan-2)",
+    "disclaimer": "All Singapore visa applications from Bangladesh must be submitted through an authorized visa agent (SAVE portal).",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Original passport with 6+ months validity",
+      "Duly completed Form 14A signed by applicant",
+      "Letter of Introduction (Form V39A) issued by Singapore citizen/PR or licensed local travel agent",
+      "6-month bank statement and bank solvency letter",
+      "Proof of employment, student ID, or trade license"
+    ],
+    "documentsList": [
+      "Signed Form 14A",
+      "Passport Original & Copy",
+      "2 Matte Finish Photographs (35x45mm)",
+      "Bank Statement & Solvency Certificate",
+      "Local Sponsor Letter (Form V39A) or Agency Guarantee"
+    ]
+  },
+  {
+    "country": "United Arab Emirates",
+    "countryCode": "AE",
+    "visaType": "TOURIST",
+    "processingTime": "24-48 Hours",
+    "feeBDT": 9500,
+    "serviceChargeBDT": 2000,
+    "validity": "30 Days Single Entry / 60 Days Tourist Visa",
+    "officialSourceUrl": "https://smartservices.icp.gov.bd/",
+    "officialEmbassyName": "Embassy of the United Arab Emirates, Dhaka (House 191, Gulshan-2)",
+    "disclaimer": "UAE eVisa issuance is subject to ICP / GDRFA Dubai security pre-screening.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Color passport copy with 6+ months validity",
+      "Passport size color photograph with white background",
+      "Confirmed round-trip ticket on Emirates / flydubai or approved carrier",
+      "National ID Card copy for Bangladeshi citizens"
+    ],
+    "documentsList": [
+      "Color Scanned Passport Bio Page",
+      "White Background Digital Photo",
+      "National ID / Smart Card Scan"
+    ]
+  },
+  {
+    "country": "Saudi Arabia",
+    "countryCode": "SA",
+    "visaType": "TOURIST",
+    "processingTime": "2-4 Working Days",
+    "feeBDT": 14500,
+    "serviceChargeBDT": 2500,
+    "validity": "1 Year Multiple Entry (Stay up to 90 days per entry) - Includes Umrah",
+    "officialSourceUrl": "https://www.visitsaudi.com/en",
+    "officialEmbassyName": "Royal Embassy of Saudi Arabia, Dhaka (Gulshan-2, Dhaka)",
+    "disclaimer": "Saudi tourist visa allows performing Umrah throughout the year except during designated Hajj season. Mandatory medical insurance is included in the fee.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Original passport with 6+ months validity",
+      "Valid US, UK, or Schengen tourist/business visa with at least one entry stamp (for instant eVisa eligibility) or standard Tasheer bio-metric appointment",
+      "Two recent photographs",
+      "Proof of confirmed accommodation and return flight"
+    ],
+    "documentsList": [
+      "Passport Bio Page Copy",
+      "Qualifying US/UK/Schengen Visa Copy (if applicable)",
+      "Passport Photograph (4x6cm)",
+      "Vaccination Record (Meningococcal/COVID-19 if requested)"
+    ]
+  },
+  {
+    "country": "United Kingdom",
+    "countryCode": "GB",
+    "visaType": "TOURIST",
+    "processingTime": "15 Working Days",
+    "feeBDT": 16500,
+    "serviceChargeBDT": 4500,
+    "validity": "6 Months Standard Visitor Visa",
+    "officialSourceUrl": "https://www.gov.uk/standard-visitor",
+    "officialEmbassyName": "British High Commission, Dhaka (United Nations Road, Baridhara)",
+    "disclaimer": "UK Visas and Immigration (UKVI) application requires biometric submission at VFS Global Delta Life Tower, Gulshan-2.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Current valid passport and all previous passports",
+      "Online visa application form submitted via GOV.UK",
+      "6-month bank statements showing source of income and regular transactions",
+      "Income tax returns (ITR Acknowledgement) for the past 2-3 assessment years",
+      "Detailed travel itinerary, planned activities, and ties to Bangladesh"
+    ],
+    "documentsList": [
+      "UKVI Appointment Confirmation",
+      "Original Passports",
+      "6-Month Bank Statements & Solvency",
+      "Tax Assessment Certificates & TIN",
+      "Asset Valuation & Property Deeds (optional supporting)"
+    ]
+  },
+  {
+    "country": "United States",
+    "countryCode": "US",
+    "visaType": "TOURIST",
+    "processingTime": "Appointment Based",
+    "feeBDT": 22200,
+    "serviceChargeBDT": 5000,
+    "validity": "Up to 5 Years Multiple Entry (B1/B2)",
+    "officialSourceUrl": "https://bd.usembassy.gov/visas/",
+    "officialEmbassyName": "Embassy of the United States, Dhaka (Madani Avenue, Baridhara)",
+    "disclaimer": "B1/B2 Visa fee ($185 USD) is non-refundable. Interview appointment waiting periods vary.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "DS-160 online confirmation barcode page",
+      "Valid passport with at least 6 months validity",
+      "One 2x2 inch (51x51mm) color photo taken within last 6 months",
+      "Proof of funds, employment, property, and strong economic/social ties to Bangladesh"
+    ],
+    "documentsList": [
+      "DS-160 Confirmation Page",
+      "Interview Appointment Letter",
+      "Payment Receipt Slip",
+      "Financial & Employment Portfolio"
+    ]
+  },
+  {
+    "country": "Turkey",
+    "countryCode": "TR",
+    "visaType": "TOURIST",
+    "processingTime": "7-10 Working Days",
+    "feeBDT": 11500,
+    "serviceChargeBDT": 2500,
+    "validity": "Single Entry (Stay up to 30 days) or Multiple Entry eVisa with valid US/UK/Schengen",
+    "officialSourceUrl": "https://www.evisa.gov.tr/en/",
+    "officialEmbassyName": "Embassy of the Republic of Turkey, Dhaka (Road 2, Baridhara)",
+    "disclaimer": "Bangladeshi citizens holding a valid visa or residence permit from Schengen countries, USA, UK, or Ireland can obtain a 30-day single entry e-Visa at evisa.gov.tr.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Passport valid for at least 6 months from arrival date",
+      "Biometric photograph (5x6cm, white background)",
+      "Bank statement with minimum BDT 150,000 balance and solvency certificate",
+      "Travel health insurance covering minimum EUR 30,000",
+      "Flight and hotel reservations"
+    ],
+    "documentsList": [
+      "Passport Original & Copies",
+      "2 Biometric Photos",
+      "Bank Statement & Solvency",
+      "Travel Health Insurance Policy",
+      "Employment NOC / Trade License"
+    ]
+  },
+  {
+    "country": "Canada",
+    "countryCode": "CA",
+    "visaType": "TOURIST",
+    "processingTime": "20-30 Working Days",
+    "feeBDT": 13500,
+    "serviceChargeBDT": 4000,
+    "validity": "Up to 10 Years Multiple Entry (V-1 Tourist)",
+    "officialSourceUrl": "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada.html",
+    "officialEmbassyName": "High Commission of Canada, Dhaka (United Nations Road, Baridhara)",
+    "disclaimer": "Biometrics appointment required at VFS Global Dhaka/Sylhet. Visa fee includes CAD 100 processing and CAD 85 biometrics.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Valid passport and travel history records",
+      "Proof of financial sufficiency (bank statements, investments)",
+      "Purpose of travel and detailed itinerary",
+      "Proof of ties to home country (employment, business, family, assets)"
+    ],
+    "documentsList": [
+      "IRCC Application Confirmation",
+      "Biometric Instruction Letter",
+      "Financial Portfolio",
+      "Letter of Explanation & Travel Itinerary"
+    ]
+  },
+  {
+    "country": "France (Schengen)",
+    "countryCode": "FR",
+    "visaType": "TOURIST",
+    "processingTime": "15 Working Days",
+    "feeBDT": 10500,
+    "serviceChargeBDT": 3500,
+    "validity": "Short Stay Schengen Visa (Type C - Stay up to 90 days)",
+    "officialSourceUrl": "https://france-visas.gouv.fr/",
+    "officialEmbassyName": "Embassy of France in Bangladesh (Road 108, Gulshan-2)",
+    "disclaimer": "Schengen Visa applications must be submitted to the country of main destination. Biometric enrollment at VFS France Dhaka.",
+    "lastVerifiedAt": "2026-11-01T00:00:00Z",
+    "requirements": [
+      "Original passport issued within last 10 years, valid for at least 3 months after departure from Schengen",
+      "Completed and signed Schengen visa application form",
+      "Travel medical insurance covering minimum EUR 30,000 for entire Schengen zone",
+      "6-month bank statement with closing balance and proof of income",
+      "Confirmed round-trip flight booking and hotel vouchers for all Schengen nights"
+    ],
+    "documentsList": [
+      "France-Visas Receipt Form",
+      "Valid Passport & Copies of previous visas",
+      "Schengen Travel Insurance Policy",
+      "Proof of Accommodation & Flight Reservation",
+      "Personal & Business Financial Documents"
+    ]
+  }
+]

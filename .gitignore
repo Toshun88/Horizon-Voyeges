@@ -1,0 +1,29 @@
+# dependencies
+node_modules
+
+# next.js build output
+.next
+out
+
+# secrets (never upload these)
+.env
+.env.local
+.env.*.local
+.env.production
+
+# testing and build artifacts
+test-results
+playwright-report
+coverage
+*.tsbuildinfo
+
+# local database files
+prisma/*.db
+prisma/*.db-journal
+
+# system files
+.DS_Store
+npm-debug.log*
+
+# netlify state
+.netlify

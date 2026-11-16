@@ -1,0 +1,100 @@
+'use client';
+
+import React, { useEffect } from 'react';
+import Script from 'next/script';
+import { useReportWebVitals } from 'next/web-vitals';
+
+export function Analytics() {
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  const fbPixelId = process.env.NEXT_PUBLIC_FB_PIXEL_ID;
+
+  // Real-User Monitoring (RUM) for Core Web Vitals (LCP, INP, CLS, TTFB)
+  useReportWebVitals((metric) => {
+    try {
+      const payload = JSON.stringify({
+        name: metric.name,
+        value: metric.value,
+        rating: metric.rating,
+        id: metric.id,
+        path: typeof window !== 'undefined' ? window.location.pathname : '',
+        connection:
+          typeof navigator !== 'undefined' && 'connection' in navigator
+            ? (navigator as any).connection?.effectiveType
+            : 'unknown',
+      });
+
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/analytics/vitals', payload);
+      } else {
+        fetch('/api/analytics/vitals', {
+          method: 'POST',
+          body: payload,
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+        }).catch(() => {});
+      }
+    } catch {
+      // Ignore beacon delivery failures
+    }
+  });
+
+  // PWA Service Worker Registration
+  useEffect(() => {
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then(() => {
+            // Service worker successfully registered
+          })
+          .catch((err) => {
+            console.warn('PWA Service Worker registration skipped:', err);
+          });
+      });
+    }
+  }, []);
+
+  return (
+    <>
+      {/* Google Analytics 4 */}
+      {gaId && (
+        <>
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+            strategy="afterInteractive"
+          />
+          <Script id="google-analytics" strategy="afterInteractive">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${gaId}', {
+                page_path: window.location.pathname,
+              });
+            `}
+          </Script>
+        </>
+      )}
+
+      {/* Facebook Pixel */}
+      {fbPixelId && (
+        <Script id="fb-pixel" strategy="afterInteractive">
+          {`
+            !function(f,b,e,v,n,t,s)
+            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t,s)}(window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', '${fbPixelId}');
+            fbq('track', 'PageView');
+          `}
+        </Script>
+      )}
+    </>
+  );
+}
+
+export default Analytics;

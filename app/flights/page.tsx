@@ -1,0 +1,56 @@
+import React, { Suspense } from 'react';
+import FlightsResultsClient from './FlightsResultsClient';
+import { flightProvider } from '@/services';
+import type { FlightResult } from '@/services/interfaces';
+
+export const metadata = {
+  title: 'Flight Results & Air Ticket Booking | Horizon Voyages',
+  description: 'Search, compare, and book domestic and international flights in Bangladesh. Guaranteed lowest airfares, transparent baggage rules, and bKash/Nagad checkout.',
+};
+
+export default async function FlightsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | undefined }>;
+}) {
+  const params = await searchParams;
+  const fromCode = params.from || 'DAC';
+  const toCode = params.to || 'CXB';
+  const departureDate = params.departureDate || '2026-11-20';
+  const tripType = (params.tripType as any) || 'oneWay';
+  const cabinClass = (params.cabinClass as any) || 'ECONOMY';
+  const adults = parseInt(params.adults || '1', 10);
+  const childrenCount = parseInt(params.children || '0', 10);
+  const infants = parseInt(params.infants || '0', 10);
+
+  let initialFlights: FlightResult[] = [];
+  try {
+    initialFlights = await flightProvider.searchFlights({
+      from: fromCode,
+      to: toCode,
+      departureDate,
+      tripType,
+      cabinClass,
+      adults,
+      children: childrenCount,
+      infants,
+    });
+  } catch (e) {
+    console.error('Failed to prefetch flights on server:', e);
+  }
+
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-brand-bg flex items-center justify-center p-8">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-4 border-brand-orange border-t-transparent rounded-full animate-spin" />
+            <p className="text-sm font-bold text-brand-navy">Searching available airline seats...</p>
+          </div>
+        </div>
+      }
+    >
+      <FlightsResultsClient initialFlights={initialFlights} />
+    </Suspense>
+  );
+}

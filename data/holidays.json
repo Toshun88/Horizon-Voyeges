@@ -1,0 +1,17 @@
+[
+  { "country": "BD", "date": "2026-02-21", "name": "International Mother Language Day", "nameBn": "শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস", "type": "NATIONAL", "isPeakSeason": false },
+  { "country": "BD", "date": "2026-03-20", "name": "Eid-ul-Fitr (Day 1)", "nameBn": "ঈদুল ফিতর (প্রথম দিন)", "type": "RELIGIOUS", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-03-21", "name": "Eid-ul-Fitr (Day 2)", "nameBn": "ঈদুল ফিতর (দ্বিতীয় দিন)", "type": "RELIGIOUS", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-03-22", "name": "Eid-ul-Fitr (Day 3)", "nameBn": "ঈদুল ফিতর (তৃতীয় দিন)", "type": "RELIGIOUS", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-03-26", "name": "Independence and National Day", "nameBn": "স্বাধীনতা ও জাতীয় দিবস", "type": "NATIONAL", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-04-14", "name": "Bengali New Year (Pohela Boishakh)", "nameBn": "পহেলা বৈশাখ (বাংলা নববর্ষ)", "type": "NATIONAL", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-05-01", "name": "May Day (International Workers' Day)", "nameBn": "মে দিবস", "type": "GOVERNMENT", "isPeakSeason": false },
+  { "country": "BD", "date": "2026-05-27", "name": "Eid-ul-Adha (Day 1)", "nameBn": "ঈদুল আযহা (প্রথম দিন)", "type": "RELIGIOUS", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-05-28", "name": "Eid-ul-Adha (Day 2)", "nameBn": "ঈদুল আযহা (দ্বিতীয় দিন)", "type": "RELIGIOUS", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-05-29", "name": "Eid-ul-Adha (Day 3)", "nameBn": "ঈদুল আযহা (তৃতীয় দিন)", "type": "RELIGIOUS", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-06-26", "name": "Ashura (Muharram)", "nameBn": "পবিত্র আশুরা", "type": "RELIGIOUS", "isPeakSeason": false },
+  { "country": "BD", "date": "2026-08-26", "name": "Eid-e-Miladunnabi (PBUH)", "nameBn": "ঈদে মিলাদুন্নবী (সা.)", "type": "RELIGIOUS", "isPeakSeason": false },
+  { "country": "BD", "date": "2026-10-20", "name": "Durga Puja (Bijoya Dashami)", "nameBn": "শ্রী শ্রী দুর্গাপূজা (বিজয়ী দশমী)", "type": "RELIGIOUS", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-12-16", "name": "Victory Day", "nameBn": "বিজয় দিবস", "type": "NATIONAL", "isPeakSeason": true },
+  { "country": "BD", "date": "2026-12-25", "name": "Christmas Day", "nameBn": "যিশু খ্রিস্টের জন্মদিন (বড় দিন)", "type": "RELIGIOUS", "isPeakSeason": true }
+]

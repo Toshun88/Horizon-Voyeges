@@ -1,0 +1,212 @@
+{
+  "operators": [
+    {
+      "name": "Sundarban Navigation Co.",
+      "nameBn": "সুন্দরবন নেভিগেশন কোং",
+      "licenseNumber": "BIWTA/L/SN-102",
+      "contactPerson": "Saidur Rahman Rintu (Proprietor)",
+      "phone": "+880 1711 224466",
+      "email": "booking@sundarbannavigation.com",
+      "contractStatus": "ACTIVE",
+      "source": "manual",
+      "cancellationPolicy": "12 hours prior to departure for 85% refund. Non-refundable post-departure."
+    },
+    {
+      "name": "MV Manami Luxury Fleet",
+      "nameBn": "এমভি মানামী ওয়াটারওয়েজ",
+      "licenseNumber": "BIWTA/L/MM-808",
+      "contactPerson": "Ahmed Kamal (Director)",
+      "phone": "+880 1711 335577",
+      "email": "concierge@manami.com.bd",
+      "contractStatus": "ACTIVE",
+      "source": "manual",
+      "cancellationPolicy": "12 hours prior to departure for 85% refund. Non-refundable post-departure."
+    },
+    {
+      "name": "Parabat Navigation",
+      "nameBn": "পারাবত নেভিগেশন",
+      "licenseNumber": "BIWTA/L/PN-501",
+      "contactPerson": "Shahidul Islam",
+      "phone": "+880 1711 448899",
+      "email": "parabat.launch@gmail.com",
+      "contractStatus": "ACTIVE",
+      "source": "manual",
+      "cancellationPolicy": "12 hours prior to departure for 85% refund."
+    },
+    {
+      "name": "Farhan Navigation",
+      "nameBn": "ফারহান নেভিগেশন",
+      "licenseNumber": "BIWTA/L/FN-332",
+      "contactPerson": "Ghulam Farhan",
+      "phone": "+880 1711 992211",
+      "email": "farhan.bhola@yahoo.com",
+      "contractStatus": "ACTIVE",
+      "source": "manual",
+      "cancellationPolicy": "12 hours prior to departure for 85% refund."
+    },
+    {
+      "name": "Karnaphuli Waterways",
+      "nameBn": "কর্ণফুলী ওয়াটারওয়েজ",
+      "licenseNumber": "BIWTA/L/KW-704",
+      "contactPerson": "Ziaur Rahman",
+      "phone": "+880 1711 663322",
+      "email": "karnaphuli.patuakhali@gmail.com",
+      "contractStatus": "ACTIVE",
+      "source": "manual",
+      "cancellationPolicy": "12 hours prior to departure for 85% refund."
+    }
+  ],
+  "vessels": [
+    {
+      "operator": "Sundarban Navigation Co.",
+      "name": "MV Sundarban 10",
+      "registrationNumber": "BIWTA-VESSEL-S10",
+      "capacity": 1200,
+      "modelName": "Four-Deck Luxury Steel Hull Passenger Vessel",
+      "amenities": ["Air Conditioned Cabins", "Attached Bath", "Restaurant", "LED TV", "Prayer Room", "Emergency Medical Bay", "Life Jackets 100%"],
+      "safetyEquipment": "Echo Sounder, Marine Radar, GPS AIS, 1500 Approved Life Jackets, 24 Life Rafts"
+    },
+    {
+      "operator": "MV Manami Luxury Fleet",
+      "name": "MV Manami",
+      "registrationNumber": "BIWTA-VESSEL-MM01",
+      "capacity": 1050,
+      "modelName": "Eco-Friendly Catamaran Design Luxury Vessel",
+      "amenities": ["Central AC", "Complimentary Breakfast", "Private Balcony Cabins", "High-Speed Wi-Fi", "Coffee Shop", "Children Play Zone"],
+      "safetyEquipment": "Dual Radar, Marine GPS, Night Vision River Camera, Automated Fire Suppression"
+    },
+    {
+      "operator": "Parabat Navigation",
+      "name": "MV Parabat 12",
+      "registrationNumber": "BIWTA-VESSEL-P12",
+      "capacity": 1150,
+      "modelName": "Modern Multi-Deck River Cruiser",
+      "amenities": ["VIP AC Cabins", "Balcony Suites", "Dining Hall", "Prayer Room", "Power Backup Generators"],
+      "safetyEquipment": "Marine Radar, Life Rafts, VHF Marine Radio"
+    },
+    {
+      "operator": "Farhan Navigation",
+      "name": "MV Farhan 7",
+      "registrationNumber": "BIWTA-VESSEL-F7",
+      "capacity": 900,
+      "modelName": "Triple-Deck Express River Vessel",
+      "amenities": ["AC Deluxe Cabins", "Attached Washroom", "Canteen", "Rooftop Deck View"],
+      "safetyEquipment": "Marine Compass, Life Buoys, Fire Extinguishers"
+    },
+    {
+      "operator": "Karnaphuli Waterways",
+      "name": "MV Karnaphuli 12",
+      "registrationNumber": "BIWTA-VESSEL-K12",
+      "capacity": 950,
+      "modelName": "Reinforced Hull Coastal & Estuary Vessel",
+      "amenities": ["Family Suites", "AC Single/Double Cabins", "First Aid", "Cafeteria"],
+      "safetyEquipment": "Coastal Navigation Lights, Approved Lifejackets, Dual Anchors"
+    }
+  ],
+  "routes": [
+    {
+      "operator": "MV Manami Luxury Fleet",
+      "vesselName": "MV Manami",
+      "fromCity": "Dhaka",
+      "toCity": "Barishal",
+      "boardingPoint": "Sadarghat Terminal 3 (VIP Pontoon)",
+      "droppingPoint": "Barishal Steamer Ghat Terminal",
+      "departureTime": "20:30",
+      "arrivalTime": "05:00",
+      "durationMinutes": 510,
+      "distanceKm": 185,
+      "cabinClasses": [
+        { "type": "Single VIP AC Cabin", "capacity": 1, "fareBDT": 1800, "totalAvailable": 20 },
+        { "type": "Double Deluxe VIP AC Cabin", "capacity": 2, "fareBDT": 3200, "totalAvailable": 35 },
+        { "type": "Family Balcony Suite", "capacity": 4, "fareBDT": 6500, "totalAvailable": 6 },
+        { "type": "Sofa Recliner Class", "capacity": 1, "fareBDT": 900, "totalAvailable": 40 }
+      ]
+    },
+    {
+      "operator": "Sundarban Navigation Co.",
+      "vesselName": "MV Sundarban 10",
+      "fromCity": "Dhaka",
+      "toCity": "Barishal",
+      "boardingPoint": "Sadarghat Terminal 2",
+      "droppingPoint": "Barishal Steamer Ghat Terminal",
+      "departureTime": "21:00",
+      "arrivalTime": "05:30",
+      "durationMinutes": 510,
+      "distanceKm": 185,
+      "cabinClasses": [
+        { "type": "Single AC Cabin", "capacity": 1, "fareBDT": 1500, "totalAvailable": 25 },
+        { "type": "Double Deluxe VIP AC Cabin", "capacity": 2, "fareBDT": 2800, "totalAvailable": 40 },
+        { "type": "VIP Emperor Suite", "capacity": 4, "fareBDT": 6000, "totalAvailable": 4 },
+        { "type": "Economy Deck Class", "capacity": 1, "fareBDT": 450, "totalAvailable": 300 }
+      ]
+    },
+    {
+      "operator": "Parabat Navigation",
+      "vesselName": "MV Parabat 12",
+      "fromCity": "Dhaka",
+      "toCity": "Barishal",
+      "boardingPoint": "Sadarghat Terminal 2",
+      "droppingPoint": "Barishal Steamer Ghat Terminal",
+      "departureTime": "21:30",
+      "arrivalTime": "06:00",
+      "durationMinutes": 510,
+      "distanceKm": 185,
+      "cabinClasses": [
+        { "type": "Single AC Cabin", "capacity": 1, "fareBDT": 1500, "totalAvailable": 20 },
+        { "type": "Double Deluxe VIP AC Cabin", "capacity": 2, "fareBDT": 2800, "totalAvailable": 35 },
+        { "type": "Economy Deck Class", "capacity": 1, "fareBDT": 450, "totalAvailable": 250 }
+      ]
+    },
+    {
+      "operator": "Farhan Navigation",
+      "vesselName": "MV Farhan 7",
+      "fromCity": "Dhaka",
+      "toCity": "Bhola",
+      "boardingPoint": "Sadarghat Terminal 1",
+      "droppingPoint": "Elisha Ghat, Bhola",
+      "departureTime": "20:00",
+      "arrivalTime": "04:30",
+      "durationMinutes": 510,
+      "distanceKm": 160,
+      "cabinClasses": [
+        { "type": "Single AC Cabin", "capacity": 1, "fareBDT": 1400, "totalAvailable": 15 },
+        { "type": "Double Deluxe AC Cabin", "capacity": 2, "fareBDT": 2600, "totalAvailable": 25 },
+        { "type": "Economy Deck Class", "capacity": 1, "fareBDT": 400, "totalAvailable": 200 }
+      ]
+    },
+    {
+      "operator": "Karnaphuli Waterways",
+      "vesselName": "MV Karnaphuli 12",
+      "fromCity": "Dhaka",
+      "toCity": "Patuakhali",
+      "boardingPoint": "Sadarghat Terminal 3",
+      "droppingPoint": "Patuakhali River Port",
+      "departureTime": "19:30",
+      "arrivalTime": "05:45",
+      "durationMinutes": 615,
+      "distanceKm": 220,
+      "cabinClasses": [
+        { "type": "Single AC Cabin", "capacity": 1, "fareBDT": 1600, "totalAvailable": 15 },
+        { "type": "Double Deluxe AC Cabin", "capacity": 2, "fareBDT": 3000, "totalAvailable": 28 },
+        { "type": "Economy Deck Class", "capacity": 1, "fareBDT": 480, "totalAvailable": 220 }
+      ]
+    },
+    {
+      "operator": "Sundarban Navigation Co.",
+      "vesselName": "MV Sundarban 10",
+      "fromCity": "Dhaka",
+      "toCity": "Chandpur",
+      "boardingPoint": "Sadarghat Terminal 2",
+      "droppingPoint": "Chandpur Steamer Ghat",
+      "departureTime": "08:30",
+      "arrivalTime": "12:00",
+      "durationMinutes": 210,
+      "distanceKm": 75,
+      "cabinClasses": [
+        { "type": "Double Deluxe AC Cabin", "capacity": 2, "fareBDT": 1600, "totalAvailable": 15 },
+        { "type": "Sofa Recliner Class", "capacity": 1, "fareBDT": 350, "totalAvailable": 60 },
+        { "type": "Economy Deck Class", "capacity": 1, "fareBDT": 200, "totalAvailable": 200 }
+      ]
+    }
+  ]
+}

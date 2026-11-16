@@ -1,0 +1,6 @@
+trainNumber,pairedTrainNumber,direction,name,nameBn,trainType,zone,operatorUnit,originStation,destStation,offDay,daysRunJson,departureTime,arrivalTime,totalDistanceKm,effectiveFrom,effectiveTo,status
+701,702,UP,Subarna Express,সুবর্ণ এক্সপ্রেস,INTERCITY,EAST,BR_EAST,Chattogram,Dhaka (Kamalapur),Monday,"[""SAT"",""SUN"",""TUE"",""WED"",""THU"",""FRI""]",07:00,12:15,320,2024-01-01,,verified
+702,701,DOWN,Subarna Express,সুবর্ণ এক্সপ্রেস,INTERCITY,EAST,BR_EAST,Dhaka (Kamalapur),Chattogram,Monday,"[""SAT"",""SUN"",""TUE"",""WED"",""THU"",""FRI""]",16:30,21:50,320,2024-01-01,,verified
+813,814,DOWN,Cox's Bazar Express,কক্সবাজার এক্সপ্রেস,INTERCITY,EAST,BR_EAST,Dhaka (Kamalapur),Cox's Bazar Iconic,Monday,"[""SAT"",""SUN"",""TUE"",""WED"",""THU"",""FRI""]",22:30,06:40,480,2024-01-01,,verified
+814,813,UP,Cox's Bazar Express,কক্সবাজার এক্সপ্রেস,INTERCITY,EAST,BR_EAST,Cox's Bazar Iconic,Dhaka (Kamalapur),Monday,"[""SAT"",""SUN"",""TUE"",""WED"",""THU"",""FRI""]",12:30,20:40,480,2024-01-01,,verified
+741,742,DOWN,Turna Express,তূর্ণা এক্সপ্রেস,INTERCITY,EAST,BR_EAST,Dhaka (Kamalapur),Chattogram,None,"[""SAT"",""SUN"",""MON"",""TUE"",""WED"",""THU"",""FRI""]",23:30,05:15,320,2024-01-01,,verified
