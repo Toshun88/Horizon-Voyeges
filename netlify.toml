@@ -10,6 +10,11 @@
   NODE_VERSION = "20"
   NPM_FLAGS = "--legacy-peer-deps"
   SECRETS_SCAN_OMIT_PATHS = "tests/*"
+  DATABASE_URL = "file:./dev.db"
+  DATA_ENCRYPTION_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  AUTH_SECRET = "horizon_auth_master_secret_min_32_chars_long_entropy_key_2026"
+  APP_ENV = "sandbox"
+  ALLOW_DEMO_DATA = "true"
 
 # Next.js Runtime v5 for Next.js App Router (Server Actions, ISR, API Routes)
 [[plugins]]
