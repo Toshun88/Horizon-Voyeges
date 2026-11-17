@@ -17,9 +17,6 @@
   ALLOW_DEMO_DATA = "true"
 
 # Next.js Runtime v5 for Next.js App Router (Server Actions, ISR, API Routes)
-[functions]
-  included_files = ["prisma/**", "dev.db", "prisma/dev.db"]
-
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
