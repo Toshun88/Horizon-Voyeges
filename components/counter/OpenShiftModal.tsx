@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { DollarSign, ShieldAlert, CheckCircle2, X } from 'lucide-react';
-import { DenominationBreakdown, calculateDenominationTotalPaisa } from '@/lib/counter/counterService';
+import { DenominationBreakdown, calculateDenominationTotalPaisa } from '@/lib/counter/denominationTypes';
 
 interface OpenShiftModalProps {
   isOpen: boolean;

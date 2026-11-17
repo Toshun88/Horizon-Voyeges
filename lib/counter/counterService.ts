@@ -1,49 +1,7 @@
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
-
-export interface DenominationBreakdown {
-  notes1000: number;
-  notes500: number;
-  notes200: number;
-  notes100: number;
-  notes50: number;
-  notes20: number;
-  notes10: number;
-  coins5: number;
-  coins2: number;
-  coins1: number;
-}
-
-export const DENOMINATION_VALUES = {
-  notes1000: 1000,
-  notes500: 500,
-  notes200: 200,
-  notes100: 100,
-  notes50: 50,
-  notes20: 20,
-  notes10: 10,
-  coins5: 5,
-  coins2: 2,
-  coins1: 1,
-} as const;
-
-/**
- * Calculates total in paisa (1 BDT = 100 Paisa) from physical denomination counts
- */
-export function calculateDenominationTotalPaisa(d: Partial<DenominationBreakdown>): number {
-  let bdt = 0;
-  bdt += (d.notes1000 || 0) * 1000;
-  bdt += (d.notes500 || 0) * 500;
-  bdt += (d.notes200 || 0) * 200;
-  bdt += (d.notes100 || 0) * 100;
-  bdt += (d.notes50 || 0) * 50;
-  bdt += (d.notes20 || 0) * 20;
-  bdt += (d.notes10 || 0) * 10;
-  bdt += (d.coins5 || 0) * 5;
-  bdt += (d.coins2 || 0) * 2;
-  bdt += (d.coins1 || 0) * 1;
-  return bdt * 100; // Integer Paisa
-}
+export * from './denominationTypes';
+import { DenominationBreakdown } from './denominationTypes';
 
 /**
  * Calculates change due and optimal denomination dispensing breakdown

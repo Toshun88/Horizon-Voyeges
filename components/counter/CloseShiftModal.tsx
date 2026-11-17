@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { LogOut, AlertTriangle, ShieldCheck, CheckCircle2, X } from 'lucide-react';
-import { DenominationBreakdown, calculateDenominationTotalPaisa } from '@/lib/counter/counterService';
+import { DenominationBreakdown, calculateDenominationTotalPaisa } from '@/lib/counter/denominationTypes';
 
 interface CloseShiftModalProps {
   isOpen: boolean;

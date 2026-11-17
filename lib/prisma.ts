@@ -1,7 +1,4 @@
 import { PrismaClient } from '@prisma/client';
-import fs from 'fs';
-import path from 'path';
-import os from 'os';
 
 /**
  * Serverless SQLite Database Initializer
@@ -18,11 +15,22 @@ import os from 'os';
  * 4. In local development, it points directly to the absolute path of `prisma/dev.db`.
  */
 function resolveDatabaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    return '';
+  }
+
   // If an external connection string (Postgres, MySQL, Turso) is specified, use it directly
   const explicitUrl = process.env.DATABASE_URL;
   if (explicitUrl && !explicitUrl.startsWith('file:') && !explicitUrl.includes('.db')) {
     return explicitUrl;
   }
+
+  // Safely dynamic-require Node modules so Next.js webpack never tries to bundle them on the client
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const req = typeof __non_webpack_require__ !== 'undefined' ? __non_webpack_require__ : eval('require');
+  const fs = req('fs');
+  const path = req('path');
+  const os = req('os');
 
   const isServerless = Boolean(
     process.env.NETLIFY ||
@@ -34,7 +42,11 @@ function resolveDatabaseUrl(): string {
 
   if (isServerless) {
     const tmpDir = os.tmpdir();
-    fs.mkdirSync(tmpDir, { recursive: true });
+    try {
+      fs.mkdirSync(tmpDir, { recursive: true });
+    } catch {
+      // directory already exists
+    }
     const targetDbPath = path.join(tmpDir, 'horizon_dev.db');
 
     // If target DB doesn't exist or is empty in tmp, copy from the bundled template
@@ -101,6 +113,8 @@ function resolveDatabaseUrl(): string {
 
   return process.env.DATABASE_URL || 'file:./prisma/dev.db';
 }
+
+declare const __non_webpack_require__: NodeRequire | undefined;
 
 const activeDatasourceUrl = resolveDatabaseUrl();
 
