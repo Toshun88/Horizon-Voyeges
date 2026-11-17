@@ -6,6 +6,9 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', 'date-fns', 'clsx', 'tailwind-merge'],
   },
+  outputFileTracingIncludes: {
+    '/**': ['./prisma/dev.db', './dev.db'],
+  },
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },

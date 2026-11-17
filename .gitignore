@@ -18,6 +18,7 @@ coverage
 *.tsbuildinfo
 
 # local database files
+*.db-journal
 prisma/*.db-journal
 prisma/*-test.db
 
