@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { GZIPPED_DEV_DB_BASE64 } from './dbBundle';
 
 /**
  * Serverless SQLite Database Initializer
@@ -8,11 +9,12 @@ import { PrismaClient } from '@prisma/client';
  * permissions or create write-ahead/rollback journals in a read-only directory (giving SQLite Error code 14).
  *
  * To solve this permanently:
- * 1. We locate the bundled pre-seeded `dev.db` template.
- * 2. If running in a serverless environment, we ensure it is copied to the writable OS temp directory
- *    (`/tmp` in AWS Lambda / Netlify, which provides a full read-write filesystem up to 512MB-10GB).
+ * 1. If running in a serverless environment (Netlify, AWS Lambda, Vercel), we ensure
+ *    the database exists in the writable OS temp directory (`/tmp/horizon_dev.db`).
+ * 2. If it does not exist in `/tmp`, we instantly decompress the embedded pre-seeded
+ *    database template (`GZIPPED_DEV_DB_BASE64`) into `/tmp/horizon_dev.db`.
  * 3. We initialize PrismaClient targeting the writable absolute path `file:/tmp/horizon_dev.db`.
- * 4. In local development, it points directly to the absolute path of `prisma/dev.db`.
+ * 4. In local development (Windows / macOS / Linux), it points directly to the absolute path of `prisma/dev.db`.
  */
 function resolveDatabaseUrl(): string {
   if (typeof window !== 'undefined') {
@@ -31,6 +33,7 @@ function resolveDatabaseUrl(): string {
   const fs = req('fs');
   const path = req('path');
   const os = req('os');
+  const zlib = req('zlib');
 
   const isServerless = Boolean(
     process.env.NETLIFY ||
@@ -49,43 +52,20 @@ function resolveDatabaseUrl(): string {
     }
     const targetDbPath = path.join(tmpDir, 'horizon_dev.db');
 
-    // If target DB doesn't exist or is empty in tmp, copy from the bundled template
+    // If target DB doesn't exist or is empty in tmp, initialize from embedded compressed bundle
     if (!fs.existsSync(targetDbPath) || fs.statSync(targetDbPath).size === 0) {
-      const candidatePaths = [
-        path.join(process.cwd(), 'prisma', 'dev.db'),
-        path.join(process.cwd(), 'dev.db'),
-        path.join(__dirname, 'dev.db'),
-        path.join(__dirname, 'prisma', 'dev.db'),
-        path.join(__dirname, '..', 'prisma', 'dev.db'),
-        path.join(__dirname, '..', '..', 'prisma', 'dev.db'),
-        path.join(__dirname, '..', 'dev.db'),
-        path.resolve('prisma/dev.db'),
-        path.resolve('dev.db'),
-        '/var/task/prisma/dev.db',
-        '/var/task/dev.db',
-      ];
-
-      let copied = false;
-      for (const candidate of candidatePaths) {
-        if (fs.existsSync(candidate) && fs.statSync(candidate).size > 0) {
-          try {
-            fs.copyFileSync(candidate, targetDbPath);
-            try {
-              fs.chmodSync(targetDbPath, 0o666);
-            } catch {
-              // chmod might be a no-op on some platforms
-            }
-            console.log(`[Database] Initialized writable serverless DB from: ${candidate} to ${targetDbPath}`);
-            copied = true;
-            break;
-          } catch (err) {
-            console.error(`[Database] Failed copying from candidate ${candidate}:`, err);
-          }
+      try {
+        console.log(`[Database] Initializing serverless SQLite database in ${targetDbPath}...`);
+        const decompressed = zlib.gunzipSync(Buffer.from(GZIPPED_DEV_DB_BASE64, 'base64'));
+        fs.writeFileSync(targetDbPath, decompressed);
+        try {
+          fs.chmodSync(targetDbPath, 0o666);
+        } catch {
+          // ignore chmod errors on platforms where unsupported
         }
-      }
-
-      if (!copied && !fs.existsSync(targetDbPath)) {
-        console.warn('[Database] Warning: No candidate dev.db found to copy into tmp');
+        console.log(`[Database] Successfully initialized database (${decompressed.length} bytes) at ${targetDbPath}`);
+      } catch (err) {
+        console.error('[Database] Failed to unpack embedded database bundle:', err);
       }
     }
 
