@@ -340,13 +340,14 @@ function SignupContent() {
             <div className="flex p-1 bg-slate-100 rounded-xl text-xs font-bold">
               <button
                 type="button"
+                id="signup-tab-phone"
                 onClick={() => {
                   setSignupMethod('phone');
                   setOtpSent(false);
                   setOtp('');
                   setError('');
                 }}
-                className={`flex-1 py-2 rounded-lg transition-all ${
+                className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
                   signupMethod === 'phone' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'
                 }`}
               >
@@ -354,13 +355,14 @@ function SignupContent() {
               </button>
               <button
                 type="button"
+                id="signup-tab-email"
                 onClick={() => {
                   setSignupMethod('email');
                   setOtpSent(false);
                   setOtp('');
                   setError('');
                 }}
-                className={`flex-1 py-2 rounded-lg transition-all ${
+                className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
                   signupMethod === 'email' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'
                 }`}
               >
@@ -612,6 +614,7 @@ function SignupContent() {
                 {/* Submit button */}
                 <button
                   type="submit"
+                  id="signup-submit-btn"
                   disabled={loading}
                   className="w-full py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                 >

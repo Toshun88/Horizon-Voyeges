@@ -47,15 +47,19 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
 
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as HTMLElement;
+      if (target?.closest?.('#user-avatar-btn') || target?.closest?.('#header-user-dropdown')) {
+        return;
+      }
+      if (userDropdownRef.current && !userDropdownRef.current.contains(target)) {
         setUserDropdownOpen(false);
       }
-      if (moreDropdownRef.current && !moreDropdownRef.current.contains(event.target as Node)) {
+      if (moreDropdownRef.current && !moreDropdownRef.current.contains(target)) {
         setMoreDropdownOpen(false);
       }
     }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
   const primaryNavItems = [
@@ -245,6 +249,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
 
                 {userDropdownOpen && (
                   <div
+                    id="header-user-dropdown"
                     className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-100"
                   >
                     <div className="px-4 py-2.5 border-b border-slate-100">
@@ -299,6 +304,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                     <div className="border-t border-slate-100 mt-1 pt-1">
                       <button
                         type="button"
+                        id="header-logout-btn"
                         onClick={async (e) => {
                           e.preventDefault();
                           await logout();

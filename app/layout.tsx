@@ -143,15 +143,11 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${hindSiliguri.variable}`}>
-      <head>
-        <link rel="preconnect" href="https://images.unsplash.com" />
-        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+      <body className="font-sans antialiased bg-brand-bg text-brand-navy overflow-x-hidden min-h-screen" suppressHydrationWarning>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(travelAgencyJsonLd) }}
         />
-      </head>
-      <body className="font-sans antialiased bg-brand-bg text-brand-navy overflow-x-hidden min-h-screen" suppressHydrationWarning>
         <Analytics />
         <ClientLayout initialUser={initialUser} initialUnlinkedCount={initialUnlinkedCount}>
           {children}

@@ -496,6 +496,7 @@ function LoginContent() {
 
                     <button
                       type="submit"
+                      id="login-verify-submit-btn"
                       disabled={loading}
                       className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                     >
