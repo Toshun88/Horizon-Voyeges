@@ -37,11 +37,26 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const userDropdownRef = React.useRef<HTMLDivElement>(null);
+  const moreDropdownRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     setMounted(true);
     hydrateSession();
   }, [hydrateSession]);
+
+  React.useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+      if (moreDropdownRef.current && !moreDropdownRef.current.contains(event.target as Node)) {
+        setMoreDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const primaryNavItems = [
     { href: '/flights', label: t('nav.flights'), icon: Plane },
@@ -211,10 +226,12 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
 
             {/* User / Sign In Button */}
             {mounted && isAuthenticated && user ? (
-              <div className="relative">
+              <div className="relative" ref={userDropdownRef}>
                 <button
+                  type="button"
+                  id="user-avatar-btn"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                  className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 pr-2 sm:pr-3 py-1 sm:py-1.5 rounded-full border border-slate-200 hover:border-brand-navy transition-colors bg-slate-50 min-h-[38px]"
+                  className="flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 pr-2 sm:pr-3 py-1 sm:py-1.5 rounded-full border border-slate-200 hover:border-brand-navy transition-colors bg-slate-50 min-h-[38px] cursor-pointer"
                   aria-expanded={userDropdownOpen}
                 >
                   <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-brand-navy text-white flex items-center justify-center font-bold text-xs">
@@ -229,7 +246,6 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                 {userDropdownOpen && (
                   <div
                     className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-100"
-                    onMouseLeave={() => setUserDropdownOpen(false)}
                   >
                     <div className="px-4 py-2.5 border-b border-slate-100">
                       <p className="text-[11px] text-slate-400">
@@ -286,9 +302,9 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                         onClick={async () => {
                           setUserDropdownOpen(false);
                           await logout();
-                          window.location.href = '/?notice=logged_out';
+                          window.location.href = '/login?notice=logged_out';
                         }}
-                        className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                        className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>{locale === 'bn' ? 'লগ আউট' : 'Log out'}</span>

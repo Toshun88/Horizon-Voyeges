@@ -429,7 +429,7 @@ export function AccountDashboardClient({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold">{currentUser.name}</h1>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-white">{currentUser.name}</h1>
                 <span className="px-2 py-0.5 rounded-full bg-brand-teal text-white text-[10px] font-extrabold uppercase">
                   {currentUser.role}
                 </span>
@@ -450,11 +450,12 @@ export function AccountDashboardClient({
           </div>
 
           <button
+            type="button"
             onClick={async () => {
               await logout();
-              router.push('/login');
+              window.location.href = '/login?notice=logged_out';
             }}
-            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 hover:text-white transition-colors flex items-center gap-2"
+            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>{isBn ? 'লগ আউট' : 'Sign Out'}</span>

@@ -37,14 +37,16 @@ export function CookieConsent() {
           </p>
           <div className="mt-3 flex items-center gap-2">
             <button
+              type="button"
               onClick={handleAccept}
-              className="px-4 py-1.5 rounded-lg bg-brand-navy hover:bg-brand-navy-light text-white font-semibold text-xs transition-colors"
+              className="px-4 py-1.5 rounded-lg bg-brand-navy hover:bg-brand-navy-light text-white font-semibold text-xs transition-colors cursor-pointer"
             >
               Accept All
             </button>
             <button
+              type="button"
               onClick={() => setAccepted(true)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs cursor-pointer"
             >
               Essential Only
             </button>

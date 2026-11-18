@@ -142,8 +142,10 @@ function SignupContent() {
     }
   };
 
-  const handleSignupSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignupSubmit = async (e?: React.FormEvent | React.MouseEvent) => {
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault();
+    }
     if (!acceptTerms) {
       setError(
         isBn
@@ -506,7 +508,6 @@ function SignupContent() {
 
                     <button
                       type="submit"
-                      onClick={handleSignupSubmit}
                       disabled={loading}
                       className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
                     >
@@ -611,7 +612,6 @@ function SignupContent() {
                 {/* Submit button */}
                 <button
                   type="submit"
-                  onClick={handleSignupSubmit}
                   disabled={loading}
                   className="w-full py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                 >

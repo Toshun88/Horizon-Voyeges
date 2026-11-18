@@ -26,9 +26,21 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || '/account';
+  const noticeParam = searchParams.get('notice');
   const { login } = useAuthStore();
   const { locale } = useTranslation();
   const isBn = locale === 'bn';
+
+  const logoutNotice =
+    noticeParam === 'logged_out'
+      ? isBn
+        ? 'আপনি সফলভাবে অ্যাকাউন্ট থেকে লগ আউট করেছেন।'
+        : 'You have been successfully signed out.'
+      : noticeParam === 'inactivity_timeout'
+      ? isBn
+        ? 'নিরাপত্তার স্বার্থে নিষ্ক্রিয়তার কারণে সাইন আউট করা হয়েছে।'
+        : 'You were signed out due to inactivity.'
+      : null;
 
   const [view, setView] = useState<'login' | 'forgot' | 'reset' | '2fa'>('login');
   const [authMethod, setAuthMethod] = useState<'phone' | 'email'>('phone');
@@ -225,6 +237,13 @@ function LoginContent() {
               : 'Access your flight tickets, hotel vouchers, train & bus bookings'}
           </p>
         </div>
+
+        {logoutNotice && (
+          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            <span>{logoutNotice}</span>
+          </div>
+        )}
 
         {resetNotice && (
           <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
@@ -477,7 +496,6 @@ function LoginContent() {
 
                     <button
                       type="submit"
-                      onClick={handleLoginSubmit}
                       disabled={loading}
                       className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                     >
@@ -581,7 +599,6 @@ function LoginContent() {
 
                 <button
                   type="submit"
-                  onClick={handleLoginSubmit}
                   disabled={loading}
                   className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                 >

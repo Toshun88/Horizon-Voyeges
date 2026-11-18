@@ -20,11 +20,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((name) => {
-          if (name !== CACHE_NAME) {
-            return caches.delete(name);
-          }
-        })
+        cacheNames.map((name) => caches.delete(name))
       );
     })
   );
@@ -35,8 +31,9 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // 1. NEVER intercept or cache APIs, booking checkout, or payment gateways
+  // 1. NEVER intercept or cache Next.js bundles, APIs, booking checkout, or payment gateways
   if (
+    url.pathname.startsWith('/_next/') ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/booking') ||
     url.pathname.startsWith('/admin') ||
