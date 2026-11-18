@@ -299,8 +299,8 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                     <div className="border-t border-slate-100 mt-1 pt-1">
                       <button
                         type="button"
-                        onClick={async () => {
-                          setUserDropdownOpen(false);
+                        onClick={async (e) => {
+                          e.preventDefault();
                           await logout();
                           window.location.href = '/login?notice=logged_out';
                         }}

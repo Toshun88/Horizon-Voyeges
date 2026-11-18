@@ -265,7 +265,7 @@ function LoginContent() {
 
         {/* VIEW: 2FA CHALLENGE */}
         {view === '2fa' && (
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
+          <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
               {isBn
                 ? 'আপনার অথেন্টিকেটর অ্যাপ থেকে ৬-সংখ্যার কোড অথবা ব্যাকআপ রিকভারি কোড দিন।'
@@ -303,7 +303,7 @@ function LoginContent() {
 
         {/* VIEW: FORGOT PASSWORD */}
         {view === 'forgot' && (
-          <form onSubmit={handleForgotSubmit} className="space-y-4">
+          <form noValidate onSubmit={handleForgotSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {isBn ? 'ইমেইল অথবা মোবাইল নম্বর' : 'Registered Email or Mobile Number'}
@@ -338,7 +338,7 @@ function LoginContent() {
 
         {/* VIEW: RESET PASSWORD */}
         {view === 'reset' && (
-          <form onSubmit={handleResetSubmit} className="space-y-4">
+          <form noValidate onSubmit={handleResetSubmit} className="space-y-4">
             {devHint && (
               <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs">
                 {devHint}
@@ -412,7 +412,7 @@ function LoginContent() {
 
             {/* Phone OTP Login Form */}
             {authMethod === 'phone' && (
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     {isBn ? 'মোবাইল নম্বর (বাংলাদেশ ও আন্তর্জাতিক)' : 'Mobile Number'}
@@ -515,7 +515,7 @@ function LoginContent() {
 
             {/* Email & Password Login Form */}
             {authMethod === 'email' && (
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                 <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
                   <span>💡 Demo Account: <strong className="text-brand-navy">traveler@horizonvoyages.com</strong></span>
                   <button

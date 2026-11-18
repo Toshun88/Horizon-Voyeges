@@ -38,18 +38,20 @@ export function Analytics() {
     }
   });
 
-  // PWA Service Worker Registration
+  // Cleanse any legacy service worker or stale caches that could cause hydration mismatches
   useEffect(() => {
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/sw.js')
-          .then(() => {
-            // Service worker successfully registered
-          })
-          .catch((err) => {
-            console.warn('PWA Service Worker registration skipped:', err);
-          });
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      caches.keys().then((names) => {
+        for (const name of names) {
+          caches.delete(name);
+        }
       });
     }
   }, []);
@@ -57,7 +59,7 @@ export function Analytics() {
   return (
     <>
       {/* Google Analytics 4 */}
-      {gaId && (
+      {gaId && gaId.startsWith('G-') && gaId !== 'G-HORIZONVOYAGES' && (
         <>
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}

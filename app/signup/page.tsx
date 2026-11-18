@@ -431,7 +431,7 @@ function SignupContent() {
                     <span>{isBn ? 'যাচাইকরণ কোড পাঠান' : 'Send 6-Digit Verification Code'}</span>
                   </button>
                 ) : (
-                  <form onSubmit={handleSignupSubmit} className="space-y-3 pt-1">
+                  <form noValidate onSubmit={handleSignupSubmit} className="space-y-3 pt-1">
                     {devHint && (
                       <button
                         type="button"
@@ -519,7 +519,7 @@ function SignupContent() {
               </div>
             ) : (
               /* Direct Email Registration Form */
-              <form onSubmit={handleSignupSubmit} className="space-y-3.5">
+              <form noValidate onSubmit={handleSignupSubmit} className="space-y-3.5">
                 {/* Full Name */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
