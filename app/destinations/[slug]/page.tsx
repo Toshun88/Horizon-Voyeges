@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import { MapPin, Plane, Building2, Palmtree, ArrowRight, Star, Clock } from 'lucide-react';
 import type { Metadata } from 'next';
+import CompactPlannerWidget from '@/components/ai-planner/CompactPlannerWidget';
 
 export async function generateMetadata({
   params,
@@ -150,6 +151,12 @@ export default async function DestinationDetailPage({
             </div>
           </div>
         )}
+
+        {/* AI Travel Planner Compact Callout */}
+        <CompactPlannerWidget
+          destinationName={destination.name}
+          defaultDurationDays={3}
+        />
 
         {/* Holiday Packages for this destination */}
         {packages.length > 0 && (

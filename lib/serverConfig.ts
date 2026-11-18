@@ -42,6 +42,20 @@ const serverConfigSchema = z
     NOTIFICATION_PROVIDER: z.enum(['mock', 'smtp']).default('mock'),
     SMS_PROVIDER: z.enum(['mock', 'bangladesh_sms']).default('mock'),
 
+    // AI Travel Planner Configuration & Guardrails
+    AI_PLANNER_ENABLED: z
+      .string()
+      .transform((v) => v === 'true')
+      .default('true'),
+    AI_PROVIDER: z.enum(['mock', 'gemini', 'anthropic', 'openai']).default('mock'),
+    AI_DAILY_TOKEN_LIMIT_USER: z.coerce.number().default(50000),
+    AI_DAILY_TOKEN_LIMIT_ANON: z.coerce.number().default(15000),
+    AI_MONTHLY_BUDGET_BDT: z.coerce.number().default(20000),
+    GEMINI_API_KEY: z.string().optional().default(''),
+    GEMINI_MODEL: z.string().default('gemini-1.5-flash'),
+    ANTHROPIC_API_KEY: z.string().optional().default(''),
+    OPENAI_API_KEY: z.string().optional().default(''),
+
     // SSLCommerz Credentials
     SSLCOMMERZ_STORE_ID: z.string().optional().default('horizonvoyageslive'),
     SSLCOMMERZ_STORE_PASSWORD: z.string().optional().default('horizon@2026'),

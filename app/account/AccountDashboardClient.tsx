@@ -27,6 +27,9 @@ import {
   Award,
   Share2,
   RotateCcw,
+  Sparkles,
+  Copy,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuthStore, UserProfile } from '@/store/authStore';
 import { useTranslation } from '@/lib/translations';
@@ -56,6 +59,7 @@ export function AccountDashboardClient({
 
   const [activeTab, setActiveTab] = useState<
     | 'bookings'
+    | 'trips'
     | 'travelers'
     | 'wishlist'
     | 'invoices'
@@ -115,6 +119,65 @@ export function AccountDashboardClient({
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
+  // Saved AI Trips State
+  const [savedTrips, setSavedTrips] = useState<any[]>([]);
+  const [loadingTrips, setLoadingTrips] = useState(false);
+  const [aiHistoryDeleteStatus, setAiHistoryDeleteStatus] = useState<string | null>(null);
+
+  const fetchSavedTrips = async () => {
+    setLoadingTrips(true);
+    try {
+      const res = await fetch('/api/trips');
+      const json = await res.json();
+      if (json.success && json.trips) {
+        setSavedTrips(json.trips);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingTrips(false);
+    }
+  };
+
+  const handleDuplicateTrip = async (tripId: string) => {
+    try {
+      const res = await fetch(`/api/trips/${tripId}/duplicate`, { method: 'POST' });
+      const json = await res.json();
+      if (json.success) {
+        fetchSavedTrips();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteTrip = async (tripId: string) => {
+    if (!confirm('Are you sure you want to delete this trip plan?')) return;
+    try {
+      const res = await fetch(`/api/trips/${tripId}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) {
+        setSavedTrips((prev) => prev.filter((t) => t.id !== tripId));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteAiHistory = async () => {
+    if (!confirm('Are you sure you want to permanently delete your AI chat and planning history?')) return;
+    try {
+      const res = await fetch('/api/account/ai-history', { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) {
+        setAiHistoryDeleteStatus(json.message || 'AI history permanently deleted.');
+        setTimeout(() => setAiHistoryDeleteStatus(null), 4000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   // Cancel / Refund Modal state
   const [selectedBookingForCancel, setSelectedBookingForCancel] = useState<any | null>(null);
   const [cancelReason, setCancelReason] = useState('Change of travel plan');
@@ -127,6 +190,7 @@ export function AccountDashboardClient({
   }, [initialServerUser, storeUser, login]);
 
   const loadAccountData = async () => {
+    fetchSavedTrips();
     try {
       const [profRes, trRes, bkRes, sessRes] = await Promise.all([
         fetch('/api/account/profile'),
@@ -528,6 +592,7 @@ export function AccountDashboardClient({
           <aside className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-2 sm:p-3 shadow-sm flex lg:flex-col overflow-x-auto no-scrollbar gap-1.5 lg:gap-0 lg:space-y-1">
             {[
               { id: 'bookings', label: isBn ? 'আমার বুকিংসমূহ' : 'My Bookings', icon: Briefcase, count: bookingsList.length },
+              { id: 'trips', label: isBn ? 'আমার এআই ট্রিপসমূহ' : 'My AI Trips', icon: Sparkles, count: savedTrips.length },
               { id: 'travelers', label: isBn ? 'সংরক্ষিত যাত্রীগণ' : 'Saved Travelers', icon: Users, count: travelers.length },
               { id: 'wishlist', label: isBn ? 'উইশলিস্ট ও অ্যালার্ট' : 'Wishlist & Alerts', icon: Heart, count: wishlist.length },
               { id: 'invoices', label: isBn ? 'ইনভয়েস ও পেমেন্ট' : 'Invoices & Receipts', icon: CreditCard, count: bookingsList.length },
@@ -689,6 +754,115 @@ export function AccountDashboardClient({
                         </div>
                       );
                     })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB: MY AI TRIPS */}
+            {activeTab === 'trips' && (
+              <div className="bg-white rounded-2xl p-6 border border-slate-200 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+                  <div>
+                    <h2 className="text-lg font-extrabold text-brand-navy flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-brand-orange" />
+                      <span>{isBn ? 'আমার এআই ভ্রমণ পরিকল্পনাসমূহ' : 'My AI Trip Plans'}</span>
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {isBn ? 'আপনার সংরক্ষিত রুটিন, বাজেট ও লাইভ ইনভেন্টরি বুকিং অপশন' : 'Saved personalized itineraries, version snapshots, and bookable drafts'}
+                    </p>
+                  </div>
+                  <Link
+                    href="/planner"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold shadow-xs whitespace-nowrap self-start sm:self-auto cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isBn ? 'নতুন ট্রিপ প্ল্যান করুন' : 'Plan New Trip'}</span>
+                  </Link>
+                </div>
+
+                {loadingTrips ? (
+                  <div className="py-12 text-center text-xs text-slate-500 animate-pulse">
+                    Loading your saved trips...
+                  </div>
+                ) : savedTrips.length === 0 ? (
+                  <div className="py-12 text-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-2xl space-y-3">
+                    <Sparkles className="w-8 h-8 text-brand-orange mx-auto opacity-60" />
+                    <p className="font-semibold text-slate-700">No saved AI trips yet.</p>
+                    <p className="text-slate-400 max-w-sm mx-auto text-[11px]">
+                      Use the Horizon AI Travel Architect to plan, customize and save your next holiday with live flights and hotels!
+                    </p>
+                    <Link
+                      href="/planner"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-navy text-white font-bold text-xs shadow-xs"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Start Planning</span>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {savedTrips.map((trip) => (
+                      <div
+                        key={trip.id}
+                        className="p-5 rounded-2xl border border-slate-200 hover:border-brand-navy/30 transition-all bg-white hover:shadow-xs space-y-4 flex flex-col justify-between"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-bold text-brand-orange bg-brand-orange/10 px-2.5 py-0.5 rounded-full">
+                              {trip.status}
+                            </span>
+                            <span className="text-slate-400">
+                              {new Date(trip.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <h3 className="font-extrabold text-base text-brand-navy leading-snug">
+                            {trip.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
+                            {trip.destinationSummary}
+                          </p>
+                          <div className="pt-2 text-xs font-bold text-slate-800 flex items-center justify-between border-t border-slate-100">
+                            <span>Estimated Budget:</span>
+                            <span className="text-brand-navy font-black text-sm">৳{trip.budgetMax?.toLocaleString()} BDT</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap text-xs font-bold">
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => handleDuplicateTrip(trip.id)}
+                              className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                              title="Duplicate Trip"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => window.open(`/api/trips/${trip.id}/export`, '_blank')}
+                              className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                              title="Export Printable PDF"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteTrip(trip.id)}
+                              className="p-2 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                              title="Delete Trip"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          <Link
+                            href="/planner"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold transition-all shadow-2xs"
+                          >
+                            <span>Open Planner</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -1249,6 +1423,39 @@ export function AccountDashboardClient({
                     <Download className="w-3.5 h-3.5" />
                     <span>Download JSON</span>
                   </a>
+                </div>
+
+                {/* AI Planner History & Deletion */}
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-brand-orange" />
+                      <span>AI Planning & Conversation History</span>
+                    </p>
+                    <p className="text-slate-500">
+                      Permanently delete your AI chat queries, preferences, and generated assistant sessions
+                    </p>
+                    {aiHistoryDeleteStatus && (
+                      <p className="text-emerald-700 font-bold mt-1 text-[11px]">{aiHistoryDeleteStatus}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <a
+                      href="/api/account/ai-history"
+                      target="_blank"
+                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold"
+                    >
+                      Export AI JSON
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleDeleteAiHistory}
+                      className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete AI History</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-3">

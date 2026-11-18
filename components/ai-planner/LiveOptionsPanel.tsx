@@ -1,0 +1,167 @@
+'use client';
+
+import React, { useState } from 'react';
+import { RealOption } from '@/lib/ai-planner/schemas';
+import {
+  Plane,
+  Building2,
+  Bus,
+  Train,
+  Palmtree,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  ShieldCheck,
+  AlertCircle,
+  Tag,
+  ArrowRight,
+} from 'lucide-react';
+import { useTranslation } from '@/lib/translations';
+
+interface LiveOptionsPanelProps {
+  options: RealOption[];
+  tripId: string;
+  onBookOption: (option: RealOption) => void;
+  bookingLoadingId?: string | null;
+}
+
+export function LiveOptionsPanel({
+  options,
+  tripId,
+  onBookOption,
+  bookingLoadingId,
+}: LiveOptionsPanelProps) {
+  const { locale } = useTranslation();
+  const isBn = locale === 'bn';
+  const [filterType, setFilterType] = useState<string>('ALL');
+
+  const filtered = filterType === 'ALL'
+    ? options
+    : options.filter((o) => o.productType === filterType);
+
+  const getProductIcon = (type: string) => {
+    switch (type) {
+      case 'FLIGHT':
+        return <Plane className="w-4 h-4 text-brand-orange" />;
+      case 'HOTEL':
+        return <Building2 className="w-4 h-4 text-brand-teal" />;
+      case 'BUS':
+        return <Bus className="w-4 h-4 text-emerald-600" />;
+      case 'TRAIN':
+        return <Train className="w-4 h-4 text-amber-600" />;
+      case 'PACKAGE':
+      default:
+        return <Palmtree className="w-4 h-4 text-indigo-600" />;
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h3 className="font-extrabold text-base text-brand-navy flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-emerald-600" />
+            <span>{isBn ? 'সরাসরি যুক্ত বুকিং অপশন' : 'Real Inventory Options'}</span>
+          </h3>
+          <p className="text-xs text-slate-500">
+            {isBn
+              ? 'আমাদের লাইভ সার্চ ইঞ্জিন থেকে সরাসরি সংগৃহীত প্রামাণ্য বিকল্প।'
+              : 'Grounded live flight, hotel, and transport seats retrieved from our services.'}
+          </p>
+        </div>
+
+        {/* Filter Pills */}
+        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+          {['ALL', 'FLIGHT', 'HOTEL', 'BUS', 'TRAIN', 'PACKAGE'].map((type) => (
+            <button
+              key={type}
+              onClick={() => setFilterType(type)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap cursor-pointer ${
+                filterType === type
+                  ? 'bg-brand-navy text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {type === 'ALL' ? (isBn ? 'সব' : 'All') : type}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Options List */}
+      {filtered.length === 0 ? (
+        <div className="py-12 text-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-xl space-y-2">
+          <AlertCircle className="w-6 h-6 text-slate-400 mx-auto" />
+          <p>
+            {isBn
+              ? 'এই ক্যাটাগরিতে সরাসরি অপশন খুঁজে পাওয়া যায়নি।'
+              : 'No matching real options for this filter category.'}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((opt) => {
+            const isBooking = bookingLoadingId === opt.id;
+            return (
+              <div
+                key={opt.id}
+                className="p-4 rounded-xl border border-slate-200 hover:border-brand-navy/30 transition-all bg-white hover:shadow-sm space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="p-1 rounded-md bg-slate-100">{getProductIcon(opt.productType)}</span>
+                      <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
+                        {opt.productType}
+                      </span>
+                      <span className="text-slate-300">&bull;</span>
+                      <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+                        {opt.source}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-sm text-brand-navy leading-snug">{opt.title}</h4>
+                    {opt.subtitle && (
+                      <p className="text-xs text-slate-500 leading-relaxed">{opt.subtitle}</p>
+                    )}
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <div className="text-base sm:text-lg font-black text-brand-navy">
+                      ৳{opt.priceBDT.toLocaleString()}
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {isBn ? 'জনপ্রতি প্রারম্ভিক' : 'Per Person Starting'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer with timestamp and Book button */}
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>
+                      {isBn ? 'আপডেট:' : 'Updated:'}{' '}
+                      {new Date(opt.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </span>
+
+                  <button
+                    onClick={() => onBookOption(opt)}
+                    disabled={isBooking || !opt.isAvailable}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <span>{isBooking ? (isBn ? 'প্রস্তুত হচ্ছে...' : 'Drafting Intent...') : (isBn ? 'বুকিং শুরু করুন' : 'Book This')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default LiveOptionsPanel;

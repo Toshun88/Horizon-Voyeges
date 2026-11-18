@@ -67,6 +67,7 @@ model User {
   addresses              UserAddress[]
   coupons                CouponWallet[]
   consents               ConsentRecord[]
+  trips                  Trip[]
   agentProfile           AgentProfile?
   staffProfile           StaffProfile?
   customer               Customer?
@@ -2353,5 +2354,190 @@ model DataSource {
 
   @@index([category, status])
 }
+
+// ============================================================================
+// AI TRAVEL PLANNER MODELS
+// ============================================================================
+
+model Trip {
+  id                 String             @id @default(uuid())
+  userId             String?
+  user               User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title              String
+  status             String             @default("DRAFT") // DRAFT, SAVED, BOOKED, ARCHIVED
+  destinationSummary String
+  startDate          String?
+  endDate            String?
+  travelersJson      String             // JSON string: { adults: number, children: number, infants: number }
+  budgetMin          Int                @default(0)
+  budgetMax          Int                @default(0)
+  currency           String             @default("BDT")
+  language           String             @default("en")
+  currentVersionId   String?
+  shareTokenHash     String?            @unique
+  shareExpiresAt     DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  versions           TripVersion[]
+  options            TripOption[]
+  collaborators      TripCollaborator[]
+  votes              TripVote[]
+  priceAlerts        PriceAlertLink[]
+
+  @@index([userId])
+  @@index([shareTokenHash])
+}
+
+model TripVersion {
+  id            String   @id @default(uuid())
+  tripId        String
+  trip          Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  versionNumber Int      @default(1)
+  planJson      String   // Full structured JSON conforming to TripPlan schema
+  diffSummary   String?  // Human-readable summary of differences from previous version
+  createdBy     String   @default("ai") // "user" or "ai"
+  createdAt     DateTime @default(now())
+
+  @@index([tripId])
+}
+
+model TripOption {
+  id                 String     @id @default(uuid())
+  tripId             String
+  trip               Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  productType        String     // FLIGHT, HOTEL, BUS, LAUNCH, TRAIN, PACKAGE
+  supplierReference  String     // External or internal item ID
+  title              String
+  detailsJson        String     // Structured details of the real inventory item
+  priceInPaisa       Int
+  priceBDT           Int
+  currency           String     @default("BDT")
+  source             String     // Grounded provider / datasource
+  fetchedAt          DateTime   @default(now())
+  expiresAt          DateTime
+  isSelected         Boolean    @default(false)
+  isBooked           Boolean    @default(false)
+  bookingId          String?
+  bookingReference   String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  votes              TripVote[]
+
+  @@index([tripId])
+  @@index([productType, supplierReference])
+}
+
+model PlannerConversation {
+  id           String            @id @default(uuid())
+  userId       String?
+  sessionId    String            // Cookie session ID or anonymous client token
+  tripId       String?
+  title        String            @default("Trip Planning")
+  destination  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  messages     PlannerMessage[]
+  feedback     PlannerFeedback[]
+
+  @@index([userId])
+  @@index([sessionId])
+}
+
+model PlannerMessage {
+  id               String              @id @default(uuid())
+  conversationId   String
+  conversation     PlannerConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role             String              // "user" | "assistant" | "system" | "tool"
+  content          String
+  toolCallsJson    String?
+  toolResultsJson  String?
+  planSnapshotJson String?
+  diffSummary      String?
+  tokens           Int                 @default(0)
+  model            String?
+  latencyMs        Int?
+  safetyFlags      String?
+  createdAt        DateTime            @default(now())
+
+  @@index([conversationId])
+}
+
+model PlannerFeedback {
+  id             String               @id @default(uuid())
+  messageId      String?
+  conversationId String?
+  conversation   PlannerConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  rating         String               // "HELPFUL" | "NOT_HELPFUL"
+  reason         String?
+  userId         String?
+  createdAt      DateTime             @default(now())
+
+  @@index([conversationId])
+  @@index([userId])
+}
+
+model PlannerUsage {
+  id              String   @id @default(uuid())
+  userId          String?
+  ipHash          String
+  date            String   // YYYY-MM-DD
+  tokensUsed      Int      @default(0)
+  estimatedCostBDT Float   @default(0.0)
+  requestCount    Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([ipHash, date, userId])
+  @@index([date])
+  @@index([userId])
+}
+
+model TripCollaborator {
+  id          String    @id @default(uuid())
+  tripId      String
+  trip        Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  email       String?
+  name        String?
+  role        String    @default("VIEWER") // VIEWER, EDITOR
+  inviteToken String    @unique
+  joinedAt    DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([tripId])
+}
+
+model TripVote {
+  id               String      @id @default(uuid())
+  tripId           String
+  trip             Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  optionId         String?
+  option           TripOption? @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  voterIdentifier  String      // Voter email, name, or token
+  vote             String      // "UP", "DOWN", "FAVORITE"
+  comment          String?
+  createdAt        DateTime    @default(now())
+
+  @@index([tripId])
+  @@index([optionId])
+}
+
+model PriceAlertLink {
+  id                 String   @id @default(uuid())
+  tripId             String
+  trip               Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  productType        String   // FLIGHT, HOTEL
+  searchCriteriaJson String
+  targetPriceBDT     Int
+  userEmail          String?
+  userPhone          String?
+  active             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+
+  @@index([tripId])
+}
+
 
 

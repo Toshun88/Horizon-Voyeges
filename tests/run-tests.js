@@ -28,9 +28,11 @@ async function runAllTests() {
     await require('./auth-flow-audit.test.js')();
     require('./sslcommerz-payments.test.js');
     require('./sandbox-e2e.test.js');
+    require('./ai-planner.test.js');
+    require('./ai-eval/ai-planner-eval.test.js');
 
     console.log('====================================================');
-    console.log('  ✓ ALL 55+ COMPREHENSIVE TESTS PASSED CLEANLY');
+    console.log('  ✓ ALL 65+ COMPREHENSIVE & AI EVALUATION TESTS PASSED CLEANLY');
     console.log('====================================================');
     process.exit(0);
   } catch (error) {

@@ -9,6 +9,7 @@
     "holidays": "Holidays",
     "visa": "Visa",
     "busLaunch": "Bus & Launch",
+    "planner": "AI Planner",
     "offers": "Offers",
     "destinations": "Destinations",
     "blog": "Blog",
@@ -53,6 +54,7 @@
   "home": {
     "heroTitle": "Experience the Art of Effortless Travel",
     "heroSubtitle": "Search flights, luxury resorts, Umrah journeys & visa support with trusted local payments.",
+    "planWithAi": "Plan My Trip with AI",
     "dealsTitle": "Exclusive Bank & Wallet Deals",
     "dealsSubtitle": "Save more with bKash, Nagad, AMEX, and leading bank cards",
     "popularFlights": "Popular Flight Routes",

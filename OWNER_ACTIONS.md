@@ -371,6 +371,56 @@ APP_BASE_URL=https://horizonvoyages.com
 PAYMENT_CHANNELS_ENABLED=bkash,nagad,rocket,upay,visa,mastercard,amex,nexus,internet_banking,emi,sslcommerz
 ```
 
+---
+
+## 11. AI Travel Planner Production Integration & Cost Governance
+
+The Horizon Voyages AI Travel Planner can operate in **Offline Mock Mode** (`AI_PROVIDER=mock`) with zero external API dependencies or in **Live Cloud AI Mode** (`AI_PROVIDER=gemini|anthropic|openai`).
+
+### 11.1 Obtaining AI Provider Credentials
+
+#### Option A: Google Gemini (Recommended for Production OTA)
+1. Navigate to [Google AI Studio](https://aistudio.google.com/) and sign in with your corporate Google Cloud account.
+2. Create a new API Key in a project with billing enabled.
+3. Configure `GEMINI_MODEL=gemini-1.5-flash` for high throughput, low latency (sub-second streaming), and minimal token costs.
+4. Set in `.env.production`:
+   ```env
+   AI_PLANNER_ENABLED=true
+   AI_PROVIDER=gemini
+   GEMINI_API_KEY=your_gemini_api_key_here
+   GEMINI_MODEL=gemini-1.5-flash
+   ```
+
+#### Option B: Anthropic Claude
+1. Register at [Anthropic Console](https://console.anthropic.com/) and fund workspace credits.
+2. Generate an API Key with restricted permissions.
+3. Set in `.env.production`:
+   ```env
+   AI_PLANNER_ENABLED=true
+   AI_PROVIDER=anthropic
+   ANTHROPIC_API_KEY=your_anthropic_api_key_here
+   ```
+
+### 11.2 Monthly Budget Ceiling & Graceful Degradation
+To prevent runaway LLM costs or denial-of-wallet incidents:
+- Set `AI_MONTHLY_BUDGET_BDT=50000` (or your preferred ceiling in BDT).
+- When the aggregate estimated spend in `PlannerUsage` reaches this cap, the platform automatically routes subsequent generation and chat requests to the zero-cost deterministic `MockProvider`.
+- Users continue to receive authentic, grounded itineraries without disruption.
+
+### 11.3 Automated Retention & Purge Cron
+To comply with user privacy regulations and prevent SQLite / PostgreSQL database bloat:
+1. Schedule a daily cron job (e.g. at 03:00 AM BST) calling:
+   ```bash
+   curl -X POST https://horizonvoyages.com/api/admin/ai-planner/cleanup \
+     -H "Authorization: Bearer $CRON_SECRET"
+   ```
+2. This worker safely purges anonymous trip plans older than 24 hours and revokes expired share tokens.
+
+### 11.4 Operations & Telemetry Monitoring
+- Access the **AI Planner Command Center** at `https://horizonvoyages.com/admin/ai-planner`.
+- Monitor prompt tokens, completion tokens, estimated spend in BDT, feedback ratings (1–5 stars), and review flagged low-rated plans for continuous improvement.
+
+
 
 
 

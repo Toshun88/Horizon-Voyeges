@@ -28,6 +28,7 @@ export const ROUTE_CLASSES = {
     '/help/status',
     '/login',
     '/signup',
+    '/planner',
     '/offline',
   ],
 
@@ -47,6 +48,8 @@ export const ROUTE_CLASSES = {
     '/api/auth/',
     '/api/crm/unsubscribe',
     '/api/crm/inbox/webhook/',
+    '/api/planner/',
+    '/api/trips/share/',
   ],
 
   // Stateful booking, holding, paying, and account actions that strictly require an active authenticated user
@@ -71,6 +74,7 @@ export const ROUTE_CLASSES = {
     '/api/train/auto-allocate',
     '/api/train/confirm-booking',
     '/api/train/assisted-request',
+    '/api/trips',
   ],
 
   ROLE_REQUIRED_PREFIXES: {
@@ -92,7 +96,8 @@ export function isPublicPath(pathname: string): boolean {
     pathname.startsWith('/destinations/') ||
     pathname.startsWith('/blog/') ||
     pathname.startsWith('/train/') ||
-    pathname.startsWith('/verify/')
+    pathname.startsWith('/verify/') ||
+    pathname.startsWith('/trips/share/')
   ) {
     return true;
   }
@@ -114,8 +119,12 @@ export function isPublicPath(pathname: string): boolean {
  * Checks if a pathname strictly requires a logged-in user
  */
 export function isAuthRequiredPath(pathname: string): boolean {
-  // Exclude intent creation and verified legacy guest lookup
-  if (pathname === '/api/booking/intent' || pathname === '/api/bookings/lookup') {
+  // Exclude intent creation and verified legacy guest lookup and public shared trips
+  if (
+    pathname === '/api/booking/intent' ||
+    pathname === '/api/bookings/lookup' ||
+    pathname.startsWith('/api/trips/share/')
+  ) {
     return false;
   }
 

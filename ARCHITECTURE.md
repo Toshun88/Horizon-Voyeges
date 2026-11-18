@@ -26,6 +26,7 @@ flowchart TD
         Svc_Auth["Scrypt/Argon2id Auth, OTP & AES-256-GCM Encryption"]
         Svc_CRM["Support CRM, SLA Engine & Disruption Manager"]
         Svc_Rules["Rules Engine (BRTA, BIWTA, BR Gazettes)"]
+        Svc_Planner["AI Travel Planner (Grounded Inventory, Paisa Math & Guardrails)"]
     end
 
     subgraph AdapterLayer["Provider & Integration Layer (Interfaces + Mocks)"]
@@ -37,6 +38,7 @@ flowchart TD
         Adp_Pay["PaymentProvider (SSLCommerz IPN, bKash, Nagad, Office)"]
         Adp_Notif["NotificationProvider (BTRC SMSNet24, SMTP, WhatsApp)"]
         Adp_Storage["StorageProvider (Private S3 / Local Signed URLs)"]
+        Adp_AI["AIProvider (Zero-Key Mock / Gemini / Claude / OpenAI)"]
     end
 
     subgraph DataLayer["Persistence & Infrastructure Layer"]
@@ -73,6 +75,7 @@ Every external integration is encapsulated behind a strict TypeScript interface 
 | **`PaymentProvider`** | SSLCommerz, bKash, Nagad | `MockPaymentProvider` | Session initialization, server-to-server IPN validation, refund requests |
 | **`NotificationProvider`**| SMSNet24 (BTRC SMS), SMTP, WhatsApp | `MockNotificationProvider` | OTP delivery, bilingual booking vouchers, departure reminders |
 | **`StorageProvider`** | AWS S3 / Cloudflare R2 | `MockStorageProvider` | Private PDF/thermal ticket storage with signed expiring URLs |
+| **`AIProvider`** | Google Gemini / Claude / OpenAI | `MockAIProvider` | Grounded trip planning, conversational refinement, streaming chat |
 
 ---
 

@@ -20,6 +20,7 @@ import {
 import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
 import { useBookingStore } from '@/store/bookingStore';
+import CompactPlannerWidget from '@/components/ai-planner/CompactPlannerWidget';
 
 interface ItineraryItem {
   day: number;
@@ -222,6 +223,12 @@ export function HolidayDetailClient({ pkg }: { pkg: any }) {
                 </div>
               </div>
             </div>
+
+            {/* AI Customization Callout */}
+            <CompactPlannerWidget
+              destinationName={pkg.destination || pkg.title}
+              defaultDurationDays={pkg.durationDays || 3}
+            />
           </div>
 
           {/* Sticky Booking Widget */}

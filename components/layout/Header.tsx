@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Compass,
   BookOpen,
+  Sparkles,
 } from 'lucide-react';
 import Logo from '@/components/ui/Logo';
 import { useTranslation } from '@/lib/translations';
@@ -68,6 +69,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
     { href: '/holidays', label: t('nav.holidays'), icon: Palmtree },
     { href: '/visa', label: t('nav.visa'), icon: FileCheck },
     { href: '/bus-launch', label: t('nav.busLaunch'), icon: Bus },
+    { href: '/planner', label: locale === 'bn' ? 'এআই ট্রিপ প্ল্যানার' : 'AI Planner', icon: Sparkles, aiSpecial: true },
     { href: '/offers', label: t('nav.offers'), icon: Tag, highlight: true },
   ];
 
@@ -228,6 +230,17 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
               <span>{locale === 'en' ? 'বাংলা' : 'English'}</span>
             </button>
 
+            {/* AI Trip Planner Action Button */}
+            <Link
+              href="/planner"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-xs shadow-sm transition-all whitespace-nowrap min-h-[38px] group"
+              title="Plan my trip with AI"
+            >
+              <Sparkles className="w-3.5 h-3.5 fill-current text-brand-navy group-hover:rotate-12 transition-transform" />
+              <span className="hidden md:inline">{locale === 'bn' ? 'এআই দিয়ে ট্রিপ সাজান' : 'Plan with AI'}</span>
+              <span className="md:hidden">AI</span>
+            </Link>
+
             {/* User / Sign In Button */}
             {mounted && isAuthenticated && user ? (
               <div className="relative" ref={userDropdownRef}>
@@ -266,6 +279,14 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                     >
                       <Plane className="w-3.5 h-3.5 text-brand-orange" />
                       <span>{locale === 'bn' ? 'আমার বুকিংসমূহ' : 'My Bookings'}</span>
+                    </Link>
+                    <Link
+                      href="/account?tab=trips"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-navy"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <span>{locale === 'bn' ? 'আমার এআই ট্রিপসমূহ' : 'My AI Trips'}</span>
                     </Link>
                     <Link
                       href="/account?tab=travelers"

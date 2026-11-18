@@ -2,9 +2,10 @@
 
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import SearchCard from '@/components/search/SearchCard';
 import { useTranslation } from '@/lib/translations';
-import { Star, Users, PhoneCall, ShieldCheck } from 'lucide-react';
+import { Star, Users, PhoneCall, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
 import { APP_CONFIG } from '@/lib/constants';
 
 export function HeroSection() {
@@ -44,6 +45,17 @@ export function HeroSection() {
           <p className="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
             {t('home.heroSubtitle')}
           </p>
+
+          <div className="pt-2">
+            <Link
+              href="/planner"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-xs sm:text-sm shadow-lg hover:shadow-orange-500/20 transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 fill-current text-brand-navy animate-pulse" />
+              <span>{t('home.planWithAi') || 'Plan My Trip with AI'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
         {/* Tabbed Search Card */}
