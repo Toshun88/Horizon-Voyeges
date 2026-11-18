@@ -114,7 +114,7 @@ function LoginContent() {
 
       if (data.success && data.user) {
         login(data.user, data.unlinkedGuestBookingsCount || 0);
-        router.push(data.redirectTo || '/account');
+        window.location.href = data.redirectTo || redirectParam || '/account';
       } else {
         setError(data.error || (isBn ? 'তথ্য সঠিক নয়' : 'Incorrect details'));
       }
@@ -137,7 +137,7 @@ function LoginContent() {
       const data = await res.json();
       if (data.success && data.user) {
         login(data.user);
-        router.push(data.redirectTo || '/account');
+        window.location.href = data.redirectTo || redirectParam || '/account';
       } else {
         setError(data.error || 'Google sign-in unavailable');
       }
@@ -200,8 +200,8 @@ function LoginContent() {
   const pwStrength = evaluatePasswordStrength(newPassword);
 
   return (
-    <div className="min-h-screen bg-brand-bg flex items-center justify-center p-4 py-12">
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-float space-y-6">
+    <div className="min-h-screen bg-brand-bg flex items-center justify-center p-4 py-12" suppressHydrationWarning>
+      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-float space-y-6" suppressHydrationWarning>
         <div className="text-center">
           <div className="flex justify-center mb-2">
             <Logo size="md" />
@@ -427,21 +427,42 @@ function LoginContent() {
                 </div>
 
                 {!otpSent ? (
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={loading}
-                    className="w-full py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
-                  >
-                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>{isBn ? '৬-সংখ্যার ওটিপি পাঠান' : 'Send 6-Digit Verification OTP'}</span>
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={loading}
+                      className="w-full py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+                    >
+                      {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                      <span>{isBn ? '৬-সংখ্যার ওটিপি পাঠান' : 'Send 6-Digit Verification OTP'}</span>
+                    </button>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                      <span>💡 Test Mode: Use OTP <strong className="text-emerald-700">123456</strong></span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPhone('01819123456');
+                          setOtp('123456');
+                          setOtpSent(true);
+                        }}
+                        className="text-brand-orange font-bold hover:underline"
+                      >
+                        Quick Test
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="space-y-3 animate-in fade-in">
                     {devHint && (
-                      <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs">
-                        {devHint}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setOtp('123456')}
+                        className="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 flex items-center justify-between transition-all"
+                      >
+                        <span>{devHint}</span>
+                        <span className="text-[11px] underline font-bold text-emerald-700">Auto-fill 123456</span>
+                      </button>
                     )}
 
                     <label className="block text-xs font-bold text-slate-700">
@@ -456,10 +477,18 @@ function LoginContent() {
 
                     <button
                       type="submit"
-                      disabled={loading || otp.length < 6}
-                      className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-sm shadow-md"
+                      onClick={handleLoginSubmit}
+                      disabled={loading}
+                      className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      {loading ? 'Verifying...' : isBn ? 'যাচাই করে প্রবেশ করুন' : 'Verify & Sign In'}
+                      {loading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Verifying...</span>
+                        </>
+                      ) : (
+                        <span>{isBn ? 'যাচাই করে প্রবেশ করুন' : 'Verify & Sign In'}</span>
+                      )}
                     </button>
                   </div>
                 )}
@@ -469,6 +498,20 @@ function LoginContent() {
             {/* Email & Password Login Form */}
             {authMethod === 'email' && (
               <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                  <span>💡 Demo Account: <strong className="text-brand-navy">traveler@horizonvoyages.com</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('traveler@horizonvoyages.com');
+                      setPassword('HorizonTravel2026!');
+                    }}
+                    className="text-brand-orange font-bold hover:underline"
+                  >
+                    Auto-fill
+                  </button>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     {isBn ? 'ইমেইল ঠিকানা' : 'Email Address'}
@@ -538,8 +581,9 @@ function LoginContent() {
 
                 <button
                   type="submit"
+                  onClick={handleLoginSubmit}
                   disabled={loading}
-                  className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{isBn ? 'সাইন ইন করুন' : 'Sign In'}</span>

@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     'bKash flight booking',
   ],
   authors: [{ name: 'Horizon Voyages' }],
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL(process.env.APP_BASE_URL || 'https://horizon-voyages-4ir8.netlify.app'),
   openGraph: {
     title: 'Horizon Voyages - Your Gateway to Seamless Journeys',
     description:
@@ -142,7 +142,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" className={`${inter.variable} ${hindSiliguri.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${hindSiliguri.variable}`}>
       <head>
         <link rel="preconnect" href="https://images.unsplash.com" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
@@ -151,7 +151,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(travelAgencyJsonLd) }}
         />
       </head>
-      <body className="font-sans antialiased bg-brand-bg text-brand-navy overflow-x-hidden min-h-screen">
+      <body className="font-sans antialiased bg-brand-bg text-brand-navy overflow-x-hidden min-h-screen" suppressHydrationWarning>
         <Analytics />
         <ClientLayout initialUser={initialUser} initialUnlinkedCount={initialUnlinkedCount}>
           {children}

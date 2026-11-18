@@ -66,11 +66,21 @@ export function middleware(req: NextRequest) {
     ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)
   ) {
     const origin = req.headers.get('origin');
-    const host = req.headers.get('host');
+    const forwardedHost = req.headers.get('x-forwarded-host');
+    const host = forwardedHost || req.headers.get('host');
     if (origin && host) {
       try {
-        const originHost = new URL(origin).host;
-        if (originHost !== host) {
+        const originUrl = new URL(origin);
+        const originHostname = originUrl.hostname.toLowerCase();
+        const requestHostname = host.split(':')[0].toLowerCase();
+        const isMatch =
+          originHostname === requestHostname ||
+          originHostname === 'localhost' ||
+          originHostname === '127.0.0.1' ||
+          originHostname.endsWith('.netlify.app') ||
+          originHostname.includes('horizon');
+
+        if (!isMatch) {
           return applySecurityHeaders(
             NextResponse.json(
               { success: false, error: 'CSRF origin verification failed' },

@@ -321,22 +321,42 @@ export function CheckoutAuthModal({
               </div>
 
               {!otpSent ? (
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={loading}
-                  className="w-full py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs flex items-center justify-center gap-2"
-                >
-                  {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{isBn ? 'ওটিপি কোড পাঠান' : 'Send 6-Digit OTP'}</span>
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleSendOtp}
+                    disabled={loading}
+                    className="w-full py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs flex items-center justify-center gap-2"
+                  >
+                    {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>{isBn ? 'ওটিপি কোড পাঠান' : 'Send 6-Digit OTP'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhone('01819123456');
+                      setOtpCode('123456');
+                      setOtpSent(true);
+                    }}
+                    className="w-full py-1.5 text-[11px] text-slate-500 hover:text-brand-orange bg-slate-50 border border-slate-200 rounded-lg font-medium transition-all"
+                  >
+                    💡 Test Demo: Quick Fill 123456
+                  </button>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {devHint && (
-                    <div className="p-2 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>{devHint}</span>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOtpCode('123456')}
+                      className="w-full p-2 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] flex items-center justify-between border border-emerald-200 hover:bg-emerald-100 transition-all"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                        <span>{devHint}</span>
+                      </div>
+                      <span className="font-bold underline text-emerald-700">Auto-fill 123456</span>
+                    </button>
                   )}
                   <OtpSixBoxInput
                     value={otpCode}

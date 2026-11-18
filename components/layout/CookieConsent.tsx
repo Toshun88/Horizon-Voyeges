@@ -22,7 +22,7 @@ export function CookieConsent() {
   if (accepted) return null;
 
   return (
-    <div className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-40 max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 sm:p-5 animate-in slide-in-from-bottom duration-300">
+    <div className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:left-4 z-50 max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 sm:p-5 animate-in slide-in-from-bottom duration-300">
       <div className="flex items-start gap-3">
         <div className="p-2 rounded-xl bg-teal-50 text-brand-teal shrink-0">
           <ShieldCheck className="w-5 h-5" />

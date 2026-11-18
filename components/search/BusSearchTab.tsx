@@ -142,6 +142,7 @@ export function BusSearchTab() {
             <input
               type="date"
               required
+              suppressHydrationWarning
               value={busLaunchSearch.journeyDate}
               min={new Date().toISOString().split('T')[0]}
               onChange={(e) => setBusLaunchSearch({ journeyDate: e.target.value })}

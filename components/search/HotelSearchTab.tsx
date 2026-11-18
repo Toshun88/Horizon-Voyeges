@@ -84,6 +84,7 @@ export function HotelSearchTab() {
             <input
               type="date"
               required
+              suppressHydrationWarning
               value={hotelSearch.checkIn}
               min={new Date().toISOString().split('T')[0]}
               onChange={(e) => setHotelSearch({ checkIn: e.target.value })}
@@ -101,6 +102,7 @@ export function HotelSearchTab() {
             <input
               type="date"
               required
+              suppressHydrationWarning
               value={hotelSearch.checkOut}
               min={hotelSearch.checkIn}
               onChange={(e) => setHotelSearch({ checkOut: e.target.value })}

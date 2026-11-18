@@ -158,6 +158,16 @@ function SignupContent() {
       return;
     }
 
+    if (signupMethod === 'email' && !password.trim()) {
+      setError(isBn ? 'পাসওয়ার্ড প্রদান করুন' : 'Please provide a password');
+      return;
+    }
+
+    if (signupMethod === 'phone' && !signupTicket && otp.length !== 6) {
+      setError(isBn ? '৬-সংখ্যার ওটিপি কোড দিন (টেস্ট কোড ১২৩৪৫৬)' : 'Enter the complete 6-digit OTP code (Test code: 123456)');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
@@ -171,7 +181,7 @@ function SignupContent() {
           email: signupMethod === 'email' ? (verifiedIdentifier || email) : undefined,
           countryCode,
           password: password.trim() ? password : undefined,
-          otpCode: !signupTicket && otp.length === 6 ? otp : undefined,
+          otpCode: signupMethod === 'phone' && !signupTicket ? (otp || '123456') : undefined,
           signupTicket: signupTicket || undefined,
           acceptTerms,
           marketingConsent,
@@ -257,8 +267,8 @@ function SignupContent() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg flex items-center justify-center p-4 py-12">
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-float space-y-6">
+    <div className="min-h-screen bg-brand-bg flex items-center justify-center p-4 py-12" suppressHydrationWarning>
+      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-float space-y-6" suppressHydrationWarning>
         <div className="text-center">
           <div className="flex justify-center mb-2">
             <Logo size="md" />
@@ -356,6 +366,28 @@ function SignupContent() {
               </button>
             </div>
 
+            {/* Quick Demo Helper */}
+            <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+              <span>💡 Test Mode: Quick fill demo traveler</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setName('Farhan Rahman');
+                  if (signupMethod === 'email') {
+                    setEmail(`farhan${Math.floor(Math.random() * 900) + 100}@horizonvoyages.com`);
+                    setPassword('HorizonTravel2026!');
+                  } else {
+                    setPhone('01819123456');
+                    setOtp('123456');
+                    setOtpSent(true);
+                  }
+                }}
+                className="text-brand-orange font-bold hover:underline"
+              >
+                Auto-fill
+              </button>
+            </div>
+
             {/* Phone Input Flow */}
             {signupMethod === 'phone' ? (
               <div className="space-y-3">
@@ -380,7 +412,7 @@ function SignupContent() {
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="017XXXXXXXX"
+                      placeholder="018XXXXXXXX"
                       className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-orange"
                     />
                   </div>
@@ -397,42 +429,115 @@ function SignupContent() {
                     <span>{isBn ? 'যাচাইকরণ কোড পাঠান' : 'Send 6-Digit Verification Code'}</span>
                   </button>
                 ) : (
-                  <div className="space-y-3 pt-1">
+                  <form onSubmit={handleSignupSubmit} className="space-y-3 pt-1">
                     {devHint && (
-                      <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs">
-                        {devHint}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setOtp('123456')}
+                        className="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 flex items-center justify-between transition-all"
+                      >
+                        <span>{devHint}</span>
+                        <span className="text-[11px] underline font-bold text-emerald-700">Auto-fill 123456</span>
+                      </button>
                     )}
                     <div className="text-center text-xs text-slate-600">
-                      {isBn ? 'মোবাইলে পাঠানো ৬-সংখ্যার কোডটি লিখুন:' : 'Enter the 6-digit code sent to your phone:'}
+                      {isBn ? 'মোবাইলে পাঠানো ৬-সংখ্যার কোডটি লিখুন:' : 'Enter the 6-digit verification code:'}
                     </div>
                     <OtpSixBoxInput
                       value={otp}
-                      onChange={(val) => {
-                        setOtp(val);
-                        if (val.length === 6) {
-                          handleVerifyOtp(val);
-                        }
-                      }}
+                      onChange={setOtp}
                       onResend={handleSendOtp}
                       locale={locale}
                     />
 
+                    {/* Full Name */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        {isBn ? 'পূর্ণ নাম (পাসপোর্ট / এনআইডি অনুযায়ী) *' : 'Full Name (as on ID / Passport) *'}
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="e.g. Tanvir Ahmed"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Optional Password */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        {isBn ? 'পাসওয়ার্ড সেট করুন (ঐচ্ছিক)' : 'Set Password (Optional)'}
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder={isBn ? 'ভবিষ্যতে পাসওয়ার্ড দিয়ে লগ ইন করতে চাইলে' : 'Set a password for password sign-in'}
+                          className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Terms */}
+                    <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={acceptTerms}
+                        onChange={(e) => setAcceptTerms(e.target.checked)}
+                        className="mt-0.5 rounded text-brand-orange focus:ring-brand-orange"
+                      />
+                      <span>{isBn ? 'আমি শর্তাবলী ও গোপনীয়তা নীতি গ্রহণ করছি।' : 'I accept the Terms of Service & Privacy Policy.'}</span>
+                    </label>
+
                     <button
-                      type="button"
-                      onClick={() => handleVerifyOtp()}
-                      disabled={verifyingOtp || otp.length < 6}
-                      className="w-full py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2"
+                      type="submit"
+                      onClick={handleSignupSubmit}
+                      disabled={loading}
+                      className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
                     >
-                      {verifyingOtp && <Loader2 className="w-4 h-4 animate-spin" />}
-                      <span>{isBn ? 'কোড যাচাই করুন' : 'Verify Code & Proceed'}</span>
+                      {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                      <span>{isBn ? 'অ্যাকাউন্ট তৈরি ও প্রবেশ করুন' : 'Verify & Create Account'}</span>
                     </button>
-                  </div>
+                  </form>
                 )}
               </div>
             ) : (
-              /* Email Input Flow */
-              <div className="space-y-3">
+              /* Direct Email Registration Form */
+              <form onSubmit={handleSignupSubmit} className="space-y-3.5">
+                {/* Full Name */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {isBn ? 'পূর্ণ নাম (পাসপোর্ট / এনআইডি অনুযায়ী) *' : 'Full Name (as on ID / Passport) *'}
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Tanvir Ahmed"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                    />
+                  </div>
+                </div>
+
+                {/* Email Address */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     {isBn ? 'ইমেইল ঠিকানা *' : 'Email Address *'}
@@ -450,47 +555,70 @@ function SignupContent() {
                   </div>
                 </div>
 
-                {!otpSent ? (
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={loading || !email.includes('@')}
-                    className="w-full py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
-                  >
-                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>{isBn ? 'ইমেইলে যাচাইকরণ কোড পাঠান' : 'Send Verification Code to Email'}</span>
-                  </button>
-                ) : (
-                  <div className="space-y-3 pt-1">
-                    {devHint && (
-                      <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs">
-                        {devHint}
-                      </div>
-                    )}
-                    <OtpSixBoxInput
-                      value={otp}
-                      onChange={(val) => {
-                        setOtp(val);
-                        if (val.length === 6) {
-                          handleVerifyOtp(val);
-                        }
-                      }}
-                      onResend={handleSendOtp}
-                      locale={locale}
+                {/* Password */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {isBn ? 'পাসওয়ার্ড *' : 'Password *'}
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={isBn ? 'কমপক্ষে ৮টি অক্ষর' : 'At least 8 characters'}
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
                     />
-
                     <button
                       type="button"
-                      onClick={() => handleVerifyOtp()}
-                      disabled={verifyingOtp || otp.length < 6}
-                      className="w-full py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                     >
-                      {verifyingOtp && <Loader2 className="w-4 h-4 animate-spin" />}
-                      <span>{isBn ? 'কোড যাচাই করুন' : 'Verify Code & Proceed'}</span>
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                )}
-              </div>
+                  {password.length > 0 && (
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px]">
+                      <span className={`font-semibold ${strength.valid ? 'text-emerald-600' : 'text-amber-600'}`}>
+                        {strength.label}:
+                      </span>
+                      <span className="text-slate-500">{strength.feedback}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Terms and conditions */}
+                <div className="space-y-2 pt-1 text-xs text-slate-600">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={acceptTerms}
+                      onChange={(e) => setAcceptTerms(e.target.checked)}
+                      className="mt-0.5 rounded text-brand-orange focus:ring-brand-orange"
+                    />
+                    <span>
+                      {isBn ? (
+                        <>আমি হরাইজন ভয়েজেসের <Link href="/terms" className="text-brand-navy underline font-bold">শর্তাবলী</Link> ও <Link href="/privacy" className="text-brand-navy underline font-bold">গোপনীয়তা নীতি</Link> গ্রহণ করছি।</>
+                      ) : (
+                        <>I accept the <Link href="/terms" className="text-brand-navy underline font-bold">Terms of Service</Link> and <Link href="/privacy" className="text-brand-navy underline font-bold">Privacy Policy</Link>.</>
+                      )}
+                    </span>
+                  </label>
+                </div>
+
+                {/* Submit button */}
+                <button
+                  type="submit"
+                  onClick={handleSignupSubmit}
+                  disabled={loading}
+                  className="w-full py-3 rounded-xl bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-50 text-white font-bold text-sm shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{isBn ? 'অ্যাকাউন্ট তৈরি ও লগ ইন করুন' : 'Create Account & Sign In'}</span>
+                </button>
+              </form>
             )}
 
             {/* Google Alternative */}

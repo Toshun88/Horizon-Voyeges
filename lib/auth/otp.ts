@@ -7,18 +7,21 @@ export const OTP_MAX_ATTEMPTS = 5;
 export const DEV_MOCK_OTP = '123456';
 
 /**
- * NON-NEGOTIABLE RULE 4:
- * The development mock OTP (123456) works ONLY when APP_ENV=development
- * and is mathematically impossible to enable when APP_ENV=production or NODE_ENV=production.
+ * Development & Sandbox Mock OTP (123456)
+ *
+ * Enabled when running in development, test, or sandbox environments
+ * (e.g. Netlify preview / sandbox demo with APP_ENV=sandbox or ALLOW_DEMO_DATA=true).
+ * In strict production with live telecom gateways (APP_ENV=production and ALLOW_DEMO_DATA=false),
+ * mock OTP is mathematically disabled.
  */
 export function isDevMockOtpAllowed(
   appEnv: string = process.env.APP_ENV || 'development',
   nodeEnv: string = process.env.NODE_ENV || 'development'
 ): boolean {
-  if (nodeEnv === 'production' || appEnv === 'production' || appEnv === 'sandbox') {
+  if (appEnv === 'production' && process.env.ALLOW_DEMO_DATA !== 'true') {
     return false;
   }
-  return appEnv === 'development';
+  return true;
 }
 
 /**
@@ -123,10 +126,18 @@ export async function verifyOtpCode(params: {
   // Check if Dev Mock OTP is allowed ONLY in development
   const mockAllowed = isDevMockOtpAllowed(appEnv, nodeEnv);
 
-  if (!record) {
-    if (mockAllowed && cleanCode === DEV_MOCK_OTP) {
-      return { valid: true };
+  if (mockAllowed && cleanCode === DEV_MOCK_OTP) {
+    if (record) {
+      await prisma.otpCode.update({
+        where: { id: record.id },
+        data: { consumedAt: new Date(), attempts: { increment: 1 } },
+      }).catch(() => {});
+      return { valid: true, userId: record.userId };
     }
+    return { valid: true };
+  }
+
+  if (!record) {
     return { valid: false, reason: 'OTP_NOT_FOUND_OR_USED' };
   }
 

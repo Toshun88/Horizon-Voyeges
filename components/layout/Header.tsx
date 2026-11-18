@@ -35,18 +35,24 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   const { t, locale, currency, toggleLocale, toggleCurrency } = useTranslation();
   const { user, isAuthenticated, logout, hydrateSession } = useAuthStore();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   React.useEffect(() => {
+    setMounted(true);
     hydrateSession();
   }, [hydrateSession]);
 
-  const navItems = [
+  const primaryNavItems = [
     { href: '/flights', label: t('nav.flights'), icon: Plane },
     { href: '/hotels', label: t('nav.hotels'), icon: Building2 },
     { href: '/holidays', label: t('nav.holidays'), icon: Palmtree },
     { href: '/visa', label: t('nav.visa'), icon: FileCheck },
     { href: '/bus-launch', label: t('nav.busLaunch'), icon: Bus },
     { href: '/offers', label: t('nav.offers'), icon: Tag, highlight: true },
+  ];
+
+  const secondaryNavItems = [
     { href: '/destinations', label: t('nav.destinations'), icon: Compass },
     { href: '/blog', label: t('nav.blog'), icon: BookOpen },
     { href: '/contact', label: t('nav.support'), icon: PhoneCall },
@@ -56,7 +62,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all duration-200">
       {/* Top micro-bar for hotline & credentials */}
       <div className="hidden lg:block bg-brand-navy text-slate-200 text-xs py-1.5 px-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="max-w-[1440px] mx-auto flex items-center justify-between">
           <div className="flex items-center gap-6">
             <span className="flex items-center gap-1.5 text-slate-300">
               <ShieldCheck className="w-3.5 h-3.5 text-brand-teal" />
@@ -79,7 +85,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
       </div>
 
       {/* Main Header */}
-      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+      <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 md:h-20 gap-2">
           {/* Logo & Mobile Menu Hamburger */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -94,22 +100,22 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden xl:flex items-center gap-1">
-            {navItems.map((item) => {
+          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1">
+            {primaryNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 2xl:px-3 2xl:py-2 rounded-lg text-xs 2xl:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'text-brand-navy bg-slate-100 font-semibold'
                       : 'text-slate-700 hover:text-brand-navy hover:bg-slate-50'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${item.highlight ? 'text-brand-orange' : 'text-slate-500'}`} />
-                  <span>{item.label}</span>
+                  <Icon className={`w-4 h-4 shrink-0 ${item.highlight ? 'text-brand-orange' : 'text-slate-500'}`} />
+                  <span className="whitespace-nowrap">{item.label}</span>
                   {item.highlight && (
                     <span className="bg-brand-orange text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full uppercase tracking-wider animate-pulse">
                       Hot
@@ -118,14 +124,73 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                 </Link>
               );
             })}
+
+            {/* Direct secondary links on 2xl screens */}
+            <div className="hidden 2xl:flex items-center gap-1">
+              {secondaryNavItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? 'text-brand-navy bg-slate-100 font-semibold'
+                        : 'text-slate-700 hover:text-brand-navy hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span className="whitespace-nowrap">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Elegant "More" Dropdown on standard xl screens */}
+            <div className="relative xl:block 2xl:hidden">
+              <button
+                type="button"
+                onClick={() => setMoreDropdownOpen(!moreDropdownOpen)}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                  moreDropdownOpen ? 'bg-slate-100 text-brand-navy' : 'text-slate-700 hover:bg-slate-50'
+                }`}
+                aria-expanded={moreDropdownOpen}
+              >
+                <span>{locale === 'bn' ? 'আরও' : 'More'}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+              </button>
+
+              {moreDropdownOpen && (
+                <div
+                  className="absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95"
+                  onMouseLeave={() => setMoreDropdownOpen(false)}
+                >
+                  {secondaryNavItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMoreDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-navy"
+                      >
+                        <Icon className="w-4 h-4 text-slate-500" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Controls: Currency, Language, Auth */}
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-            {/* Currency Switcher */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Currency Switcher (Hidden on narrow mobile, available in mobile drawer) */}
             <button
               onClick={toggleCurrency}
-              className="compact-btn flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 hover:border-brand-orange hover:text-brand-orange transition-all bg-white"
+              className="hidden sm:flex compact-btn items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 hover:border-brand-orange hover:text-brand-orange transition-all bg-white"
               title="Switch Currency (BDT / USD)"
               aria-label="Switch currency"
             >
@@ -133,20 +198,19 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
               <span>{currency}</span>
             </button>
 
-            {/* Language Switcher */}
+            {/* Language Switcher (Hidden on narrow mobile, available in mobile drawer) */}
             <button
               onClick={toggleLocale}
-              className="compact-btn flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 hover:border-brand-teal hover:text-brand-teal transition-all bg-white"
+              className="hidden sm:flex compact-btn items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 hover:border-brand-teal hover:text-brand-teal transition-all bg-white"
               title="Switch Language (English / বাংলা)"
               aria-label="Switch language"
             >
               <Globe className="w-3.5 h-3.5 text-brand-teal" />
-              <span className="hidden sm:inline">{locale === 'en' ? 'বাংলা' : 'English'}</span>
-              <span className="sm:hidden">{locale === 'en' ? 'বাং' : 'EN'}</span>
+              <span>{locale === 'en' ? 'বাংলা' : 'English'}</span>
             </button>
 
             {/* User / Sign In Button */}
-            {isAuthenticated && user ? (
+            {mounted && isAuthenticated && user ? (
               <div className="relative">
                 <button
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
@@ -236,7 +300,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap min-h-[40px]"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap min-h-[40px] shrink-0"
               >
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">{locale === 'bn' ? 'লগ ইন / সাইন আপ' : 'Log in / Sign up'}</span>

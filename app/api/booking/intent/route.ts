@@ -82,7 +82,11 @@ export async function GET() {
 }
 
 export async function DELETE() {
-  const res = NextResponse.json({ success: true, message: 'Intent cleared' });
-  clearIntentCookie(res);
-  return res;
+  try {
+    const res = NextResponse.json({ success: true, message: 'Intent cleared' });
+    clearIntentCookie(res);
+    return res;
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error?.message || 'Failed to clear intent' }, { status: 500 });
+  }
 }

@@ -26,7 +26,54 @@ export function FlightSearchTab() {
   const [passengerPopoverOpen, setPassengerPopoverOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Multi-City legs support
+  const [multiCityLegs, setMultiCityLegs] = useState([
+    { fromAirport: 'DAC', fromCity: 'Dhaka', toAirport: 'CXB', toCity: "Cox's Bazar", departureDate: '2026-11-20' },
+    { fromAirport: 'CXB', fromCity: "Cox's Bazar", toAirport: 'CGP', toCity: 'Chattogram', departureDate: '2026-11-24' },
+  ]);
+  const [activeLegIndex, setActiveLegIndex] = useState<number>(0);
+
+  const formatDisplayDate = (dateStr: string) => {
+    try {
+      if (!dateStr) return 'Select Date';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+      return dateStr;
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const getDayName = (dateStr: string) => {
+    try {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        return d.toLocaleDateString('en-US', { weekday: 'long' });
+      }
+      return '';
+    } catch {
+      return '';
+    }
+  };
+
   const handleSelectAirport = (airport: AirportOption) => {
+    if (flightSearch.tripType === 'multiCity') {
+      const updated = [...multiCityLegs];
+      if (modalType === 'from') {
+        updated[activeLegIndex] = { ...updated[activeLegIndex], fromAirport: airport.code, fromCity: airport.city };
+      } else if (modalType === 'to') {
+        updated[activeLegIndex] = { ...updated[activeLegIndex], toAirport: airport.code, toCity: airport.city };
+      }
+      setMultiCityLegs(updated);
+      setModalType(null);
+      return;
+    }
+
     if (modalType === 'from') {
       if (airport.code === flightSearch.toAirport) {
         setErrorMsg('Departure and arrival airports cannot be identical');
@@ -49,7 +96,7 @@ export function FlightSearchTab() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (flightSearch.fromAirport === flightSearch.toAirport) {
+    if (flightSearch.tripType !== 'multiCity' && flightSearch.fromAirport === flightSearch.toAirport) {
       setErrorMsg('Origin and Destination airports must be different.');
       return;
     }
@@ -69,6 +116,10 @@ export function FlightSearchTab() {
 
     if (flightSearch.tripType === 'roundTrip' && flightSearch.returnDate) {
       queryParams.set('returnDate', flightSearch.returnDate);
+    }
+
+    if (flightSearch.tripType === 'multiCity') {
+      queryParams.set('legs', JSON.stringify(multiCityLegs));
     }
 
     router.push(`/flights?${queryParams.toString()}`);
@@ -110,163 +161,311 @@ export function FlightSearchTab() {
 
       {/* Main Grid */}
       <form onSubmit={handleSearch} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3">
-          {/* From Selector */}
-          <div className="md:col-span-3 relative">
-            <button
-              type="button"
-              onClick={() => setModalType('from')}
-              className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all group"
-            >
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                {t('search.from')}
-              </span>
-              <div className="flex items-center justify-between mt-1">
-                <div>
-                  <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
-                    {flightSearch.fromCity}
+        {flightSearch.tripType === 'multiCity' ? (
+          <div className="space-y-3">
+            {multiCityLegs.map((leg, idx) => (
+              <div key={idx} className="p-3 sm:p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+                <div className="flex items-center justify-between text-xs font-bold text-brand-navy">
+                  <span className="flex items-center gap-1.5">
+                    <Plane className="w-3.5 h-3.5 text-brand-orange" />
+                    <span>Flight {idx + 1}</span>
                   </span>
-                  <span className="text-xs text-slate-500">
-                    {flightSearch.fromAirport} Airport
+                  {multiCityLegs.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = multiCityLegs.filter((_, i) => i !== idx);
+                        setMultiCityLegs(updated);
+                      }}
+                      className="text-rose-600 hover:text-rose-800 text-[11px] font-semibold"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3">
+                  {/* From */}
+                  <div className="md:col-span-5 relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveLegIndex(idx);
+                        setModalType('from');
+                      }}
+                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-brand-orange bg-white transition-all group min-h-[76px] flex flex-col justify-between"
+                    >
+                      <span className="block text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                        {t('search.from')}
+                      </span>
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="font-bold text-slate-900 text-sm block group-hover:text-brand-orange">
+                          {leg.fromCity}
+                        </span>
+                        <span className="font-mono font-extrabold text-xs text-slate-400">
+                          {leg.fromAirport}
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* To */}
+                  <div className="md:col-span-5 relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveLegIndex(idx);
+                        setModalType('to');
+                      }}
+                      className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-brand-orange bg-white transition-all group min-h-[76px] flex flex-col justify-between"
+                    >
+                      <span className="block text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                        {t('search.to')}
+                      </span>
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="font-bold text-slate-900 text-sm block group-hover:text-brand-orange">
+                          {leg.toCity}
+                        </span>
+                        <span className="font-mono font-extrabold text-xs text-slate-400">
+                          {leg.toAirport}
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Date */}
+                  <div className="md:col-span-2 relative">
+                    <div className="p-3 rounded-xl border border-slate-200 bg-white hover:border-brand-orange transition-all min-h-[76px] flex flex-col justify-between relative group cursor-pointer">
+                      <span className="block text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                        {t('search.departure')}
+                      </span>
+                      <div className="flex items-center justify-between mt-1">
+                        <span className="font-bold text-slate-900 text-sm block group-hover:text-brand-orange">
+                          {formatDisplayDate(leg.departureDate)}
+                        </span>
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 group-hover:text-brand-orange" />
+                      </div>
+                      <input
+                        type="date"
+                        required
+                        suppressHydrationWarning
+                        value={leg.departureDate}
+                        min={new Date().toISOString().split('T')[0]}
+                        onChange={(e) => {
+                          const updated = [...multiCityLegs];
+                          updated[idx] = { ...updated[idx], departureDate: e.target.value };
+                          setMultiCityLegs(updated);
+                        }}
+                        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
+                        aria-label="Departure Date"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {multiCityLegs.length < 4 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const lastLeg = multiCityLegs[multiCityLegs.length - 1];
+                  setMultiCityLegs([
+                    ...multiCityLegs,
+                    { fromAirport: lastLeg.toAirport, fromCity: lastLeg.toCity, toAirport: 'DAC', toCity: 'Dhaka', departureDate: lastLeg.departureDate },
+                  ]);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 text-xs font-bold text-brand-navy hover:border-brand-orange hover:text-brand-orange transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Another Flight</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3 items-stretch">
+            {/* From Selector */}
+            <div className="md:col-span-3 relative">
+              <button
+                type="button"
+                onClick={() => setModalType('from')}
+                className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all group min-h-[92px] flex flex-col justify-between"
+              >
+                <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                  {t('search.from')}
+                </span>
+                <div className="flex items-center justify-between mt-1">
+                  <div>
+                    <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
+                      {flightSearch.fromCity}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {flightSearch.fromAirport} Airport
+                    </span>
+                  </div>
+                  <span className="font-mono font-extrabold text-sm text-slate-400 group-hover:text-slate-800">
+                    {flightSearch.fromAirport}
                   </span>
                 </div>
-                <span className="font-mono font-extrabold text-sm text-slate-400 group-hover:text-slate-800">
-                  {flightSearch.fromAirport}
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {/* Desktop Swap Button */}
-          <div className="hidden md:flex md:col-span-1 items-center justify-center -mx-3 z-10">
-            <button
-              type="button"
-              onClick={swapFlightAirports}
-              className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-brand-orange text-slate-600 hover:text-brand-orange shadow-sm flex items-center justify-center transition-all hover:rotate-180 duration-200"
-              title="Swap Departure and Arrival"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Mobile Swap Button */}
-          <div className="flex md:hidden justify-center -my-2 z-10 relative">
-            <button
-              type="button"
-              onClick={swapFlightAirports}
-              className="w-9 h-9 rounded-full bg-white border border-slate-200 hover:border-brand-orange text-slate-600 hover:text-brand-orange shadow-md flex items-center justify-center transition-all hover:rotate-180 active:scale-95 duration-200"
-              title="Swap Departure and Arrival"
-              aria-label="Swap departure and arrival airports"
-            >
-              <ArrowLeftRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* To Selector */}
-          <div className="md:col-span-3 relative">
-            <button
-              type="button"
-              onClick={() => setModalType('to')}
-              className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all group"
-            >
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                {t('search.to')}
-              </span>
-              <div className="flex items-center justify-between mt-1">
-                <div>
-                  <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
-                    {flightSearch.toCity}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    {flightSearch.toAirport} Airport
-                  </span>
-                </div>
-                <span className="font-mono font-extrabold text-sm text-slate-400 group-hover:text-slate-800">
-                  {flightSearch.toAirport}
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {/* Dates */}
-          <div
-            className={`${
-              flightSearch.tripType === 'roundTrip'
-                ? 'md:col-span-3 grid grid-cols-2 gap-2'
-                : 'md:col-span-2'
-            }`}
-          >
-            {/* Departure Date */}
-            <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                {t('search.departure')}
-              </span>
-              <input
-                type="date"
-                required
-                value={flightSearch.departureDate}
-                min={new Date().toISOString().split('T')[0]}
-                onChange={(e) => setFlightSearch({ departureDate: e.target.value })}
-                className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer mt-1"
-              />
+              </button>
             </div>
 
-            {/* Return Date (if Round Trip) */}
-            {flightSearch.tripType === 'roundTrip' && (
-              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            {/* Desktop Swap Button */}
+            <div className="hidden md:flex md:col-span-1 items-center justify-center -mx-3 z-10">
+              <button
+                type="button"
+                onClick={swapFlightAirports}
+                className="w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-brand-orange text-slate-600 hover:text-brand-orange shadow-sm flex items-center justify-center transition-all hover:rotate-180 duration-200"
+                title="Swap Departure and Arrival"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Mobile Swap Button */}
+            <div className="flex md:hidden justify-center -my-2 z-10 relative">
+              <button
+                type="button"
+                onClick={swapFlightAirports}
+                className="w-9 h-9 rounded-full bg-white border border-slate-200 hover:border-brand-orange text-slate-600 hover:text-brand-orange shadow-md flex items-center justify-center transition-all hover:rotate-180 active:scale-95 duration-200"
+                title="Swap Departure and Arrival"
+                aria-label="Swap departure and arrival airports"
+              >
+                <ArrowLeftRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* To Selector */}
+            <div className="md:col-span-3 relative">
+              <button
+                type="button"
+                onClick={() => setModalType('to')}
+                className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all group min-h-[92px] flex flex-col justify-between"
+              >
                 <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                  {t('search.return')}
+                  {t('search.to')}
                 </span>
+                <div className="flex items-center justify-between mt-1">
+                  <div>
+                    <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
+                      {flightSearch.toCity}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {flightSearch.toAirport} Airport
+                    </span>
+                  </div>
+                  <span className="font-mono font-extrabold text-sm text-slate-400 group-hover:text-slate-800">
+                    {flightSearch.toAirport}
+                  </span>
+                </div>
+              </button>
+            </div>
+
+            {/* Dates */}
+            <div
+              className={`${
+                flightSearch.tripType === 'roundTrip'
+                  ? 'md:col-span-3 grid grid-cols-2 gap-2'
+                  : 'md:col-span-2'
+              }`}
+            >
+              {/* Departure Date */}
+              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-brand-orange transition-all min-h-[92px] flex flex-col justify-between relative group cursor-pointer">
+                <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                  {t('search.departure')}
+                </span>
+                <div className="mt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
+                      {formatDisplayDate(flightSearch.departureDate)}
+                    </span>
+                    <Calendar className="w-4 h-4 text-slate-400 group-hover:text-brand-orange" />
+                  </div>
+                  <span className="text-xs text-slate-500 block">
+                    {getDayName(flightSearch.departureDate) || 'Select date'}
+                  </span>
+                </div>
                 <input
                   type="date"
                   required
-                  value={flightSearch.returnDate || ''}
-                  min={flightSearch.departureDate}
-                  onChange={(e) => setFlightSearch({ returnDate: e.target.value })}
-                  className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer mt-1"
+                  suppressHydrationWarning
+                  value={flightSearch.departureDate}
+                  min={new Date().toISOString().split('T')[0]}
+                  onChange={(e) => setFlightSearch({ departureDate: e.target.value })}
+                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
+                  aria-label="Departure Date"
                 />
               </div>
-            )}
-          </div>
 
-          {/* Travelers and Cabin Class Popover */}
-          <div
-            className={`relative ${
-              flightSearch.tripType === 'roundTrip' ? 'md:col-span-2' : 'md:col-span-3'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => setPassengerPopoverOpen(!passengerPopoverOpen)}
-              className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all"
-            >
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                {t('search.travelersClass')}
-              </span>
-              <div className="flex items-center justify-between mt-1">
-                <div className="truncate">
-                  <span className="font-bold text-slate-900 text-sm">
-                    {totalTravelers} Traveler{totalTravelers > 1 ? 's' : ''}
+              {/* Return Date (if Round Trip) */}
+              {flightSearch.tripType === 'roundTrip' && (
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-brand-orange transition-all min-h-[92px] flex flex-col justify-between relative group cursor-pointer">
+                  <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                    {t('search.return')}
                   </span>
-                  <span className="block text-xs text-slate-500 capitalize">
-                    {flightSearch.cabinClass.replace('_', ' ').toLowerCase()}
-                  </span>
+                  <div className="mt-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
+                        {formatDisplayDate(flightSearch.returnDate || flightSearch.departureDate)}
+                      </span>
+                      <Calendar className="w-4 h-4 text-slate-400 group-hover:text-brand-orange" />
+                    </div>
+                    <span className="text-xs text-slate-500 block">
+                      {getDayName(flightSearch.returnDate || flightSearch.departureDate) || 'Return date'}
+                    </span>
+                  </div>
+                  <input
+                    type="date"
+                    required
+                    suppressHydrationWarning
+                    value={flightSearch.returnDate || ''}
+                    min={flightSearch.departureDate}
+                    onChange={(e) => setFlightSearch({ returnDate: e.target.value })}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
+                    aria-label="Return Date"
+                  />
                 </div>
-                <ChevronDown className="w-4 h-4 text-slate-400" />
-              </div>
-            </button>
+              )}
+            </div>
 
-            {passengerPopoverOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-30 sm:hidden bg-slate-900/30 backdrop-blur-2xs"
-                  onClick={() => setPassengerPopoverOpen(false)}
-                />
-                <div
-                  className="absolute right-0 left-0 sm:left-auto top-full mt-2 w-full sm:w-72 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-100 p-4 z-40 animate-in fade-in zoom-in-95 mx-auto"
-                  onMouseLeave={() => setPassengerPopoverOpen(false)}
-                >
-                <div className="space-y-4">
+            {/* Travelers and Cabin Class Popover */}
+            <div
+              className={`relative ${
+                flightSearch.tripType === 'roundTrip' ? 'md:col-span-2' : 'md:col-span-3'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setPassengerPopoverOpen(!passengerPopoverOpen)}
+                className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-orange bg-slate-50 hover:bg-white transition-all group min-h-[92px] flex flex-col justify-between"
+              >
+                <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+                  {t('search.travelersClass')}
+                </span>
+                <div className="flex items-center justify-between mt-1">
+                  <div className="truncate">
+                    <span className="font-bold text-slate-900 text-base block group-hover:text-brand-orange">
+                      {totalTravelers} Traveler{totalTravelers > 1 ? 's' : ''}
+                    </span>
+                    <span className="block text-xs text-slate-500 capitalize">
+                      {flightSearch.cabinClass.replace('_', ' ').toLowerCase()}
+                    </span>
+                  </div>
+                  <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-800" />
+                </div>
+              </button>
+
+              {passengerPopoverOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30 sm:hidden bg-slate-900/30 backdrop-blur-2xs"
+                    onClick={() => setPassengerPopoverOpen(false)}
+                  />
+                  <div
+                    className="absolute right-0 left-0 sm:left-auto top-full mt-2 w-full sm:w-72 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-100 p-4 z-50 animate-in fade-in zoom-in-95 mx-auto"
+                    onMouseLeave={() => setPassengerPopoverOpen(false)}
+                  >
+                  <div className="space-y-4">
                   {/* Adults */}
                   <div className="flex items-center justify-between">
                     <div>
@@ -407,6 +606,7 @@ export function FlightSearchTab() {
           )}
           </div>
         </div>
+        )}
 
         {/* Submit Search Button */}
         <div className="flex justify-end pt-2">

@@ -37,26 +37,30 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  // Summary of collected RUM metrics
-  const summary: Record<string, { count: number; avg: number; p75: number }> = {};
+  try {
+    const summary: Record<string, { count: number; avg: number; p75: number }> = {};
 
-  for (const item of vitalsBuffer) {
-    if (!summary[item.name]) {
-      const items = vitalsBuffer.filter((v) => v.name === item.name).map((v) => v.value);
-      items.sort((a, b) => a - b);
-      const avg = items.reduce((sum, v) => sum + v, 0) / items.length;
-      const p75 = items[Math.floor(items.length * 0.75)] || avg;
-      summary[item.name] = {
-        count: items.length,
-        avg: Math.round(avg * 100) / 100,
-        p75: Math.round(p75 * 100) / 100,
-      };
+    for (const item of vitalsBuffer) {
+      if (!summary[item.name]) {
+        const items = vitalsBuffer.filter((v) => v.name === item.name).map((v) => v.value);
+        items.sort((a, b) => a - b);
+        const avg = items.reduce((sum, v) => sum + v, 0) / items.length;
+        const p75 = items[Math.floor(items.length * 0.75)] || avg;
+        summary[item.name] = {
+          count: items.length,
+          avg: Math.round(avg * 100) / 100,
+          p75: Math.round(p75 * 100) / 100,
+        };
+      }
     }
-  }
 
-  return NextResponse.json({
-    totalSamples: vitalsBuffer.length,
-    summary,
-    recent: vitalsBuffer.slice(-20),
-  });
+    return NextResponse.json({
+      success: true,
+      totalSamples: vitalsBuffer.length,
+      summary,
+      recent: vitalsBuffer.slice(-20),
+    });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err?.message || 'Failed to retrieve vitals' }, { status: 500 });
+  }
 }

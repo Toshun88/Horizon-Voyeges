@@ -23,9 +23,12 @@ export function MobileBottomNav() {
       <div className="grid grid-cols-5 items-center justify-around">
         {items.map((item) => {
           const Icon = item.icon;
-          const isActive = item.exact
-            ? pathname === item.href
-            : pathname.startsWith(item.href);
+          const isActive =
+            item.href === '/'
+              ? pathname === '/' || pathname === ''
+              : item.href === '/account'
+              ? pathname === '/account'
+              : pathname.startsWith(item.href);
 
           return (
             <Link

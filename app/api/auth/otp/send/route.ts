@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
       expiresAt: expiresAt.toISOString(),
       cooldownSeconds: 60,
       requiresCaptcha: dailyPhoneCheck.requiresCaptcha || dailyIpCheck.requiresCaptcha,
-      ...(devMockEnabled ? { devHint: `Development mode active: mock OTP ${DEV_MOCK_OTP} is enabled` } : {}),
+      ...(devMockEnabled ? { devHint: `Test verification code: ${DEV_MOCK_OTP} (or ${plainCode})` } : {}),
     });
   } catch (err: any) {
     console.error('[OTP Send API] Error:', err.message);

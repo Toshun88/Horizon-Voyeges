@@ -20,6 +20,18 @@ export function OffersPageClient({ initialOffers }: { initialOffers: any[] }) {
     return o.category === filter || o.category === 'ALL';
   });
 
+  const getCount = (catId: string) => {
+    if (catId === 'ALL') return initialOffers.length;
+    return initialOffers.filter((o) => o.category === catId || o.category === 'ALL').length;
+  };
+
+  const filterTabs = [
+    { id: 'ALL', label: `All Offers (${getCount('ALL')})` },
+    { id: 'FLIGHT', label: `Flight Discounts (${getCount('FLIGHT')})` },
+    { id: 'HOTEL', label: `Hotel & Resort Deals (${getCount('HOTEL')})` },
+    { id: 'HOLIDAY', label: `Holiday Package Offers (${getCount('HOLIDAY')})` },
+  ];
+
   return (
     <div className="bg-brand-bg min-h-screen pb-20">
       <div className="bg-brand-navy text-white py-12 px-4 sm:px-6 lg:px-8">
@@ -40,12 +52,7 @@ export function OffersPageClient({ initialOffers }: { initialOffers: any[] }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         {/* Category Filters */}
         <div className="flex flex-wrap gap-2 mb-8 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
-          {[
-            { id: 'ALL', label: 'All Offers (10)' },
-            { id: 'FLIGHT', label: 'Flight Discounts' },
-            { id: 'HOTEL', label: 'Hotel & Resort Deals' },
-            { id: 'HOLIDAY', label: 'Holiday Package Offers' },
-          ].map((cat) => (
+          {filterTabs.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setFilter(cat.id as any)}

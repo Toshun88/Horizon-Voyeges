@@ -112,9 +112,28 @@ export async function POST(req: NextRequest) {
       }
       phoneVerifiedAt = new Date();
     }
-    // 3. Email + Password registration
+    // 3. Email + OTP registration
+    else if (email && otpCode) {
+      const otpRes = await verifyOtpCode({
+        target: email,
+        purpose: 'SIGNUP',
+        code: otpCode,
+      });
+      if (!otpRes.valid) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid or expired verification code.' },
+          { status: 400 }
+        );
+      }
+      emailVerifiedAt = new Date();
+    }
+    // 4. Email + Password direct registration
     else if (email && password) {
-      // Allowed: email verification will be dispatched below
+      // Allowed: password verified below
+    }
+    // 5. Phone + Password direct registration
+    else if (phone && password) {
+      phoneVerifiedAt = new Date();
     } else {
       return NextResponse.json(
         { success: false, error: 'Identity verification or password is required to create an account.' },

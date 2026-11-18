@@ -23,6 +23,21 @@ export interface BlogPostSummary {
 export function BlogPreview({ posts }: { posts: BlogPostSummary[] }) {
   const { t, locale } = useTranslation();
 
+  const formatBlogDate = (dateStr: string, loc: string) => {
+    try {
+      const d = new Date(dateStr);
+      return isNaN(d.getTime())
+        ? dateStr
+        : d.toLocaleDateString(loc === 'bn' ? 'bn-BD' : 'en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          });
+    } catch {
+      return dateStr;
+    }
+  };
+
   return (
     <section className="py-14 bg-white border-b border-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -73,7 +88,7 @@ export function BlogPreview({ posts }: { posts: BlogPostSummary[] }) {
 
                 <div className="p-5">
                   <div className="flex items-center gap-2 text-xs text-slate-400 mb-2">
-                    <span>{post.publishedAt}</span>
+                    <span>{formatBlogDate(post.publishedAt, locale)}</span>
                     <span>&bull;</span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" />

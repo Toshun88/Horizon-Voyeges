@@ -31,7 +31,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-brand-navy text-slate-300 pt-16 pb-24 lg:pb-12 border-t border-slate-800">
+    <footer className="bg-brand-navy text-slate-300 pt-16 pb-32 sm:pb-28 lg:pb-16 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Newsletter & Assistance Banner */}
         <div className="bg-gradient-to-r from-brand-navy-light to-[#0F355E] rounded-2xl p-6 sm:p-10 mb-16 border border-slate-700/60 shadow-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">

@@ -97,7 +97,7 @@ export function AirportSelectModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4">
       {/* Backdrop */}
       <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
 
@@ -119,7 +119,7 @@ export function AirportSelectModal({
         </div>
 
         {/* Search Input */}
-        <div className="p-4 border-b border-slate-100">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -133,7 +133,7 @@ export function AirportSelectModal({
           </div>
 
           {/* Quick Filter Tabs */}
-          <div className="flex gap-1.5 sm:gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 mt-3 pb-0.5">
             <button
               onClick={() => setTab('all')}
               className={`px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
@@ -142,7 +142,7 @@ export function AirportSelectModal({
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              All Airports ({AIRPORT_LIST.length})
+              All ({AIRPORT_LIST.length})
             </button>
             <button
               onClick={() => setTab('domestic')}
@@ -152,7 +152,7 @@ export function AirportSelectModal({
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              Bangladesh Domestic
+              Domestic BD (10)
             </button>
             <button
               onClick={() => setTab('international')}
@@ -162,7 +162,7 @@ export function AirportSelectModal({
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              International Direct
+              International (30)
             </button>
           </div>
         </div>

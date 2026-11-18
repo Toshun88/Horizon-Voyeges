@@ -14,7 +14,7 @@ const DOMESTIC_ROUTES = [
   { fromCode: 'DAC', fromCity: 'Dhaka', toCode: 'CGP', toCity: 'Chattogram', minPrice: 3400, duration: '50m', airline: 'Biman / Novoair', image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=600&q=80' },
   { fromCode: 'DAC', fromCity: 'Dhaka', toCode: 'ZYL', toCity: 'Sylhet', minPrice: 3200, duration: '45m', airline: 'Biman / US-Bangla', image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=600&q=80' },
   { fromCode: 'DAC', fromCity: 'Dhaka', toCode: 'SPD', toCity: 'Saidpur', minPrice: 3300, duration: '55m', airline: 'Air Astra / Novoair', image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80' },
-  { fromCode: 'DAC', fromCity: 'Dhaka', toCode: 'JSR', toCity: 'Jashore (Khulna)', minPrice: 3100, duration: '40m', airline: 'US-Bangla / Biman', image: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80' },
+  { fromCode: 'DAC', fromCity: 'Dhaka', toCode: 'JSR', toCity: 'Jashore', minPrice: 3100, duration: '40m', airline: 'US-Bangla / Biman', image: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80' },
   { fromCode: 'DAC', fromCity: 'Dhaka', toCode: 'RJH', toCity: 'Rajshahi', minPrice: 3500, duration: '50m', airline: 'Novoair / Biman', image: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=600&q=80' },
 ];
 
@@ -109,11 +109,12 @@ export function PopularFlights() {
             >
               <div className="flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-xl overflow-hidden relative shrink-0">
-                  {/* Image */}
+                  {/* Image with unoptimized flag for reliable CDN loading */}
                   <Image
                     src={route.image}
                     alt={route.toCity}
                     fill
+                    unoptimized
                     sizes="56px"
                     className="object-cover group-hover:scale-110 transition-transform duration-300"
                     loading="lazy"
@@ -121,26 +122,26 @@ export function PopularFlights() {
                   <div className="absolute inset-0 bg-brand-navy/20" />
                 </div>
 
-                <div>
-                  <div className="flex items-center gap-1.5 font-bold text-brand-navy text-sm sm:text-base group-hover:text-brand-orange transition-colors">
+                <div className="min-w-0 pr-2">
+                  <div className="flex items-center gap-1.5 font-bold text-brand-navy text-sm sm:text-base group-hover:text-brand-orange transition-colors truncate">
                     <span>{route.fromCity}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
                     <span>{route.toCity}</span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{route.airline}</p>
+                  <p className="text-xs text-slate-500 mt-0.5 truncate">{route.airline}</p>
                   <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 mt-1">
-                    <Clock className="w-3 h-3" />
+                    <Clock className="w-3 h-3 shrink-0" />
                     <span>{route.duration} non-stop</span>
                   </span>
                 </div>
               </div>
 
-              <div className="text-right pl-3 border-l border-slate-100">
-                <span className="block text-[10px] text-slate-400 uppercase font-medium">Starts from</span>
-                <span className="font-extrabold text-brand-navy text-base sm:text-lg group-hover:text-brand-orange transition-colors">
+              <div className="text-right pl-3 border-l border-slate-100 shrink-0">
+                <span className="block text-[10px] text-slate-400 uppercase font-medium whitespace-nowrap">Starts from</span>
+                <span className="font-extrabold text-brand-navy text-base sm:text-lg group-hover:text-brand-orange transition-colors whitespace-nowrap">
                   {formatPrice(route.minPrice, currency, locale)}
                 </span>
-                <span className="block text-[10px] text-brand-teal font-semibold">1-Click Book</span>
+                <span className="block text-[10px] text-brand-teal font-semibold whitespace-nowrap">1-Click Book</span>
               </div>
             </div>
           ))}

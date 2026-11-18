@@ -66,15 +66,15 @@ export function TrainSearchTab() {
   return (
     <form onSubmit={handleSearch} className="space-y-4">
       {/* Official Guidelines Alert */}
-      <div className="bg-amber-50/80 border border-amber-200 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 flex items-start justify-between text-[11px] sm:text-xs text-amber-900 gap-2 sm:gap-3">
-        <div className="flex items-start gap-2">
-          <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="leading-relaxed">
-            <strong>Official Bangladesh Railway Timetable & Booking:</strong> Tickets open 10 days in advance (8:00 AM BST). Max 4 tickets per registered NID.
-          </div>
+      <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-amber-950 gap-2">
+        <div className="flex items-center gap-2">
+          <Info className="w-4 h-4 text-amber-600 shrink-0" />
+          <p className="leading-normal">
+            <strong className="font-bold">Bangladesh Railway Timetable:</strong> Booking opens 10 days in advance (8:00 AM BST) &bull; Max 4 tickets per NID
+          </p>
         </div>
-        <span className="hidden md:inline-block whitespace-nowrap text-[10px] font-bold bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full">
-          Govt Authorized E-Ticketing
+        <span className="self-start sm:self-auto shrink-0 whitespace-nowrap text-[10px] font-bold bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-full">
+          Authorized E-Ticketing
         </span>
       </div>
 
@@ -153,6 +153,7 @@ export function TrainSearchTab() {
             <input
               type="date"
               required
+              suppressHydrationWarning
               value={journeyDate}
               min={new Date().toISOString().split('T')[0]}
               onChange={(e) => setJourneyDate(e.target.value)}

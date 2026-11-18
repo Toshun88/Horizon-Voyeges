@@ -28,36 +28,38 @@ export function SearchCard() {
   ];
 
   return (
-    <div className="w-full bg-white rounded-2xl md:rounded-3xl shadow-float border border-slate-100 overflow-hidden">
-      {/* Tab Navigation Header */}
-      <div className="flex border-b border-slate-100 bg-slate-50/70 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id || (tab.id === 'bus' && activeTab === 'bus-launch');
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-3.5 sm:py-4 text-xs sm:text-sm font-bold transition-all relative whitespace-nowrap shrink-0 min-h-[44px] ${
-                isActive
-                  ? 'text-brand-navy bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04)] border-b-2 border-brand-orange'
-                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
-              }`}
-            >
-              <Icon
-                className={`w-4 h-4 ${
-                  isActive ? 'text-brand-orange' : 'text-slate-400'
+    <div className="w-full bg-white rounded-2xl md:rounded-3xl shadow-float border border-slate-100 relative z-20">
+      {/* Tab Navigation Header with Mobile Scroll Cue */}
+      <div className="relative">
+        <div className="flex border-b border-slate-100 bg-slate-50/70 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x rounded-t-2xl md:rounded-t-3xl">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id || (tab.id === 'bus' && activeTab === 'bus-launch');
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-3.5 sm:py-4 text-xs sm:text-sm font-bold transition-all relative whitespace-nowrap shrink-0 min-h-[44px] ${
+                  isActive
+                    ? 'text-brand-navy bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04)] border-b-2 border-brand-orange'
+                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/60'
                 }`}
-              />
-              <span>{tab.label}</span>
-              {tab.badge && (
-                <span className="bg-brand-teal text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider">
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+              >
+                <Icon
+                  className={`w-4 h-4 ${
+                    isActive ? 'text-brand-orange' : 'text-slate-400'
+                  }`}
+                />
+                <span>{tab.label}</span>
+                {tab.badge && (
+                  <span className="bg-brand-teal text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider">
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Tab Content Body */}

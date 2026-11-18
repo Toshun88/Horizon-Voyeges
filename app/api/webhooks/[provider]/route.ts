@@ -300,25 +300,30 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ provider: string }> }
 ) {
-  const { provider } = await params;
-  const url = new URL(req.url);
-  const status = url.searchParams.get('status');
-  const tranId = url.searchParams.get('tran_id') || url.searchParams.get('paymentID');
+  try {
+    const { provider } = await params;
+    const url = new URL(req.url);
+    const status = url.searchParams.get('status');
+    const tranId = url.searchParams.get('tran_id') || url.searchParams.get('paymentID');
 
-  console.log(`[Webhook GET Callback] ${provider} status: ${status}, tranId: ${tranId}`);
+    console.log(`[Webhook GET Callback] ${provider} status: ${status}, tranId: ${tranId}`);
 
-  if (tranId) {
-    const payment = await prisma.payment.findUnique({
-      where: { transactionId: tranId },
-      include: { booking: true },
-    });
+    if (tranId) {
+      const payment = await prisma.payment.findUnique({
+        where: { transactionId: tranId },
+        include: { booking: true },
+      });
 
-    if (payment?.booking?.bookingReference) {
-      return NextResponse.redirect(
-        new URL(`/manage-booking?pnr=${payment.booking.bookingReference}&status=${status || 'completed'}`, req.url)
-      );
+      if (payment?.booking?.bookingReference) {
+        return NextResponse.redirect(
+          new URL(`/manage-booking?pnr=${payment.booking.bookingReference}&status=${status || 'completed'}`, req.url)
+        );
+      }
     }
-  }
 
-  return NextResponse.redirect(new URL(`/manage-booking?status=${status || 'done'}`, req.url));
+    return NextResponse.redirect(new URL(`/manage-booking?status=${status || 'done'}`, req.url));
+  } catch (error) {
+    console.error('[Webhook GET Callback Error]', error);
+    return NextResponse.redirect(new URL('/manage-booking?status=error', req.url));
+  }
 }

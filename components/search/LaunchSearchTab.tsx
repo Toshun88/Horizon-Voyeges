@@ -148,6 +148,7 @@ export function LaunchSearchTab() {
             <input
               type="date"
               required
+              suppressHydrationWarning
               value={journeyDate}
               min={new Date().toISOString().split('T')[0]}
               onChange={(e) => setJourneyDate(e.target.value)}
