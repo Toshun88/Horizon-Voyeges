@@ -10,9 +10,7 @@ function hashSeedPassword(pw) {
 }
 
 function encryptSeedField(plain) {
-  const keyHex =
-    process.env.DATA_ENCRYPTION_KEY ||
-    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  const keyHex = process.env.DATA_ENCRYPTION_KEY || '0'.repeat(64);
   const key = Buffer.from(keyHex.slice(0, 64), 'hex');
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);

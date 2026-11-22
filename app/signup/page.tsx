@@ -269,8 +269,8 @@ function SignupContent() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg flex items-center justify-center p-4 py-12" suppressHydrationWarning>
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-float space-y-6" suppressHydrationWarning>
+    <div className="min-h-screen bg-brand-bg flex items-center justify-center p-3 sm:p-4 py-8 sm:py-12" suppressHydrationWarning>
+      <div className="w-full max-w-md bg-white rounded-3xl p-4 sm:p-8 border border-slate-200 shadow-float space-y-6" suppressHydrationWarning>
         <div className="text-center">
           <div className="flex justify-center mb-2">
             <Logo size="md" />
@@ -347,11 +347,12 @@ function SignupContent() {
                   setOtp('');
                   setError('');
                 }}
-                className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 py-2 px-1 text-center rounded-lg transition-all cursor-pointer ${
                   signupMethod === 'phone' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'
                 }`}
               >
-                {isBn ? 'মোবাইল ওটিপি (প্রস্তাবিত)' : 'Mobile Phone (Recommended)'}
+                <span className="hidden sm:inline">{isBn ? 'মোবাইল ওটিপি (প্রস্তাবিত)' : 'Mobile Phone (Recommended)'}</span>
+                <span className="sm:hidden">{isBn ? 'মোবাইল' : 'Phone'}</span>
               </button>
               <button
                 type="button"
@@ -362,11 +363,12 @@ function SignupContent() {
                   setOtp('');
                   setError('');
                 }}
-                className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                className={`flex-1 py-2 px-1 text-center rounded-lg transition-all cursor-pointer ${
                   signupMethod === 'email' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'
                 }`}
               >
-                {isBn ? 'ইমেইল' : 'Email Address'}
+                <span className="hidden sm:inline">{isBn ? 'ইমেইল ঠিকানা' : 'Email Address'}</span>
+                <span className="sm:hidden">{isBn ? 'ইমেইল' : 'Email'}</span>
               </button>
             </div>
 
@@ -417,7 +419,8 @@ function SignupContent() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="018XXXXXXXX"
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                      aria-label="Mobile phone number"
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-orange"
                     />
                   </div>
                 </div>

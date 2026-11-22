@@ -55,6 +55,7 @@ export function Footer() {
                 required
                 value={newsletterEmail}
                 onChange={(e) => setNewsletterEmail(e.target.value)}
+                aria-label="Newsletter email address"
                 placeholder="Enter your email address"
                 className="w-full px-4 py-3 rounded-xl bg-white/10 text-white placeholder-slate-400 border border-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-orange text-sm backdrop-blur-sm"
               />

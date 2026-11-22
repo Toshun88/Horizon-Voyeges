@@ -82,6 +82,7 @@ export default function HelpCenterClient() {
             <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
             <input
               type="text"
+              aria-label="Search help topics and FAQs"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by topic, e.g. 'refund', 'cancellation', 'train NID', 'launch cabin'..."

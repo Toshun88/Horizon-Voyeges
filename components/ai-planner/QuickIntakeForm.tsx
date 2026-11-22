@@ -103,7 +103,7 @@ export function QuickIntakeForm({
       {/* Destination Field with "Suggest One" shortcut */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <label htmlFor="planner-destination" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-brand-orange" />
             <span>{isBn ? 'গন্তব্য বা স্থান' : 'Destination'}</span>
           </label>
@@ -118,6 +118,7 @@ export function QuickIntakeForm({
           )}
         </div>
         <input
+          id="planner-destination"
           type="text"
           value={destination}
           onChange={(e) => setDestination(e.target.value)}
@@ -162,6 +163,7 @@ export function QuickIntakeForm({
             <div className="flex items-center gap-1 ml-auto">
               <button
                 type="button"
+                aria-label="Decrease adult travelers"
                 onClick={() => setAdults((prev) => Math.max(1, prev - 1))}
                 className="w-6 h-6 rounded bg-white border border-slate-200 flex items-center justify-center font-bold"
               >
@@ -169,6 +171,7 @@ export function QuickIntakeForm({
               </button>
               <button
                 type="button"
+                aria-label="Increase adult travelers"
                 onClick={() => setAdults((prev) => Math.min(8, prev + 1))}
                 className="w-6 h-6 rounded bg-white border border-slate-200 flex items-center justify-center font-bold"
               >
@@ -182,13 +185,15 @@ export function QuickIntakeForm({
       {/* Budget Slider */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-bold">
-          <span className="text-slate-700 flex items-center gap-1.5">
+          <label htmlFor="planner-budget-slider" className="text-slate-700 flex items-center gap-1.5">
             <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
             <span>{isBn ? 'সর্বোচ্চ বাজেট (BDT)' : 'Budget Ceiling (BDT)'}</span>
-          </span>
+          </label>
           <span className="text-brand-navy font-black text-sm">৳{budgetMaxBDT.toLocaleString()}</span>
         </div>
         <input
+          id="planner-budget-slider"
+          aria-label="Budget Ceiling in BDT"
           type="range"
           min="8000"
           max="150000"
@@ -207,8 +212,9 @@ export function QuickIntakeForm({
       {/* Trip Type & Pace */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">{isBn ? 'ভ্রমণের ধরন' : 'Trip Type'}</label>
+          <label htmlFor="planner-trip-type" className="text-xs font-bold text-slate-700">{isBn ? 'ভ্রমণের ধরন' : 'Trip Type'}</label>
           <select
+            id="planner-trip-type"
             value={tripType}
             onChange={(e) => setTripType(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none"
@@ -222,8 +228,9 @@ export function QuickIntakeForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">{isBn ? 'গতির ধরন' : 'Pace'}</label>
+          <label htmlFor="planner-pace" className="text-xs font-bold text-slate-700">{isBn ? 'গতির ধরন' : 'Pace'}</label>
           <select
+            id="planner-pace"
             value={pace}
             onChange={(e) => setPace(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none"
@@ -238,11 +245,12 @@ export function QuickIntakeForm({
       {/* Transport & Star Level Preferences */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+          <label htmlFor="planner-transport" className="text-xs font-bold text-slate-700 flex items-center gap-1">
             <Plane className="w-3.5 h-3.5 text-brand-orange" />
             <span>{isBn ? 'পছন্দের পরিবহন' : 'Preferred Transport'}</span>
           </label>
           <select
+            id="planner-transport"
             value={preferredTransport}
             onChange={(e) => setPreferredTransport(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none"
@@ -256,11 +264,12 @@ export function QuickIntakeForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+          <label htmlFor="planner-hotel-stars" className="text-xs font-bold text-slate-700 flex items-center gap-1">
             <Building2 className="w-3.5 h-3.5 text-brand-teal" />
             <span>{isBn ? 'হোটেল মান' : 'Hotel Star Level'}</span>
           </label>
           <select
+            id="planner-hotel-stars"
             value={hotelStarLevel}
             onChange={(e) => setHotelStarLevel(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none"
@@ -303,11 +312,12 @@ export function QuickIntakeForm({
       {/* Dietary & Accessibility Notes */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+          <label htmlFor="planner-dietary" className="text-xs font-bold text-slate-700 flex items-center gap-1">
             <Utensils className="w-3.5 h-3.5 text-rose-500" />
             <span>{isBn ? 'খাবারের পছন্দ' : 'Dietary Needs'}</span>
           </label>
           <input
+            id="planner-dietary"
             type="text"
             value={dietaryNeeds}
             onChange={(e) => setDietaryNeeds(e.target.value)}
@@ -317,11 +327,12 @@ export function QuickIntakeForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
+          <label htmlFor="planner-accessibility" className="text-xs font-bold text-slate-700 flex items-center gap-1">
             <Accessibility className="w-3.5 h-3.5 text-blue-500" />
             <span>{isBn ? 'বিশেষ প্রয়োজন' : 'Accessibility Needs'}</span>
           </label>
           <input
+            id="planner-accessibility"
             type="text"
             value={accessibilityNeeds}
             onChange={(e) => setAccessibilityNeeds(e.target.value)}

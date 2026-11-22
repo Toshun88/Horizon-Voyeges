@@ -75,10 +75,10 @@ export function PopularFlights() {
           </div>
 
           {/* Domestic / Intl Toggle */}
-          <div className="flex items-center p-1 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex items-center p-1 bg-white rounded-xl border border-slate-200 shadow-sm max-w-full overflow-x-auto">
             <button
               onClick={() => setActiveTab('domestic')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                 activeTab === 'domestic'
                   ? 'bg-brand-navy text-white shadow-sm'
                   : 'text-slate-600 hover:text-brand-navy'
@@ -88,7 +88,7 @@ export function PopularFlights() {
             </button>
             <button
               onClick={() => setActiveTab('international')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                 activeTab === 'international'
                   ? 'bg-brand-navy text-white shadow-sm'
                   : 'text-slate-600 hover:text-brand-navy'
@@ -105,10 +105,10 @@ export function PopularFlights() {
             <div
               key={`${route.fromCode}-${route.toCode}`}
               onClick={() => handleRouteClick(route)}
-              className="group cursor-pointer bg-white rounded-2xl border border-slate-200/80 hover:border-brand-orange p-4 shadow-card hover:shadow-card-hover transition-all duration-200 flex items-center justify-between"
+              className="group cursor-pointer bg-white rounded-2xl border border-slate-200/80 hover:border-brand-orange p-3.5 sm:p-4 shadow-card hover:shadow-card-hover transition-all duration-200 flex items-center justify-between min-w-0"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-xl overflow-hidden relative shrink-0">
+              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden relative shrink-0">
                   {/* Image with unoptimized flag for reliable CDN loading */}
                   <Image
                     src={route.image}
@@ -122,26 +122,26 @@ export function PopularFlights() {
                   <div className="absolute inset-0 bg-brand-navy/20" />
                 </div>
 
-                <div className="min-w-0 pr-2">
-                  <div className="flex items-center gap-1.5 font-bold text-brand-navy text-sm sm:text-base group-hover:text-brand-orange transition-colors truncate">
-                    <span>{route.fromCity}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                    <span>{route.toCity}</span>
+                <div className="min-w-0 pr-1.5 flex-1">
+                  <div className="flex items-center gap-1 sm:gap-1.5 font-bold text-brand-navy text-xs sm:text-sm md:text-base group-hover:text-brand-orange transition-colors truncate">
+                    <span className="truncate">{route.fromCity}</span>
+                    <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                    <span className="truncate">{route.toCity}</span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">{route.airline}</p>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 mt-1">
-                    <Clock className="w-3 h-3 shrink-0" />
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">{route.airline}</p>
+                  <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-400 mt-0.5">
+                    <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
                     <span>{route.duration} non-stop</span>
                   </span>
                 </div>
               </div>
 
-              <div className="text-right pl-3 border-l border-slate-100 shrink-0">
-                <span className="block text-[10px] text-slate-400 uppercase font-medium whitespace-nowrap">Starts from</span>
-                <span className="font-extrabold text-brand-navy text-base sm:text-lg group-hover:text-brand-orange transition-colors whitespace-nowrap">
+              <div className="text-right pl-2 sm:pl-3 border-l border-slate-100 shrink-0">
+                <span className="block text-[9px] sm:text-[10px] text-slate-400 uppercase font-medium whitespace-nowrap">Starts from</span>
+                <span className="font-extrabold text-brand-navy text-sm sm:text-base md:text-lg group-hover:text-brand-orange transition-colors whitespace-nowrap">
                   {formatPrice(route.minPrice, currency, locale)}
                 </span>
-                <span className="block text-[10px] text-brand-teal font-semibold whitespace-nowrap">1-Click Book</span>
+                <span className="block text-[9px] sm:text-[10px] text-brand-teal font-semibold whitespace-nowrap">1-Click Book</span>
               </div>
             </div>
           ))}

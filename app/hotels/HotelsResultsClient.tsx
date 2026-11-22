@@ -126,9 +126,9 @@ export function HotelsResultsClient({ initialHotels = [] }: { initialHotels?: Ho
           <div className="flex items-center gap-3">
             <Building2 className="w-5 h-5 text-brand-orange" />
             <div>
-              <span className="font-bold text-base sm:text-lg block">
+              <h1 className="font-bold text-base sm:text-lg block">
                 Hotels & Resorts in {destinationParam}
-              </span>
+              </h1>
               <span className="text-xs text-slate-300">
                 {checkInParam} &rarr; {checkOutParam} &bull; {guestsParam} Guests &bull; {roomsParam} Room
               </span>
@@ -202,6 +202,7 @@ export function HotelsResultsClient({ initialHotels = [] }: { initialHotels?: Ho
               </div>
               <input
                 type="range"
+                aria-label="Filter hotels by maximum price"
                 min={3000}
                 max={30000}
                 step={500}
@@ -327,6 +328,7 @@ export function HotelsResultsClient({ initialHotels = [] }: { initialHotels?: Ho
               <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <span className="text-xs text-slate-400 font-medium">Sort by:</span>
                 <select
+                  aria-label="Sort hotels by"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
                   className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-orange"
@@ -618,6 +620,7 @@ export function HotelsResultsClient({ initialHotels = [] }: { initialHotels?: Ho
                 </div>
                 <input
                   type="range"
+                  aria-label="Filter hotels by maximum price"
                   min="2000"
                   max="35000"
                   step="1000"

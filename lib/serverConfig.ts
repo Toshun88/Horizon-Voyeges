@@ -14,7 +14,8 @@ const serverConfigSchema = z
     AUTH_SECRET: z.string().default('horizon_auth_session_signing_secret_2026_key'),
     DATA_ENCRYPTION_KEY: z
       .string()
-      .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'), // 64 hex chars = 32 bytes
+      .min(64, 'DATA_ENCRYPTION_KEY must be at least 64 hex characters (32 bytes)')
+      .default(process.env.DATA_ENCRYPTION_KEY || '0'.repeat(64)),
     DATA_ENCRYPTION_KEY_PREVIOUS: z.string().optional().default(''),
     DATA_ENCRYPTION_KEY_VERSION: z.coerce.number().default(1),
 

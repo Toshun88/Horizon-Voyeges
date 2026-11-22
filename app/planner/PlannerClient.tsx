@@ -229,6 +229,7 @@ export function PlannerClient({
   return (
     <div className="min-h-screen bg-slate-50 py-6 sm:py-8 px-3 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
+        <h1 className="sr-only">{isBn ? 'এআই ভ্রমণ পরিকল্পনা' : 'AI Travel Planner'}</h1>
         {/* Mobile Tabs Bar (Visible on mobile/tablet) */}
         <div className="lg:hidden flex items-center justify-between bg-white rounded-2xl p-1.5 border border-slate-200 shadow-xs">
           {[

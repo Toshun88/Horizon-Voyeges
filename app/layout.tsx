@@ -142,8 +142,8 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${hindSiliguri.variable}`}>
-      <body className="font-sans antialiased bg-brand-bg text-brand-navy overflow-x-hidden min-h-screen" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${hindSiliguri.variable} overflow-x-hidden max-w-full`}>
+      <body className="font-sans antialiased bg-brand-bg text-brand-navy overflow-x-hidden max-w-full min-h-screen" suppressHydrationWarning>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(travelAgencyJsonLd) }}

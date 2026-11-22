@@ -203,7 +203,35 @@ Access the admin portal at `/admin` (Passcode: `horizon2026admin`):
 
 ---
 
+## 🧪 Comprehensive Verification & Testing Suite
+
+Horizon Voyages provides a single-command automated platform verification script that executes the complete test suite, database integrity validation, security & secret scans, and bundle budget enforcement:
+
+```bash
+# Run complete verification (Tests + DB Invariants + Security Gates + Bundle Budgets)
+npm run verify
+
+# Run individual audit suites:
+npm test                   # 65+ unit, integration, crypto, and payment state machine tests
+npm run audit:matrix       # Playwright 12-viewport cross-device matrix (320px to 2560px)
+npm run audit:a11y         # WCAG 2.1 AA automated accessibility audit across core flows
+npm run audit:sec          # RBAC, PII AES-256-GCM encryption & static secret leakage audit
+npm run audit:db           # Foreign key integrity, orphaned record check & financial invariants
+npm run check:budgets      # Enforce 170 KB gzipped client bundle ceiling per route
+npm run measure:perf       # Measure live TTFB, payload sizes, and endpoint latencies
+```
+
+---
+
 ## 📚 Further Documentation
+
+- [`/docs/final-audit/FINAL_SUMMARY.md`](./docs/final-audit/FINAL_SUMMARY.md): Final executive audit summary, scorecard, and resolution report.
+- [`/docs/final-audit/FINDINGS.md`](./docs/final-audit/FINDINGS.md): Living defect register with root cause analyses, applied fixes, and status.
+- [`/docs/final-audit/DEVICE_MATRIX_RESULTS.md`](./docs/final-audit/DEVICE_MATRIX_RESULTS.md): 12-viewport Playwright matrix test results (100% pass across all viewports).
+- [`/docs/final-audit/PERFORMANCE_REPORT.md`](./docs/final-audit/PERFORMANCE_REPORT.md): Benchmarked TTFB, response latencies, and bundle budget report.
+- [`/docs/final-audit/ACCESSIBILITY_REPORT.md`](./docs/final-audit/ACCESSIBILITY_REPORT.md): WCAG 2.1 AA accessibility compliance audit report.
+- [`/docs/final-audit/SECURITY_REPORT.md`](./docs/final-audit/SECURITY_REPORT.md): Security posture, RBAC, PII encryption, and secret scanning report.
+- [`/docs/final-audit/DB_INTEGRITY_REPORT.md`](./docs/final-audit/DB_INTEGRITY_REPORT.md): Database referential integrity, orphan check, and invariant audit report.
 
 - [`ARCHITECTURE.md`](./ARCHITECTURE.md): End-to-end system architecture, domain models, provider abstractions, segment inventory bitmasks, 10-state payment machine, and security blueprint.
 - [`SUPPORT_CRM.md`](./SUPPORT_CRM.md): Complete guide to customer support operations, omnichannel inbox, SLA management, masked customer 360 dossiers, sales pipeline & quotes, disruption broadcast & waiver refunds, and authentic CSAT/NPS analytics.

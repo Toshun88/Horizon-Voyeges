@@ -28,10 +28,10 @@ export function SearchCard() {
   ];
 
   return (
-    <div className="w-full bg-white rounded-2xl md:rounded-3xl shadow-float border border-slate-100 relative z-20">
+    <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl md:rounded-3xl shadow-float border border-slate-100 relative z-20">
       {/* Tab Navigation Header with Mobile Scroll Cue */}
-      <div className="relative">
-        <div className="flex border-b border-slate-100 bg-slate-50/70 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x rounded-t-2xl md:rounded-t-3xl">
+      <div className="relative w-full max-w-full overflow-hidden">
+        <div className="flex border-b border-slate-100 bg-slate-50/70 overflow-x-auto no-scrollbar scroll-smooth touch-pan-x rounded-t-2xl md:rounded-t-3xl max-w-full">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id || (tab.id === 'bus' && activeTab === 'bus-launch');

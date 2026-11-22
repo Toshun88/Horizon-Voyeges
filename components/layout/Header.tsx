@@ -66,14 +66,14 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   const primaryNavItems = [
     { href: '/flights', label: t('nav.flights'), icon: Plane },
     { href: '/hotels', label: t('nav.hotels'), icon: Building2 },
+    { href: '/bus-launch', label: t('nav.busLaunch'), icon: Bus },
     { href: '/holidays', label: t('nav.holidays'), icon: Palmtree },
     { href: '/visa', label: t('nav.visa'), icon: FileCheck },
-    { href: '/bus-launch', label: t('nav.busLaunch'), icon: Bus },
-    { href: '/planner', label: locale === 'bn' ? 'এআই ট্রিপ প্ল্যানার' : 'AI Planner', icon: Sparkles, aiSpecial: true },
     { href: '/offers', label: t('nav.offers'), icon: Tag, highlight: true },
   ];
 
   const secondaryNavItems = [
+    { href: '/planner', label: locale === 'bn' ? 'এআই ট্রিপ প্ল্যানার' : 'AI Travel Planner', icon: Sparkles },
     { href: '/destinations', label: t('nav.destinations'), icon: Compass },
     { href: '/blog', label: t('nav.blog'), icon: BookOpen },
     { href: '/contact', label: t('nav.support'), icon: PhoneCall },
@@ -106,13 +106,13 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
       </div>
 
       {/* Main Header */}
-      <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-20 gap-2">
+      <div className="max-w-[1440px] mx-auto px-2 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 md:h-20 gap-1.5 sm:gap-2">
           {/* Logo & Mobile Menu Hamburger */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               onClick={onOpenMobileMenu}
-              className="xl:hidden p-2 rounded-lg text-brand-navy hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-orange min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="xl:hidden p-1.5 sm:p-2 rounded-lg text-brand-navy hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-orange min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center shrink-0"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -129,7 +129,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 2xl:px-3 2xl:py-2 rounded-lg text-xs 2xl:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 ${
+                  className={`flex items-center gap-1 2xl:gap-1.5 px-2 py-1.5 2xl:px-3 2xl:py-2 rounded-lg text-xs 2xl:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'text-brand-navy bg-slate-100 font-semibold'
                       : 'text-slate-700 hover:text-brand-navy hover:bg-slate-50'
@@ -146,30 +146,8 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
               );
             })}
 
-            {/* Direct secondary links on 2xl screens */}
-            <div className="hidden 2xl:flex items-center gap-1">
-              {secondaryNavItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? 'text-brand-navy bg-slate-100 font-semibold'
-                        : 'text-slate-700 hover:text-brand-navy hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span className="whitespace-nowrap">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Elegant "More" Dropdown on standard xl screens */}
-            <div className="relative xl:block 2xl:hidden">
+            {/* Elegant "More" Dropdown across all desktop viewports */}
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => setMoreDropdownOpen(!moreDropdownOpen)}
@@ -184,7 +162,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
 
               {moreDropdownOpen && (
                 <div
-                  className="absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95"
+                  className="absolute left-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95"
                   onMouseLeave={() => setMoreDropdownOpen(false)}
                 >
                   {secondaryNavItems.map((item) => {
@@ -233,12 +211,12 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             {/* AI Trip Planner Action Button */}
             <Link
               href="/planner"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-xs shadow-sm transition-all whitespace-nowrap min-h-[38px] group"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-xs shadow-sm transition-all whitespace-nowrap min-h-[36px] sm:min-h-[38px] group"
               title="Plan my trip with AI"
             >
               <Sparkles className="w-3.5 h-3.5 fill-current text-brand-navy group-hover:rotate-12 transition-transform" />
-              <span className="hidden md:inline">{locale === 'bn' ? 'এআই দিয়ে ট্রিপ সাজান' : 'Plan with AI'}</span>
-              <span className="md:hidden">AI</span>
+              <span className="hidden 2xl:inline">{locale === 'bn' ? 'এআই দিয়ে ট্রিপ সাজান' : 'Plan with AI'}</span>
+              <span className="hidden min-[360px]:inline 2xl:hidden">AI</span>
             </Link>
 
             {/* User / Sign In Button */}
@@ -343,11 +321,11 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap min-h-[40px] shrink-0"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap min-h-[36px] sm:min-h-[40px] shrink-0"
               >
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="hidden sm:inline">{locale === 'bn' ? 'লগ ইন / সাইন আপ' : 'Log in / Sign up'}</span>
-                <span className="sm:hidden">{locale === 'bn' ? 'লগ ইন' : 'Log in'}</span>
+                <span className="hidden 2xl:inline">{locale === 'bn' ? 'লগ ইন / সাইন আপ' : 'Log in / Sign up'}</span>
+                <span className="hidden min-[360px]:inline 2xl:hidden">{locale === 'bn' ? 'লগ ইন' : 'Log in'}</span>
               </Link>
             )}
           </div>

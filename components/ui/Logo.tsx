@@ -19,13 +19,13 @@ export function Logo({ variant = 'dark', size = 'md', showTagline = false }: Log
   };
 
   const textSizes = {
-    sm: 'text-sm sm:text-base',
-    md: 'text-base sm:text-xl',
-    lg: 'text-xl sm:text-2xl',
+    sm: 'text-xs sm:text-base',
+    md: 'text-sm sm:text-base md:text-xl',
+    lg: 'text-lg sm:text-2xl',
   };
 
   return (
-    <Link href="/" className="inline-flex items-center gap-2.5 group select-none">
+    <Link href="/" className="inline-flex items-center gap-1.5 sm:gap-2.5 group select-none shrink-0 min-w-0">
       <div className={`relative ${iconSizes[size]} flex-shrink-0 transition-transform duration-300 group-hover:scale-105`}>
         <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full drop-shadow-sm">
           {/* Outer circle / Compass ring */}
@@ -54,12 +54,12 @@ export function Logo({ variant = 'dark', size = 'md', showTagline = false }: Log
         </svg>
       </div>
 
-      <div className="flex flex-col">
-        <div className="flex items-center tracking-tight leading-none">
+      <div className="flex flex-col min-w-0">
+        <div className="flex items-center tracking-tight leading-none whitespace-nowrap">
           <span className={`font-extrabold ${textSizes[size]} ${isLight ? 'text-white' : 'text-[#0B2545]'}`}>
             HORIZON
           </span>
-          <span className={`font-semibold ml-1.5 ${textSizes[size]} text-[#F5A623]`}>
+          <span className={`font-semibold ml-1 sm:ml-1.5 ${textSizes[size]} text-[#F5A623] hidden min-[360px]:inline`}>
             VOYAGES
           </span>
         </div>

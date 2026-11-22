@@ -39,6 +39,14 @@ export function ClientLayout({
 
   return (
     <div className="flex flex-col min-h-screen">
+      {/* WCAG 2.1 AA Skip Link for Keyboard Accessibility */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:bg-brand-navy focus:text-white focus:font-bold focus:rounded-lg focus:shadow-xl focus:outline-none focus:ring-2 focus:ring-brand-orange"
+      >
+        Skip to main content
+      </a>
+
       {/* 28-Minute Inactivity Warning Banner */}
       {inactivityWarning && (
         <div
@@ -65,7 +73,7 @@ export function ClientLayout({
         <MobileDrawer isOpen={mobileDrawerOpen} onClose={() => setMobileDrawerOpen(false)} />
       )}
 
-      <main className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
+      <main id="main-content" tabIndex={-1} className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0 outline-none">
         {children}
       </main>
 

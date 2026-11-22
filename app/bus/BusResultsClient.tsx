@@ -435,6 +435,7 @@ export function BusResultsClient({ initialTrips = [] }: BusResultsClientProps) {
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-xs font-semibold text-slate-500">Sort:</span>
             <select
+              aria-label="Sort bus trips"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               className="text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-brand-orange"

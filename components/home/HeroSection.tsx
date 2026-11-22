@@ -59,26 +59,26 @@ export function HeroSection() {
         </div>
 
         {/* Tabbed Search Card */}
-        <div className="max-w-5xl mx-auto">
+        <div className="w-full max-w-5xl mx-auto min-w-0">
           <SearchCard />
         </div>
 
         {/* Under-Search Quick Stats Bar */}
-        <div className="mt-8 max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-          <div className="flex items-center justify-center gap-2 text-slate-300 text-xs sm:text-sm font-medium">
-            <Users className="w-4 h-4 text-brand-orange" />
+        <div className="mt-8 max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 text-center">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-slate-300 text-[11px] sm:text-xs md:text-sm font-medium">
+            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-orange shrink-0" />
             <span>500k+ Happy Flyers</span>
           </div>
-          <div className="flex items-center justify-center gap-2 text-slate-300 text-xs sm:text-sm font-medium">
-            <Star className="w-4 h-4 text-brand-teal fill-current" />
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-slate-300 text-[11px] sm:text-xs md:text-sm font-medium">
+            <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-teal fill-current shrink-0" />
             <span>4.9 / 5 Guest Rating</span>
           </div>
-          <div className="flex items-center justify-center gap-2 text-slate-300 text-xs sm:text-sm font-medium">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-slate-300 text-[11px] sm:text-xs md:text-sm font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
             <span>100% Refund Guarantee</span>
           </div>
-          <div className="flex items-center justify-center gap-2 text-slate-300 text-xs sm:text-sm font-medium">
-            <PhoneCall className="w-4 h-4 text-amber-300" />
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 text-slate-300 text-[11px] sm:text-xs md:text-sm font-medium">
+            <PhoneCall className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
             <span>24/7 Priority Hotline</span>
           </div>
         </div>

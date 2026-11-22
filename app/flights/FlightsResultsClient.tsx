@@ -201,11 +201,12 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
       <div className="bg-brand-navy text-white py-4 px-4 sm:px-6 lg:px-8 shadow-md">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg text-white">{fromCode}</span>
-              <ArrowRight className="w-4 h-4 text-brand-orange" />
-              <span className="font-bold text-lg text-white">{toCode}</span>
-            </div>
+            <h1 className="flex items-center gap-2 font-bold text-lg text-white">
+              <span>{fromCode}</span>
+              <ArrowRight className="w-4 h-4 text-brand-orange" aria-hidden="true" />
+              <span>{toCode}</span>
+              <span className="sr-only">Flights from {fromCode} to {toCode}</span>
+            </h1>
 
             <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 border-l border-slate-700 pl-4">
               <span>{departureDate}</span>
