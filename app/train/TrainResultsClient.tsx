@@ -27,6 +27,7 @@ import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
 import { APP_CONFIG } from '@/lib/constants';
 import { useAuthStore } from '@/store/authStore';
+import { useBookingStore } from '@/store/bookingStore';
 import { CheckoutAuthModal } from '@/components/auth/CheckoutAuthModal';
 import { TrainSeatSelectorModal } from './TrainSeatSelectorModal';
 
@@ -49,6 +50,7 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
   const [expandedStopsId, setExpandedStopsId] = useState<string | null>(null);
 
   const { user, isAuthenticated } = useAuthStore();
+  const { setBookingItem, setTravelers, setContact } = useBookingStore();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
@@ -174,18 +176,18 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
     setPassengers(updated);
   };
 
-  const handleSubmitAssisted = async (e: React.FormEvent) => {
+  const handleSubmitAssisted = (e: React.FormEvent) => {
     e.preventDefault();
     if (!assistedModalTrain) return;
 
     // Validate fields
     for (let i = 0; i < passengers.length; i++) {
-      if (!passengers[i].name || !passengers[i].nid) {
+      if (!passengers[i].name.trim() || !passengers[i].nid.trim()) {
         setAssistedError(`Please provide full name and NID number for passenger #${i + 1}`);
         return;
       }
     }
-    if (!contactPhone || !contactEmail) {
+    if (!contactPhone.trim() || !contactEmail.trim()) {
       setAssistedError('Please provide contact phone and email address.');
       return;
     }
@@ -193,40 +195,60 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
     setSubmittingAssisted(true);
     setAssistedError(null);
 
-    const classInfo = assistedModalTrain.classes.find((c: any) => c.className === selectedClass) || assistedModalTrain.classes[0];
-    const ticketFareBDT = (classInfo?.fareBDT || 500) * passengerCount;
+    const classInfo =
+      assistedModalTrain.classes.find(
+        (c: any) => c.className === selectedClass || c.classCode === selectedClass
+      ) || assistedModalTrain.classes[0];
+    const ticketFarePerPerson = classInfo?.fareBDT || classInfo?.totalPriceBDT || 500;
+    const ticketFareBDT = ticketFarePerPerson * passengerCount;
+    const serviceFeeBDT = 100 * passengerCount;
+    const totalPrice = ticketFareBDT + serviceFeeBDT;
 
-    try {
-      const res = await fetch('/api/train/assisted-request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          trainNumber: assistedModalTrain.trainNumber,
-          trainName: assistedModalTrain.name,
-          fromStation: assistedModalTrain.fromStation,
-          toStation: assistedModalTrain.toStation,
-          journeyDate: dateParam,
-          seatClass: selectedClass,
-          passengerCount,
-          passengerNames: passengers.map((p) => p.name),
-          passengerNids: passengers.map((p) => p.nid),
-          contactPhone,
-          contactEmail,
-          ticketFareBDT,
-        }),
-      });
+    const passengerSnapshots = passengers.map((p) => ({
+      name: p.name.trim(),
+      nidNumber: p.nid.trim(),
+    }));
 
-      const data = await res.json();
-      if (data.success) {
-        setAssistedSuccess(data);
-      } else {
-        setAssistedError(data.error || 'Failed to submit assisted booking request.');
-      }
-    } catch (err) {
-      setAssistedError('Network error submitting your assisted booking request.');
-    } finally {
-      setSubmittingAssisted(false);
-    }
+    const validTravelers = passengers.map((p) => {
+      const parts = p.name.trim().split(/\s+/);
+      return {
+        title: 'MR' as const,
+        firstName: parts[0] || 'Traveler',
+        lastName: parts.slice(1).join(' ') || '',
+        dateOfBirth: '1995-01-01',
+        gender: 'MALE' as const,
+        nationality: 'Bangladeshi',
+        idType: 'NID' as const,
+        nidNumber: p.nid.trim(),
+      };
+    });
+
+    setBookingItem('TRAIN', {
+      trainNumber: assistedModalTrain.trainNumber,
+      trainName: assistedModalTrain.name,
+      fromStation: fromParam,
+      toStation: toParam,
+      journeyDate: dateParam,
+      seatClass: selectedClass,
+      coachClass: selectedClass,
+      passengerCount,
+      fareBDT: ticketFarePerPerson,
+      serviceFeeBDT,
+      totalPrice,
+      isAssisted: true,
+      passengers: passengerSnapshots,
+    });
+
+    setTravelers(validTravelers);
+    setContact({
+      name: passengers[0]?.name.trim() || user?.name || '',
+      email: contactEmail.trim() || user?.email || '',
+      phone: contactPhone.trim() || user?.phone || '',
+    });
+
+    setAssistedModalTrain(null);
+    setSubmittingAssisted(false);
+    router.push('/booking');
   };
 
   const bookingMode = trains[0]?.bookingMode || 'assisted';
@@ -682,13 +704,31 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submittingAssisted}
-                  className="w-full py-3.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-amber-500/25 transition-all"
-                >
-                  {submittingAssisted ? 'Submitting Request...' : 'Confirm Assisted Booking Request'}
-                </button>
+                <div className="pt-2 space-y-3">
+                  <button
+                    type="submit"
+                    disabled={submittingAssisted}
+                    className="w-full py-3.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>
+                      {submittingAssisted
+                        ? 'Preparing Checkout...'
+                        : `Proceed to Payment (${formatPrice(
+                            (assistedModalTrain.classes.find((c: any) => c.className === selectedClass)?.totalPriceBDT || 500) *
+                              passengerCount +
+                              100 * passengerCount,
+                            currency,
+                            locale
+                          )}) →`}
+                    </span>
+                  </button>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-500 text-center">
+                    <Lock className="w-3.5 h-3.5 text-brand-orange" />
+                    <span>Pay with bKash, Nagad, Rocket, Upay, Cards, or Pay at Office</span>
+                  </div>
+                </div>
               </form>
             )}
           </div>

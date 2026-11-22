@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   X,
   Train,
@@ -13,9 +14,14 @@ import {
   QrCode,
   Printer,
   ChevronRight,
+  CreditCard,
+  Lock,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { useTranslation } from '@/lib/translations';
+import { useBookingStore } from '@/store/bookingStore';
+import { useAuthStore } from '@/store/authStore';
+import { CheckoutAuthModal } from '@/components/auth/CheckoutAuthModal';
 
 interface TrainSeatSelectorModalProps {
   isOpen: boolean;
@@ -34,7 +40,10 @@ export function TrainSeatSelectorModal({
   toStationCode,
   journeyDate,
 }: TrainSeatSelectorModalProps) {
+  const router = useRouter();
   const { currency, locale } = useTranslation();
+  const { setBookingItem, setSelectedSeats: setBookingSeats, setTravelers, setContact } = useBookingStore();
+  const { isAuthenticated, user } = useAuthStore();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +68,10 @@ export function TrainSeatSelectorModal({
   const [contactEmail, setContactEmail] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [confirmedTicket, setConfirmedTicket] = useState<any | null>(null);
+
+  // Auth Modal state for checkout gating
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingProceed, setPendingProceed] = useState(false);
 
   // Fetch coach availability on open
   useEffect(() => {
@@ -266,63 +279,92 @@ export function TrainSeatSelectorModal({
     }
   };
 
-  // Confirm booking
-  const handleConfirmReservation = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Proceed to unified /booking checkout pipeline with SSLCommerz payment
+  const handleProceedToPayment = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!holdSessionId || selectedSeats.length === 0) {
       setError('Please select seats first.');
       return;
     }
 
-    // Validate inputs
-    for (let i = 0; i < passengers.length; i++) {
-      if (!passengers[i].name.trim()) {
-        setError(`Please enter full name for Passenger #${i + 1}.`);
-        return;
-      }
-      if (!passengers[i].nidNumber.trim()) {
-        setError(`Please enter NID or Birth Certificate for Passenger #${i + 1}.`);
-        return;
-      }
+    if (!isAuthenticated) {
+      setPendingProceed(true);
+      setAuthModalOpen(true);
+      return;
     }
 
-    setConfirming(true);
-    setError(null);
+    executeProceedToCheckout();
+  };
 
-    try {
-      const passengerPayload = passengers.map((p, idx) => ({
-        name: p.name,
-        nidNumber: p.nidNumber,
-        coachCode: selectedSeats[idx]?.coachCode || selectedSeats[0].coachCode,
-        seatNumber: selectedSeats[idx]?.seatNumber || selectedSeats[0].seatNumber,
+  const executeProceedToCheckout = () => {
+    const selectedCoachSeats = selectedSeats.map((s) => `${s.coachCode}-${s.seatNumber}`);
+    const targetClass = currentCoach?.classCode || train.classes[0]?.classCode || 'SNIGDHA';
+    const fareClass = train.classes.find(
+      (c: any) => c.classCode === targetClass || c.className === targetClass
+    );
+    const farePerSeat = fareClass?.fareBDT || fareClass?.totalPriceBDT || 750;
+    const totalPrice = farePerSeat * selectedSeats.length;
+
+    // Build passenger snapshots if entered
+    const passengerSnapshots = passengers
+      .filter((p) => p.name.trim())
+      .map((p, idx) => ({
+        name: p.name.trim(),
+        nidNumber: p.nidNumber.trim(),
+        coachCode: selectedSeats[idx]?.coachCode || currentCoach?.coachCode,
+        seatNumber: selectedSeats[idx]?.seatNumber,
       }));
 
-      const res = await fetch('/api/train/confirm-booking', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          holdSessionId,
-          passengers: passengerPayload,
-          contactPhone,
-          contactEmail,
-        }),
+    const validTravelers = passengers
+      .filter((p) => p.name.trim())
+      .map((p) => {
+        const nameParts = p.name.trim().split(/\s+/);
+        return {
+          title: 'MR' as const,
+          firstName: nameParts[0] || 'Traveler',
+          lastName: nameParts.slice(1).join(' ') || '',
+          dateOfBirth: '1995-01-01',
+          gender: 'MALE' as const,
+          nationality: 'Bangladeshi',
+          idType: 'NID' as const,
+          nidNumber: p.nidNumber.trim(),
+        };
       });
 
-      const data = await res.json();
-      if (res.status === 401 || data.code === 'AUTH_REQUIRED') {
-        setError('Authentication required: Please sign in or create an account to allocate seats.');
-        return;
-      }
-      if (data.success) {
-        setConfirmedTicket(data);
-      } else {
-        setError(data.error || 'Failed to complete ticket reservation.');
-      }
-    } catch {
-      setError('Network error processing reservation confirmation.');
-    } finally {
-      setConfirming(false);
+    setBookingItem('TRAIN', {
+      trainNumber: train.trainNumber,
+      trainName: train.name,
+      fromStation: fromStationCode || train.fromStation,
+      toStation: toStationCode || train.toStation,
+      journeyDate,
+      seats: selectedCoachSeats,
+      selectedSeats: selectedCoachSeats,
+      coachCode: currentCoach?.coachCode || selectedSeats[0]?.coachCode,
+      classCode: targetClass,
+      holdSessionId,
+      fareBDT: farePerSeat,
+      totalPrice,
+      passengers: passengerSnapshots,
+      contactPhone,
+      contactEmail,
+    });
+
+    setBookingSeats(selectedCoachSeats);
+
+    if (validTravelers.length > 0) {
+      setTravelers(validTravelers);
     }
+
+    if (contactPhone || contactEmail) {
+      setContact({
+        name: passengers[0]?.name.trim() || user?.name || '',
+        email: contactEmail || user?.email || '',
+        phone: contactPhone || user?.phone || '',
+      });
+    }
+
+    onClose();
+    router.push('/booking');
   };
 
   const minutesLeft = secondsRemaining ? Math.floor(secondsRemaining / 60) : 0;
@@ -579,7 +621,7 @@ export function TrainSeatSelectorModal({
 
               {/* Selected Seats Summary & Reservation Form */}
               {selectedSeats.length > 0 && (
-                <form onSubmit={handleConfirmReservation} className="space-y-4 pt-2">
+                <form onSubmit={handleProceedToPayment} className="space-y-4 pt-2">
                   <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div>
                       <span className="text-emerald-800 font-bold block">
@@ -688,24 +730,46 @@ export function TrainSeatSelectorModal({
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={confirming}
-                    className="w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 active:scale-98 disabled:opacity-50"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>
-                      {confirming
-                        ? 'Confirming Official BR Ticket...'
-                        : `Confirm & Issue ${selectedSeats.length} Ticket${selectedSeats.length > 1 ? 's' : ''}`}
-                    </span>
-                  </button>
+                  <div className="pt-2 space-y-3">
+                    <button
+                      type="submit"
+                      disabled={confirming}
+                      className="w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm shadow-md shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 active:scale-98 cursor-pointer disabled:opacity-50"
+                    >
+                      <CreditCard className="w-4 h-4 text-emerald-200" />
+                      <span>
+                        Proceed to Payment & Checkout ({selectedSeats.length}{' '}
+                        {selectedSeats.length === 1 ? 'Seat' : 'Seats'}) &rarr;
+                      </span>
+                    </button>
+
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-500 text-center">
+                      <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>100% Secure SSLCommerz: bKash, Nagad, Rocket, Upay, Cards, Pay at Office</span>
+                    </div>
+                  </div>
                 </form>
               )}
             </>
           )}
         </div>
       </div>
+
+      {/* Checkout Authentication Modal */}
+      <CheckoutAuthModal
+        isOpen={authModalOpen}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingProceed(false);
+        }}
+        onAuthenticated={() => {
+          setAuthModalOpen(false);
+          if (pendingProceed) {
+            setPendingProceed(false);
+            executeProceedToCheckout();
+          }
+        }}
+      />
     </div>
   );
 }

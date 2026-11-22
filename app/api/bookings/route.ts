@@ -9,6 +9,7 @@ import { getAuthenticatedUserOr401 } from '@/lib/auth/requireUser';
 import { maskIdNumber, encryptData } from '@/lib/crypto';
 import { markIntentConverted } from '@/lib/booking/bookingIntent';
 import { getServerConfig } from '@/lib/serverConfig';
+import { TrainInventoryEngine } from '@/services/train/trainInventoryEngine';
 
 export async function POST(request: Request) {
   try {
@@ -244,7 +245,64 @@ export async function POST(request: Request) {
       }
     }
 
-    // 5. Mark BookingIntent Converted
+    // 5. Train Ticket Specific Inventory & Concierge Processing
+    if (bookingType === 'TRAIN') {
+      try {
+        if (item?.holdSessionId) {
+          // Link held seats to the newly created booking reference
+          await prisma.trainSeatOccupancy.updateMany({
+            where: { holdSessionId: item.holdSessionId },
+            data: { bookingId: pnr },
+          });
+
+          // If payment was settled immediately (e.g. MOCK or testing), confirm the hold
+          if (paymentStatus === 'PAID') {
+            await TrainInventoryEngine.confirmBooking({
+              holdSessionId: item.holdSessionId,
+              bookingRef: pnr,
+              passengers: Array.isArray(travelers)
+                ? travelers.map((t: any, idx: number) => ({
+                    name: `${t.firstName || ''} ${t.lastName || ''}`.trim() || 'Traveler',
+                    nidNumber: t.nidNumber || t.idNumber || 'VERIFIED_NID',
+                    coachCode: item.seats?.[idx]?.split('-')?.[0] || item.coachCode || 'CHA',
+                    seatNumber: item.seats?.[idx]?.split('-')?.[1] || item.seats?.[idx] || String(idx + 1),
+                  }))
+                : [],
+            }).catch((err) => console.warn('[BookingAPI] Train hold confirmation note:', err.message));
+          }
+        }
+
+        // If assisted concierge booking, record in trainAssistedRequest
+        if (item?.isAssisted) {
+          await prisma.trainAssistedRequest.create({
+            data: {
+              requestId: `TR-REQ-${pnr}`,
+              trainNumber: item.trainNumber || 'BR-INTERCITY',
+              trainName: item.trainName || 'Intercity Express',
+              fromStation: item.fromStation || 'Dhaka',
+              toStation: item.toStation || 'Chattogram',
+              journeyDate: item.journeyDate || new Date().toISOString().split('T')[0],
+              seatClass: item.seatClass || item.classCode || 'Snigdha',
+              passengerCount: item.passengerCount || travelers.length || 1,
+              passengerNames: JSON.stringify(travelers.map((t: any) => `${t.firstName || ''} ${t.lastName || ''}`.trim())),
+              passengerNids: JSON.stringify(travelers.map((t: any) => t.nidNumber || t.idNumber || '')),
+              contactPhone: contact.phone || user!.phone || '01819123456',
+              contactEmail: contact.email || user!.email || 'traveler@horizonvoyages.com',
+              serviceFeeBDT: item.serviceFeeBDT || (100 * (item.passengerCount || travelers.length || 1)),
+              ticketFareBDT: (item.fareBDT || 500) * (item.passengerCount || travelers.length || 1),
+              totalAmountBDT: totalAmount,
+              paymentStatus,
+              bookingStatus: paymentStatus === 'PAID' ? 'CONFIRMED' : 'REQUESTED',
+              sourceUrl: 'https://eticket.railway.gov.bd',
+            },
+          }).catch((err) => console.warn('[BookingAPI] Train assisted request note:', err.message));
+        }
+      } catch (trainErr: any) {
+        console.warn('[BookingAPI] Train inventory sync note:', trainErr.message);
+      }
+    }
+
+    // 6. Mark BookingIntent Converted
     if (intentToken) {
       await markIntentConverted(intentToken);
     }

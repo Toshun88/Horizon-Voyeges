@@ -290,6 +290,30 @@ export class PaymentStateMachine {
           },
         });
 
+        // Ensure train held seats are confirmed to BOOKED and train assisted requests marked PAID
+        if (payment.booking.bookingType === 'TRAIN') {
+          await tx.trainSeatOccupancy.updateMany({
+            where: {
+              bookingId: payment.booking.bookingReference,
+              status: 'HELD',
+            },
+            data: {
+              status: 'BOOKED',
+              holdExpiresAt: null,
+            },
+          });
+
+          await tx.trainAssistedRequest.updateMany({
+            where: {
+              requestId: `TR-REQ-${payment.booking.bookingReference}`,
+            },
+            data: {
+              paymentStatus: 'PAID',
+              bookingStatus: 'CONFIRMED',
+            },
+          });
+        }
+
         // Generate official Receipt if none exists
         const existingReceipt = await tx.receipt.findFirst({
           where: { paymentId },

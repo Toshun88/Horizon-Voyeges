@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   FileCheck,
   Clock,
@@ -11,13 +11,18 @@ import {
   AlertCircle,
   HelpCircle,
   Check,
+  CreditCard,
+  Lock,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { useTranslation } from '@/lib/translations';
+import { useBookingStore } from '@/store/bookingStore';
 
 export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { currency, locale } = useTranslation();
+  const { setBookingItem } = useBookingStore();
 
   const countryQuery = searchParams.get('country') || '';
 
@@ -48,6 +53,26 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
   const documentsList: string[] = currentService
     ? JSON.parse(currentService.documentsList || '[]')
     : [];
+
+  const handleBookAndPayOnline = () => {
+    const count = parseInt(applicantCount, 10) || 1;
+    const feePerPerson = currentService?.feeBDT || 4500;
+    const totalPrice = feePerPerson * count;
+
+    setBookingItem('VISA', {
+      country: currentService.country,
+      countryBn: currentService.countryBn,
+      flag: currentService.flag,
+      visaType: currentService.visaType,
+      processingDays: currentService.processingDays,
+      feeBDT: feePerPerson,
+      applicantCount: count,
+      travelDate,
+      totalPrice,
+    });
+
+    router.push('/booking');
+  };
 
   const handleEnquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -303,18 +328,46 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full py-3.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-2"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{submitting ? 'Submitting File...' : 'Request Document Audit'}</span>
-                  </button>
+                  <div className="space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleBookAndPayOnline}
+                      className="w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <CreditCard className="w-4 h-4 text-emerald-200" />
+                      <span>
+                        Book & Pay Online (
+                        {formatPrice(
+                          (currentService?.feeBDT || 4500) * (parseInt(applicantCount, 10) || 1),
+                          currency,
+                          locale
+                        )}
+                        ) &rarr;
+                      </span>
+                    </button>
 
-                  <div className="text-[11px] text-slate-400 text-center flex items-center justify-center gap-1.5 pt-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-brand-teal" />
-                    <span>Free Pre-Submission File Audit by Embassy Experts</span>
+                    <div className="relative py-1">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-slate-200" />
+                      </div>
+                      <div className="relative flex justify-center text-[10px] uppercase">
+                        <span className="bg-white px-2 text-slate-400 font-bold">Or Request Audit First</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-200 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5 text-brand-orange" />
+                      <span>{submitting ? 'Submitting File...' : 'Request Free File Audit'}</span>
+                    </button>
+                  </div>
+
+                  <div className="text-[11px] text-slate-500 text-center flex items-center justify-center gap-1.5 pt-1">
+                    <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Pay with bKash, Nagad, Rocket, Upay, Cards, or Office Cash</span>
                   </div>
                 </form>
               )}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   createBookingIntent,
   getActiveBookingIntent,
+  getBookingIntentByToken,
   attachIntentCookie,
   clearIntentCookie,
 } from '@/lib/booking/bookingIntent';
@@ -65,9 +66,13 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const intent = await getActiveBookingIntent();
+    const token = req.nextUrl?.searchParams?.get('token');
+    const intent = token
+      ? await getBookingIntentByToken(token)
+      : await getActiveBookingIntent();
+
     if (!intent) {
       return NextResponse.json({ success: false, intent: null });
     }

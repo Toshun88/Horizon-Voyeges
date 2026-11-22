@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Check } from 'lucide-react';
 import { useBookingStore } from '@/store/bookingStore';
@@ -41,7 +42,39 @@ const Step4Confirmation = dynamic(() => import('@/components/booking/Step4Confir
 });
 
 export function BookingCheckoutClient() {
-  const { step, setStep, confirmedBooking, setConfirmedBooking } = useBookingStore();
+  const searchParams = useSearchParams();
+  const {
+    step,
+    setStep,
+    item,
+    setBookingItem,
+    setSelectedSeats,
+    confirmedBooking,
+    setConfirmedBooking,
+  } = useBookingStore();
+
+  useEffect(() => {
+    if (!item) {
+      const intentToken = searchParams.get('intent');
+      const url = intentToken
+        ? `/api/booking/intent?token=${encodeURIComponent(intentToken)}`
+        : '/api/booking/intent';
+
+      fetch(url)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.intent) {
+            const pType = data.intent.productType;
+            const payload = data.intent.itemPayload || {};
+            setBookingItem(pType, payload);
+            if (payload.seats || payload.selectedSeats) {
+              setSelectedSeats(payload.seats || payload.selectedSeats);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }, [item, searchParams, setBookingItem, setSelectedSeats]);
 
   const steps = [
     { number: 1, title: 'Travelers', desc: 'Passenger Details' },

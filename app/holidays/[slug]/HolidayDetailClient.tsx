@@ -20,6 +20,8 @@ import {
 import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
 import { useBookingStore } from '@/store/bookingStore';
+import { useAuthStore } from '@/store/authStore';
+import { CheckoutAuthModal } from '@/components/auth/CheckoutAuthModal';
 import CompactPlannerWidget from '@/components/ai-planner/CompactPlannerWidget';
 
 interface ItineraryItem {
@@ -32,6 +34,9 @@ export function HolidayDetailClient({ pkg }: { pkg: any }) {
   const router = useRouter();
   const { t, currency, locale } = useTranslation();
   const { setBookingItem } = useBookingStore();
+
+  const { isAuthenticated } = useAuthStore();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [activeImage, setActiveImage] = useState(pkg.mainImage);
   const [expandedDay, setExpandedDay] = useState<number>(1);
@@ -52,7 +57,34 @@ export function HolidayDetailClient({ pkg }: { pkg: any }) {
 
   const totalPrice = pkg.pricePerPerson * travelersCount;
 
-  const handleInstantBook = () => {
+  const handleInstantBook = async () => {
+    if (!isAuthenticated) {
+      try {
+        await fetch('/api/booking/intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productType: 'PACKAGE',
+            productTitle: pkg.title,
+            itemId: pkg.id,
+            itemPayload: {
+              package: pkg,
+              travelersCount,
+              selectedDate,
+              totalPrice,
+            },
+            priceShownBDT: totalPrice,
+            passengersCount: travelersCount,
+            returnUrl: '/booking',
+          }),
+        });
+      } catch (e) {
+        console.error('Failed to create package intent:', e);
+      }
+      setAuthModalOpen(true);
+      return;
+    }
+
     setBookingItem('PACKAGE', {
       package: pkg,
       travelersCount,
@@ -380,6 +412,22 @@ export function HolidayDetailClient({ pkg }: { pkg: any }) {
           </div>
         </div>
       )}
+
+      {/* Checkout Authentication Modal */}
+      <CheckoutAuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={() => {
+          setAuthModalOpen(false);
+          setBookingItem('PACKAGE', {
+            package: pkg,
+            travelersCount,
+            selectedDate,
+            totalPrice,
+          });
+          router.push('/booking');
+        }}
+      />
     </div>
   );
 }
