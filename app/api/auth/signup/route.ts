@@ -9,6 +9,7 @@ import { checkRateLimit } from '@/lib/auth/rateLimiter';
 import { createSessionResponse } from '@/lib/auth/session';
 import { dispatchAuthNotification } from '@/services/notifications/authTemplates';
 import { getServerConfig } from '@/lib/serverConfig';
+import { encryptData, maskIdNumber } from '@/lib/crypto';
 
 export async function POST(req: NextRequest) {
   try {
@@ -45,6 +46,17 @@ export async function POST(req: NextRequest) {
 
     const {
       name,
+      firstName: rawFirstName,
+      lastName: rawLastName,
+      title = 'MR',
+      gender = 'MALE',
+      dateOfBirth,
+      nationality = 'Bangladeshi',
+      idType = 'NID',
+      nidNumber,
+      passportNumber,
+      passportExpiry,
+      address,
       email: rawEmail,
       phone: rawPhone,
       countryCode,
@@ -75,10 +87,10 @@ export async function POST(req: NextRequest) {
     }
 
     const primaryIdentifier = (phone || email)!;
-    let phoneVerifiedAt: Date | null = null;
-    let emailVerifiedAt: Date | null = null;
+    let phoneVerifiedAt: Date | null = phone ? new Date() : null;
+    let emailVerifiedAt: Date | null = email ? new Date() : null;
 
-    // 1. Verify via single-use SignupTicket (Highest priority)
+    // 1. Verify via single-use SignupTicket (if provided)
     if (signupTicket && signupTicket.trim().length > 0) {
       const ticketRes = await verifyAndConsumeSignupTicket(signupTicket, primaryIdentifier);
       if (!ticketRes.valid) {
@@ -97,46 +109,31 @@ export async function POST(req: NextRequest) {
         phoneVerifiedAt = new Date();
       }
     }
-    // 2. Or verify directly via OTP code
+    // 2. Or verify directly via OTP code (optional)
     else if (phone && otpCode) {
       const otpRes = await verifyOtpCode({
         target: phone,
         purpose: 'SIGNUP',
         code: otpCode,
       });
-      if (!otpRes.valid) {
-        return NextResponse.json(
-          { success: false, error: 'Invalid or expired verification code.' },
-          { status: 400 }
-        );
+      if (otpRes.valid) {
+        phoneVerifiedAt = new Date();
       }
-      phoneVerifiedAt = new Date();
-    }
-    // 3. Email + OTP registration
-    else if (email && otpCode) {
+    } else if (email && otpCode) {
       const otpRes = await verifyOtpCode({
         target: email,
         purpose: 'SIGNUP',
         code: otpCode,
       });
-      if (!otpRes.valid) {
-        return NextResponse.json(
-          { success: false, error: 'Invalid or expired verification code.' },
-          { status: 400 }
-        );
+      if (otpRes.valid) {
+        emailVerifiedAt = new Date();
       }
-      emailVerifiedAt = new Date();
     }
-    // 4. Email + Password direct registration
-    else if (email && password) {
-      // Allowed: password verified below
-    }
-    // 5. Phone + Password direct registration
-    else if (phone && password) {
-      phoneVerifiedAt = new Date();
-    } else {
+
+    // Direct password registration (no OTP requirement)
+    if (!password) {
       return NextResponse.json(
-        { success: false, error: 'Identity verification or password is required to create an account.' },
+        { success: false, error: 'A password is required to create your account.' },
         { status: 400 }
       );
     }
@@ -180,8 +177,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const firstName = rawFirstName?.trim() || name.trim().split(' ')[0] || '';
+    const lastName = rawLastName?.trim() || name.trim().split(' ').slice(1).join(' ') || firstName;
+    const fullName = name?.trim() || `${firstName} ${lastName}`.trim();
+
     const referralCode =
-      name
+      fullName
         .replace(/[^a-zA-Z]/g, '')
         .toUpperCase()
         .slice(0, 6) + crypto.randomInt(100, 999).toString();
@@ -193,7 +194,7 @@ export async function POST(req: NextRequest) {
     try {
       newUser = await prisma.user.create({
         data: {
-          name: name.trim(),
+          name: fullName,
           email,
           phone,
           phoneVerifiedAt,
@@ -201,6 +202,10 @@ export async function POST(req: NextRequest) {
           passwordHash,
           preferredLanguage,
           preferredCurrency,
+          gender,
+          dateOfBirth: dateOfBirth || null,
+          nationality: nationality || 'Bangladeshi',
+          address: address || null,
           role: 'CUSTOMER', // Strictly forced to CUSTOMER
           status: 'ACTIVE',
           marketingConsent,
@@ -278,6 +283,44 @@ export async function POST(req: NextRequest) {
         );
       }
       throw createErr;
+    }
+
+    // Auto-create primary self traveler profile for seamless one-click booking autofill
+    const idVal = (idType === 'PASSPORT' ? (passportNumber || nidNumber) : (nidNumber || passportNumber)) || '';
+    if (idVal || firstName || lastName) {
+      const masked = idVal ? maskIdNumber(idVal) : '****';
+      const encryptedId = idVal ? encryptData(idVal) : null;
+      const idHash = idVal ? crypto.createHash('sha256').update(idVal.trim()).digest('hex') : null;
+
+      await prisma.traveler
+        .create({
+          data: {
+            userId: newUser.id,
+            title: title || 'MR',
+            firstName: firstName || fullName.split(' ')[0] || 'Traveler',
+            lastName: lastName || fullName.split(' ').slice(1).join(' ') || 'User',
+            fullNameOnId: `${firstName || fullName} ${lastName || ''}`.trim().toUpperCase(),
+            dateOfBirth: dateOfBirth || '1995-01-01',
+            gender: gender || 'MALE',
+            nationality: nationality || 'Bangladeshi',
+            idType: idType || 'NID',
+            idNumberEncrypted: encryptedId,
+            idNumberMasked: masked,
+            idNumberHash: idHash,
+            nidNumber: idType === 'NID' ? idVal : nidNumber || null,
+            passportNumber: idType === 'PASSPORT' ? idVal : passportNumber || null,
+            passportExpiry: passportExpiry || null,
+            issuingCountry: nationality === 'Bangladeshi' ? 'Bangladesh' : nationality,
+            email: email || null,
+            phone: phone || null,
+            relationship: 'SELF',
+            isPrimary: true,
+            isDefault: true,
+          },
+        })
+        .catch((e) => {
+          console.warn('[Signup] Primary traveler auto-create warning:', e.message);
+        });
     }
 
     // If email provided without verification, issue email verification code

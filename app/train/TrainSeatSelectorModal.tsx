@@ -73,6 +73,28 @@ export function TrainSeatSelectorModal({
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingProceed, setPendingProceed] = useState(false);
 
+  // Autofill passenger and contact details when user is authenticated
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      if (!contactEmail && user.email) setContactEmail(user.email);
+      if (!contactPhone && user.phone) setContactPhone(user.phone);
+      if (passengers.length > 0 && (!passengers[0].name || passengers[0].name === '') && user.name) {
+        const nid =
+          (user as any).primaryTraveler?.nidNumber ||
+          (user as any).primaryTraveler?.idNumber ||
+          '';
+        setPassengers((prev) => {
+          const next = [...prev];
+          next[0] = {
+            name: user.name,
+            nidNumber: nid || next[0]?.nidNumber || '',
+          };
+          return next;
+        });
+      }
+    }
+  }, [isAuthenticated, user]);
+
   // Fetch coach availability on open
   useEffect(() => {
     if (!isOpen || !train) return;

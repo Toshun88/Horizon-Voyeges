@@ -3,19 +3,19 @@
 import React, { useState } from 'react';
 import {
   X,
-  Phone,
   Mail,
   Lock,
+  User,
+  CreditCard,
   ShieldCheck,
   Eye,
   EyeOff,
   Loader2,
   AlertCircle,
-  CheckCircle2,
+  Phone,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/lib/translations';
-import { OtpSixBoxInput } from './OtpSixBoxInput';
 
 interface CheckoutAuthModalProps {
   isOpen: boolean;
@@ -33,50 +33,23 @@ export function CheckoutAuthModal({
   const isBn = locale === 'bn';
 
   const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [authTab, setAuthTab] = useState<'phone' | 'email'>('phone');
+  
+  // Login fields
+  const [loginIdentifier, setLoginIdentifier] = useState('01819123456');
+  const [loginPassword, setLoginPassword] = useState('HorizonTravel2026!');
+  
+  // Signup fields
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('01819123456');
-  const [countryCode, setCountryCode] = useState('+880');
-  const [email, setEmail] = useState('traveler@horizonvoyages.com');
-  const [password, setPassword] = useState('HorizonTravel2026!');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [nidNumber, setNidNumber] = useState('');
+  
   const [showPassword, setShowPassword] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [acceptTerms, setAcceptTerms] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [devHint, setDevHint] = useState('');
 
   if (!isOpen) return null;
-
-  const handleSendOtp = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetch('/api/auth/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          target: phone,
-          countryCode,
-          channel: 'SMS',
-          purpose: mode === 'signup' ? 'SIGNUP' : 'LOGIN',
-          locale,
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setOtpSent(true);
-        if (data.devHint) setDevHint(data.devHint);
-      } else {
-        setError(data.error || 'Could not send OTP');
-      }
-    } catch {
-      setError('Network error sending OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,13 +62,13 @@ export function CheckoutAuthModal({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            name: name || 'Traveler',
-            phone: authTab === 'phone' ? phone : undefined,
-            email: authTab === 'email' ? email : undefined,
-            countryCode,
-            password: authTab === 'email' ? password : undefined,
-            otpCode: authTab === 'phone' ? otpCode : undefined,
-            acceptTerms,
+            name: name.trim() || 'Traveler',
+            phone: phone.trim() || undefined,
+            email: email.trim() || undefined,
+            password,
+            nidNumber: nidNumber.trim() || undefined,
+            idType: 'NID',
+            acceptTerms: true,
             marketingConsent: false,
             preferredLanguage: locale,
           }),
@@ -106,19 +79,17 @@ export function CheckoutAuthModal({
           onAuthenticated?.(data.user);
           onClose();
         } else {
-          setError(data.error || data.message || 'Sign-up failed');
+          setError(data.error || (isBn ? 'অ্যাকাউন্ট তৈরি করা যায়নি' : 'Sign-up failed'));
         }
       } else {
+        // Direct password login with phone or email (no OTP!)
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            method: authTab === 'phone' ? 'PHONE_OTP' : 'EMAIL',
-            phone: authTab === 'phone' ? phone : undefined,
-            countryCode,
-            otpCode: authTab === 'phone' ? otpCode : undefined,
-            email: authTab === 'email' ? email : undefined,
-            password: authTab === 'email' ? password : undefined,
+            method: 'PASSWORD',
+            identifier: loginIdentifier.trim(),
+            password: loginPassword,
             rememberMe: true,
           }),
         });
@@ -128,11 +99,14 @@ export function CheckoutAuthModal({
           onAuthenticated?.(data.user);
           onClose();
         } else {
-          setError(data.error || 'Incorrect details');
+          setError(
+            data.error ||
+              (isBn ? 'সঠিক নম্বর/ইমেইল এবং পাসওয়ার্ড দিন' : 'Incorrect mobile number/email or password')
+          );
         }
       }
     } catch {
-      setError('Network error');
+      setError(isBn ? 'নেটওয়ার্ক ত্রুটি হয়েছে' : 'Network error occurred');
     } finally {
       setLoading(false);
     }
@@ -162,12 +136,12 @@ export function CheckoutAuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-auth-modal-title"
     >
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-2xl space-y-5 relative animate-in fade-in zoom-in-95">
+      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-2xl space-y-5 relative my-8 animate-in fade-in zoom-in-95">
         <button
           type="button"
           onClick={onClose}
@@ -182,23 +156,27 @@ export function CheckoutAuthModal({
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>
               {isBn
-                ? 'সিট হোল্ড ও টাইমার সুরক্ষিত থাকবে'
-                : 'Your held seats & timer remain preserved'}
+                ? 'সিট হোল্ড ও বিবরণ সুরক্ষিত থাকবে'
+                : 'Your booking draft & hold timer remain preserved'}
             </span>
           </div>
           <h3 id="checkout-auth-modal-title" className="text-lg font-extrabold text-brand-navy">
             {mode === 'login'
               ? isBn
                 ? 'দ্রুত চেকআউটের জন্য সাইন ইন করুন'
-                : 'Sign In for Faster Checkout'
+                : 'Sign In with Mobile / Email'
               : isBn
-              ? 'নতুন অ্যাকাউন্ট তৈরি করুন'
+              ? 'নতুন ট্রাভেলার অ্যাকাউন্ট তৈরি করুন'
               : 'Create Your Traveler Account'}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            {isBn
-              ? 'সংরক্ষিত যাত্রীর তথ্য অটো-ফিল করুন অথবা গেস্ট হিসেবে চালিয়ে যান'
-              : 'Auto-fill saved travelers & earn loyalty points, or continue as guest anytime'}
+            {mode === 'login'
+              ? isBn
+                ? 'মোবাইল নম্বর বা ইমেইল এবং পাসওয়ার্ড দিয়ে প্রবেশ করুন (কোনো ওটিপি প্রয়োজন নেই)'
+                : 'Log in with your number or email & password (No OTP required)'
+              : isBn
+              ? 'এক ক্লিকে সংরক্ষিত যাত্রীর তথ্য অটো-ফিল করুন'
+              : 'Auto-fill saved travelers & national ID instantly across all bookings'}
           </p>
         </div>
 
@@ -214,7 +192,7 @@ export function CheckoutAuthModal({
               mode === 'login' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'
             }`}
           >
-            {isBn ? 'লগ ইন' : 'Log In'}
+            {isBn ? 'লগ ইন (পাসওয়ার্ড)' : 'Sign In'}
           </button>
           <button
             type="button"
@@ -226,41 +204,7 @@ export function CheckoutAuthModal({
               mode === 'signup' ? 'bg-white text-brand-navy shadow-sm' : 'text-slate-600'
             }`}
           >
-            {isBn ? 'অ্যাকাউন্ট খুলুন' : 'Create Account'}
-          </button>
-        </div>
-
-        {/* Method Tabs: Phone OTP vs Email */}
-        <div className="flex gap-2 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => {
-              setAuthTab('phone');
-              setError('');
-            }}
-            className={`flex-1 py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 ${
-              authTab === 'phone'
-                ? 'border-brand-orange bg-amber-50/50 text-brand-navy'
-                : 'border-slate-200 text-slate-600'
-            }`}
-          >
-            <Phone className="w-3.5 h-3.5 text-brand-orange" />
-            <span>{isBn ? 'মোবাইল ওটিপি' : 'Mobile OTP'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setAuthTab('email');
-              setError('');
-            }}
-            className={`flex-1 py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 ${
-              authTab === 'email'
-                ? 'border-brand-orange bg-amber-50/50 text-brand-navy'
-                : 'border-slate-200 text-slate-600'
-            }`}
-          >
-            <Mail className="w-3.5 h-3.5 text-brand-teal" />
-            <span>{isBn ? 'ইমেইল ও পাসওয়ার্ড' : 'Email & Password'}</span>
+            {isBn ? 'নতুন অ্যাকাউন্ট খুলুন' : 'Create Account'}
           </button>
         </div>
 
@@ -276,117 +220,24 @@ export function CheckoutAuthModal({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          {mode === 'signup' && (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {isBn ? 'পূর্ণ নাম (পাসপোর্ট/এনআইডি অনুযায়ী)' : 'Full Name (as on ID)'}
-              </label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Tanvir Ahmed"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
-              />
-            </div>
-          )}
-
-          {authTab === 'phone' ? (
-            <div className="space-y-3">
+          {mode === 'login' ? (
+            /* Direct Password Login (No OTP) */
+            <>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {isBn ? 'মোবাইল নম্বর' : 'Mobile Number'}
+                  {isBn ? 'মোবাইল নম্বর বা ইমেইল' : 'Mobile Number or Email Address'}
                 </label>
-                <div className="flex gap-2">
-                  <select
-                    value={countryCode}
-                    onChange={(e) => setCountryCode(e.target.value)}
-                    className="px-2.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50"
-                  >
-                    <option value="+880">🇧🇩 +880</option>
-                    <option value="+44">🇬🇧 +44</option>
-                    <option value="+1">🇺🇸 +1</option>
-                    <option value="+971">🇦🇪 +971</option>
-                  </select>
+                <div className="relative">
                   <input
-                    type="tel"
+                    type="text"
                     required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="01819123456"
-                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                    value={loginIdentifier}
+                    onChange={(e) => setLoginIdentifier(e.target.value)}
+                    placeholder="01819123456 or name@example.com"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-orange"
                   />
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 </div>
-              </div>
-
-              {!otpSent ? (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={loading}
-                    className="w-full py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs flex items-center justify-center gap-2"
-                  >
-                    {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>{isBn ? 'ওটিপি কোড পাঠান' : 'Send 6-Digit OTP'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhone('01819123456');
-                      setOtpCode('123456');
-                      setOtpSent(true);
-                    }}
-                    className="w-full py-1.5 text-[11px] text-slate-500 hover:text-brand-orange bg-slate-50 border border-slate-200 rounded-lg font-medium transition-all"
-                  >
-                    💡 Test Demo: Quick Fill 123456
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {devHint && (
-                    <button
-                      type="button"
-                      onClick={() => setOtpCode('123456')}
-                      className="w-full p-2 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] flex items-center justify-between border border-emerald-200 hover:bg-emerald-100 transition-all"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
-                        <span>{devHint}</span>
-                      </div>
-                      <span className="font-bold underline text-emerald-700">Auto-fill 123456</span>
-                    </button>
-                  )}
-                  <OtpSixBoxInput
-                    value={otpCode}
-                    onChange={setOtpCode}
-                    onResend={handleSendOtp}
-                    locale={locale}
-                  />
-                  <button
-                    type="submit"
-                    disabled={loading || otpCode.length < 6}
-                    className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light disabled:opacity-50 text-white font-bold text-xs"
-                  >
-                    {isBn ? 'যাচাই করে চালিয়ে যান' : 'Verify & Continue Checkout'}
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {isBn ? 'ইমেইল ঠিকানা' : 'Email Address'}
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
-                />
               </div>
 
               <div>
@@ -397,10 +248,12 @@ export function CheckoutAuthModal({
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
                   />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -414,20 +267,119 @@ export function CheckoutAuthModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-xs flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md"
               >
                 {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>
-                  {mode === 'login'
-                    ? isBn
-                      ? 'সাইন ইন করুন'
-                      : 'Sign In & Auto-Fill'
-                    : isBn
-                    ? 'অ্যাকাউন্ট তৈরি করুন'
-                    : 'Create Account & Continue'}
-                </span>
+                <span>{isBn ? 'লগ ইন করুন ও চালিয়ে যান' : 'Sign In & Auto-Fill Booking'}</span>
               </button>
-            </div>
+            </>
+          ) : (
+            /* Comprehensive Create Account (No OTP) */
+            <>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {isBn ? 'পূর্ণ নাম (পাসপোর্ট/এনআইডি অনুযায়ী)' : 'Full Name (as on ID)'}
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Tanvir Ahmed"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                  />
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {isBn ? 'মোবাইল নম্বর' : 'Mobile Number'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="01712345678"
+                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                    />
+                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {isBn ? 'ইমেইল ঠিকানা' : 'Email Address'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@example.com"
+                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                    />
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {isBn ? 'জাতীয় পরিচয়পত্র (NID) নম্বর' : 'National ID (NID) Number'}
+                  <span className="text-slate-400 font-normal ml-1">(Optional, for instant autofill)</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={nidNumber}
+                    onChange={(e) => setNidNumber(e.target.value)}
+                    placeholder="e.g. 19901234567890123"
+                    className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                  />
+                  <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {isBn ? 'পাসওয়ার্ড' : 'Password (min 8 chars)'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
+                  />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              >
+                {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{isBn ? 'অ্যাকাউন্ট তৈরি করুন ও চালিয়ে যান' : 'Create Account & Continue'}</span>
+              </button>
+            </>
           )}
         </form>
 
@@ -436,7 +388,7 @@ export function CheckoutAuthModal({
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-center gap-2.5 text-xs font-bold text-slate-700"
+            className="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-center gap-2.5 text-xs font-bold text-slate-700 transition-colors"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.14z"/>

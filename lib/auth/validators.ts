@@ -134,6 +134,17 @@ export function validateSafeRedirect(rawRedirect: string | null | undefined, fal
 
 export const signupSchema = z.object({
   name: z.string().min(2, 'Full name is required').max(100),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  title: z.enum(['MR', 'MRS', 'MS', 'MSTR', 'MISS']).default('MR'),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER']).default('MALE'),
+  dateOfBirth: z.string().optional().or(z.literal('')),
+  nationality: z.string().default('Bangladeshi'),
+  idType: z.enum(['NID', 'BIRTH_REGISTRATION', 'PASSPORT']).default('NID'),
+  nidNumber: z.string().optional().or(z.literal('')),
+  passportNumber: z.string().optional().or(z.literal('')),
+  passportExpiry: z.string().optional().or(z.literal('')),
+  address: z.string().optional().or(z.literal('')),
   email: z.string().email('Enter a valid email address').optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
   countryCode: z.string().default('+880'),
@@ -150,7 +161,8 @@ export const signupSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  method: z.enum(['EMAIL', 'PHONE_OTP']).default('EMAIL'),
+  method: z.enum(['EMAIL', 'PHONE_OTP', 'PASSWORD', 'PHONE_PASSWORD']).default('PASSWORD'),
+  identifier: z.string().optional(),
   email: z.string().optional(),
   password: z.string().optional(),
   phone: z.string().optional(),

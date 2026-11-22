@@ -41,14 +41,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Incorrect details' }, { status: 400 });
     }
 
-    const { method, email: rawEmail, password, phone: rawPhone, countryCode, otpCode, totpCode, rememberMe, redirectTo } =
+    const { method, email: rawEmail, password, phone: rawPhone, identifier: rawIdent, countryCode, otpCode, totpCode, rememberMe, redirectTo } =
       parsed.data;
 
     let user: any = null;
     let identifier = '';
 
-    if (method === 'PHONE_OTP') {
-      const phoneRes = normalizePhone(rawPhone || '', countryCode);
+    // If explicit PHONE_OTP with otpCode provided, maintain backward compatibility
+    if (method === 'PHONE_OTP' && otpCode) {
+      const phoneRes = normalizePhone(rawPhone || rawIdent || '', countryCode);
       if (!phoneRes.valid || !otpCode) {
         return NextResponse.json({ success: false, error: 'Incorrect details' }, { status: 401 });
       }
@@ -103,9 +104,47 @@ export async function POST(req: NextRequest) {
         });
       }
     } else {
-      identifier = normalizeEmail(rawEmail);
-      if (!identifier || !password) {
-        return NextResponse.json({ success: false, error: 'Incorrect details' }, { status: 401 });
+      // Unified Number or Email + Password login (NO OTP REQUIRED)
+      const input = (rawIdent || rawEmail || rawPhone || '').trim();
+      if (!input || !password) {
+        return NextResponse.json(
+          { success: false, error: 'Please enter your mobile number or email address, and password.' },
+          { status: 400 }
+        );
+      }
+
+      const isEmail = input.includes('@');
+      if (isEmail) {
+        identifier = normalizeEmail(input);
+        user = await prisma.user.findFirst({ where: { email: identifier } });
+      } else {
+        const phoneRes = normalizePhone(input, countryCode);
+        const normPhone = phoneRes.valid ? phoneRes.e164 : input;
+        identifier = normPhone;
+        user = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { phone: normPhone },
+              { phone: input },
+              { phone: input.replace(/^0/, '+880') },
+              { phone: input.startsWith('+880') ? '0' + input.slice(4) : input },
+            ],
+          },
+        });
+      }
+
+      // Fallback cross-check in case user entered phone in email or email in phone
+      if (!user) {
+        const phoneRes = normalizePhone(input, countryCode);
+        user = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { email: normalizeEmail(input) },
+              { phone: input },
+              ...(phoneRes.valid ? [{ phone: phoneRes.e164 }] : []),
+            ],
+          },
+        });
       }
 
       const acctRate = checkRateLimit('LOGIN_ACCOUNT', identifier);
@@ -116,72 +155,71 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      user = await prisma.user.findUnique({ where: { email: identifier } });
-
-      // Always run constant-time password verification even if user is null
-      const pwValid = verifyPassword(password, user?.passwordHash);
-
-      if (!user) {
-        await prisma.loginAttempt.create({
-          data: {
-            identifier,
-            method: 'EMAIL',
-            ipAddress: ip,
-            userAgent,
-            success: false,
-            failureReason: 'USER_NOT_FOUND',
-          },
-        });
-        return NextResponse.json({ success: false, error: 'Incorrect details' }, { status: 401 });
-      }
-
-      // Check account lockout
-      if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+      // Check account lockout first
+      if (user && user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
         return NextResponse.json(
           {
             success: false,
-            error: 'Incorrect details',
+            error: 'Account temporarily locked due to failed attempts. Please try again later.',
             requiresCaptcha: true,
           },
           { status: 401 }
         );
       }
 
-      if (!pwValid) {
-        const nextFailed = (user.failedLoginCount || 0) + 1;
-        const shouldLock = nextFailed >= MAX_FAILED_ATTEMPTS_BEFORE_LOCK;
+      // Constant-time password verification
+      const pwValid = verifyPassword(password, user?.passwordHash);
 
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            failedLoginCount: nextFailed,
-            lockedUntil: shouldLock ? new Date(Date.now() + LOCKOUT_DURATION_MS) : null,
-          },
-        });
+      if (!user || !pwValid) {
+        if (user) {
+          const nextFailed = (user.failedLoginCount || 0) + 1;
+          const shouldLock = nextFailed >= MAX_FAILED_ATTEMPTS_BEFORE_LOCK;
+          await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              failedLoginCount: nextFailed,
+              lockedUntil: shouldLock ? new Date(Date.now() + LOCKOUT_DURATION_MS) : null,
+            },
+          });
 
-        await prisma.loginAttempt.create({
-          data: {
+          await prisma.loginAttempt.create({
+            data: {
+              userId: user.id,
+              identifier,
+              method: isEmail ? 'EMAIL' : 'PHONE_PASSWORD',
+              ipAddress: ip,
+              userAgent,
+              success: false,
+              failureReason: shouldLock ? 'LOCKOUT_TRIGGERED' : 'INVALID_PASSWORD',
+              isSuspicious: shouldLock,
+            },
+          });
+
+          await logSecurityEvent({
             userId: user.id,
-            identifier,
-            method: 'EMAIL',
+            action: 'FAILED_LOGIN',
+            details: { failedCount: nextFailed, locked: shouldLock },
             ipAddress: ip,
             userAgent,
-            success: false,
-            failureReason: shouldLock ? 'LOCKOUT_TRIGGERED' : 'INVALID_PASSWORD',
-            isSuspicious: shouldLock,
-          },
-        });
+            severity: shouldLock ? 'WARN' : 'INFO',
+          });
+        } else {
+          await prisma.loginAttempt.create({
+            data: {
+              identifier,
+              method: isEmail ? 'EMAIL' : 'PHONE_PASSWORD',
+              ipAddress: ip,
+              userAgent,
+              success: false,
+              failureReason: 'USER_NOT_FOUND',
+            },
+          });
+        }
 
-        await logSecurityEvent({
-          userId: user.id,
-          action: 'FAILED_LOGIN',
-          details: { failedCount: nextFailed, locked: shouldLock },
-          ipAddress: ip,
-          userAgent,
-          severity: shouldLock ? 'WARN' : 'INFO',
-        });
-
-        return NextResponse.json({ success: false, error: 'Incorrect details' }, { status: 401 });
+        return NextResponse.json(
+          { success: false, error: 'Incorrect mobile number/email or password.' },
+          { status: 401 }
+        );
       }
     }
 
@@ -322,6 +360,10 @@ export async function POST(req: NextRequest) {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        gender: user.gender || null,
+        dateOfBirth: user.dateOfBirth || null,
+        nationality: user.nationality || 'Bangladeshi',
+        address: user.address || null,
         emailVerified: !!user.emailVerifiedAt,
         phoneVerified: !!user.phoneVerifiedAt,
         totpEnabled: user.totpEnabled,

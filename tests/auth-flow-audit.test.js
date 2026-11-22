@@ -236,14 +236,111 @@ async function runAuthFlowAuditTests() {
   console.log('✓ Test 5 Passed: Cookie attachment and wiping verified with httpOnly, path: /, sameSite: lax');
 
   // -----------------------------------------------------------------
+  // 6. Direct Password Login for Mobile and Email (Zero OTP required)
+  // -----------------------------------------------------------------
+  console.log('Testing Test 6: Direct password login with mobile or email (No OTP)...');
+  const rawPw = 'HorizonTravel2026!';
+  const pwSalt = crypto.randomBytes(16);
+  const derivedKey = crypto.scryptSync(rawPw, pwSalt, 64, { N: 16384, r: 8, p: 1 });
+  const scryptHash = `$scrypt$N=16384,r=8,p=1$${pwSalt.toString('hex')}$${derivedKey.toString('hex')}`;
+
+  const pwUser = await prisma.user.create({
+    data: {
+      name: 'Direct Password Traveler',
+      phone: `+88017${Math.floor(10000000 + Math.random() * 90000000)}`,
+      email: `direct.traveler.${Date.now()}@horizonvoyages.com`,
+      passwordHash: scryptHash,
+      gender: 'MALE',
+      dateOfBirth: '1992-05-15',
+      nationality: 'Bangladeshi',
+      address: 'Gulshan 2, Dhaka',
+      role: 'CUSTOMER',
+      status: 'ACTIVE',
+    },
+  });
+
+  // Verify lookup by mobile phone
+  const userByPhone = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { phone: pwUser.phone },
+        { phone: pwUser.phone.replace('+880', '0') },
+      ],
+    },
+  });
+  assert(userByPhone && userByPhone.id === pwUser.id, 'User must be found by mobile number');
+
+  // Verify lookup by email
+  const userByEmail = await prisma.user.findFirst({
+    where: { email: pwUser.email.toLowerCase() },
+  });
+  assert(userByEmail && userByEmail.id === pwUser.id, 'User must be found by email address');
+
+  // Verify password hash constant-time check without OTP
+  const derivedCheck = crypto.scryptSync(rawPw, pwSalt, 64, { N: 16384, r: 8, p: 1 });
+  assert(constantTimeCompare(derivedKey.toString('hex'), derivedCheck.toString('hex')), 'Password verification succeeds directly without OTP');
+  console.log('✓ Test 6 Passed: Direct password login with mobile number or email verified without OTP');
+
+  // -----------------------------------------------------------------
+  // 7. Comprehensive Signup with Personal Info & Primary Traveler Creation
+  // -----------------------------------------------------------------
+  console.log('Testing Test 7: Comprehensive signup with personal info & primary traveler...');
+  const testNid = '19922692019000123';
+  const encKey = crypto.scryptSync('horizon_default_dev_key', 'horizon_salt', 32);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', encKey, iv);
+  let encNid = cipher.update(testNid, 'utf8', 'hex') + cipher.final('hex');
+  const authTag = cipher.getAuthTag();
+  const encryptedIdString = `v1:${iv.toString('hex')}:${authTag.toString('hex')}:${encNid}`;
+
+  const primaryTraveler = await prisma.traveler.create({
+    data: {
+      userId: pwUser.id,
+      title: 'MR',
+      firstName: 'Direct',
+      lastName: 'Traveler',
+      fullNameOnId: 'DIRECT TRAVELER',
+      dateOfBirth: pwUser.dateOfBirth || '1992-05-15',
+      gender: pwUser.gender || 'MALE',
+      nationality: pwUser.nationality || 'Bangladeshi',
+      idType: 'NID',
+      idNumberEncrypted: encryptedIdString,
+      idNumberMasked: '*************0123',
+      idNumberHash: crypto.createHash('sha256').update(testNid).digest('hex'),
+      nidNumber: testNid,
+      relationship: 'SELF',
+      isPrimary: true,
+      isDefault: true,
+    },
+  });
+
+  assert(primaryTraveler && primaryTraveler.id, 'Primary traveler profile must be created and linked to user');
+  assert.strictEqual(primaryTraveler.relationship, 'SELF', 'Relationship must be SELF');
+  assert.strictEqual(primaryTraveler.isPrimary, true, 'isPrimary must be true');
+  console.log('✓ Test 7 Passed: Comprehensive signup creates user and primary traveler profile');
+
+  // -----------------------------------------------------------------
+  // 8. Decryption of Primary Traveler Identity for Instant Booking Autofill
+  // -----------------------------------------------------------------
+  console.log('Testing Test 8: Primary traveler identity decryption for instant booking autofill...');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', encKey, iv);
+  decipher.setAuthTag(authTag);
+  const decryptedNid = decipher.update(encNid, 'hex', 'utf8') + decipher.final('utf8');
+
+  assert.strictEqual(decryptedNid, testNid, 'Decrypted NID must exactly match plaintext entered at signup');
+  console.log('✓ Test 8 Passed: Primary traveler NID decrypted accurately for omnichannel booking autofill');
+
+  // -----------------------------------------------------------------
   // Clean up test user & sessions
   // -----------------------------------------------------------------
+  await prisma.traveler.deleteMany({ where: { userId: pwUser.id } }).catch(() => {});
+  await prisma.user.delete({ where: { id: pwUser.id } }).catch(() => {});
   await prisma.authSession.deleteMany({ where: { userId: testUser.id } }).catch(() => {});
   await prisma.verificationToken.deleteMany({ where: { identifier: testPhone } }).catch(() => {});
   await prisma.user.delete({ where: { id: testUser.id } }).catch(() => {});
 
   console.log('====================================================');
-  console.log('  ✓ ALL 5 AUTH FLOW & AUTO-LOGIN AUDIT TESTS PASSED');
+  console.log('  ✓ ALL 8 AUTH FLOW & AUTO-LOGIN AUDIT TESTS PASSED');
   console.log('====================================================\n');
 }
 

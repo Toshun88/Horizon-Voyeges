@@ -40,46 +40,59 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
   const [revealedIds, setRevealedIds] = useState<Record<number, string>>({});
   const [revealError, setRevealError] = useState<string | null>(null);
 
-  // Load saved travelers when user is authenticated
+  // Load saved travelers when user is authenticated and autofill Traveler 0 (Myself)
   useEffect(() => {
     if (isAuthenticated && user) {
+      // 1. Autofill contact info
+      setContact({
+        name: user.name || contact.name,
+        email: user.email || contact.email,
+        phone: user.phone || contact.phone,
+      });
+
+      // 2. Fetch saved travelers and autofill primary profile
       fetch('/api/account/travelers')
         .then((r) => r.json())
         .then((data) => {
           if (data.success && Array.isArray(data.travelers)) {
             setSavedTravelers(data.travelers);
+            const primary =
+              data.travelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
+              data.travelers[0] ||
+              (user as any).primaryTraveler;
+
+            if (primary && travelerModes[0] === 'MYSELF') {
+              const rawPassport =
+                primary.passportNumber ||
+                (primary.idType === 'PASSPORT' ? primary.idNumber : '') ||
+                '';
+              const rawNid =
+                primary.nidNumber ||
+                (primary.idType === 'NID' ? primary.idNumber : '') ||
+                primary.idNumber ||
+                '';
+              const nameParts = (primary.firstName ? `${primary.firstName} ${primary.lastName || ''}` : user.name || '').trim().split(/\s+/);
+              const fName = primary.firstName || nameParts[0] || 'Traveler';
+              const lName = primary.lastName || nameParts.slice(1).join(' ') || fName;
+
+              updateTraveler(0, {
+                title: primary.title || ((user as any).gender === 'FEMALE' ? 'MS' : 'MR'),
+                firstName: fName,
+                lastName: lName,
+                gender: (primary.gender || (user as any).gender || 'MALE') as any,
+                dateOfBirth: primary.dateOfBirth || (user as any).dateOfBirth || '1995-01-01',
+                nationality: primary.nationality || (user as any).nationality || 'Bangladeshi',
+                idType: primary.idType || (rawPassport ? 'PASSPORT' : 'NID'),
+                passportNumber: rawPassport,
+                passportExpiry: primary.passportExpiry || '',
+                nidNumber: rawNid,
+                email: primary.email || user.email || '',
+                phone: primary.phone || user.phone || '',
+              });
+            }
           }
         })
         .catch(() => {});
-    }
-  }, [isAuthenticated, user]);
-
-  // Autofill user's contact information and primary traveler details
-  useEffect(() => {
-    if (isAuthenticated && user) {
-      if (!contact.email && user.email) {
-        setContact({
-          ...contact,
-          name: user.name || contact.name,
-          email: user.email,
-          phone: user.phone || contact.phone,
-        });
-      }
-
-      // If traveler 0 is in MYSELF mode and empty, auto-fill from user
-      if (travelerModes[0] === 'MYSELF' && (!travelers[0]?.firstName || travelers[0]?.firstName === '')) {
-        const parts = (user.name || '').trim().split(/\s+/);
-        const firstName = parts[0] || 'Traveler';
-        const lastName = parts.slice(1).join(' ') || firstName;
-        updateTraveler(0, {
-          title: (user as any).gender === 'FEMALE' ? 'MS' : 'MR',
-          firstName,
-          lastName,
-          gender: ((user as any).gender as any) || 'MALE',
-          dateOfBirth: (user as any).dateOfBirth || '1995-01-01',
-          nationality: (user as any).nationality || 'Bangladeshi',
-        });
-      }
     }
   }, [isAuthenticated, user]);
 
@@ -174,16 +187,36 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
     setTravelerModes((prev) => ({ ...prev, [index]: mode }));
 
     if (mode === 'MYSELF' && user) {
-      const parts = (user.name || '').trim().split(/\s+/);
-      const firstName = parts[0] || 'Traveler';
-      const lastName = parts.slice(1).join(' ') || firstName;
+      const primary =
+        savedTravelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
+        savedTravelers[0] ||
+        (user as any).primaryTraveler;
+      const parts = (primary?.firstName ? `${primary.firstName} ${primary.lastName || ''}` : user.name || '').trim().split(/\s+/);
+      const firstName = primary?.firstName || parts[0] || 'Traveler';
+      const lastName = primary?.lastName || parts.slice(1).join(' ') || firstName;
+      const rawPassport =
+        primary?.passportNumber ||
+        (primary?.idType === 'PASSPORT' ? primary.idNumber : '') ||
+        '';
+      const rawNid =
+        primary?.nidNumber ||
+        (primary?.idType === 'NID' ? primary.idNumber : '') ||
+        primary?.idNumber ||
+        '';
+
       updateTraveler(index, {
-        title: (user as any).gender === 'FEMALE' ? 'MS' : 'MR',
+        title: primary?.title || ((user as any).gender === 'FEMALE' ? 'MS' : 'MR'),
         firstName,
         lastName,
-        gender: ((user as any).gender as any) || 'MALE',
-        dateOfBirth: (user as any).dateOfBirth || '1995-01-01',
-        nationality: (user as any).nationality || 'Bangladeshi',
+        gender: (primary?.gender || (user as any).gender || 'MALE') as any,
+        dateOfBirth: primary?.dateOfBirth || (user as any).dateOfBirth || '1995-01-01',
+        nationality: primary?.nationality || (user as any).nationality || 'Bangladeshi',
+        idType: primary?.idType || (rawPassport ? 'PASSPORT' : 'NID'),
+        passportNumber: rawPassport,
+        passportExpiry: primary?.passportExpiry || '',
+        nidNumber: rawNid,
+        email: primary?.email || user.email || '',
+        phone: primary?.phone || user.phone || '',
         saveToProfile: false,
       });
     } else if (mode === 'OTHER') {
@@ -203,6 +236,16 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
 
   const applySavedTraveler = (trProfile: any, targetIndex: number) => {
     setTravelerModes((prev) => ({ ...prev, [targetIndex]: 'SAVED' }));
+    const rawPassport =
+      trProfile.passportNumber ||
+      (trProfile.idType === 'PASSPORT' ? trProfile.idNumber : '') ||
+      '';
+    const rawNid =
+      trProfile.nidNumber ||
+      (trProfile.idType === 'NID' ? trProfile.idNumber : '') ||
+      trProfile.idNumber ||
+      '';
+
     updateTraveler(targetIndex, {
       title: trProfile.title || 'MR',
       firstName: trProfile.firstName,
@@ -210,12 +253,12 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
       dateOfBirth: trProfile.dateOfBirth || '1995-01-01',
       gender: trProfile.gender || 'MALE',
       nationality: trProfile.nationality || 'Bangladeshi',
-      idType: trProfile.idType,
-      passportNumber: trProfile.idType === 'PASSPORT' ? trProfile.idNumberMasked : undefined,
+      idType: trProfile.idType || (rawPassport ? 'PASSPORT' : 'NID'),
+      passportNumber: rawPassport,
       passportIssueDate: trProfile.passportIssueDate || undefined,
       passportExpiry: trProfile.passportExpiry || undefined,
       issuingCountry: trProfile.issuingCountry || undefined,
-      nidNumber: trProfile.idType === 'NID' ? trProfile.idNumberMasked : undefined,
+      nidNumber: rawNid,
       phone: trProfile.phone || undefined,
       email: trProfile.email || undefined,
       mealPreference: trProfile.mealPreference || undefined,

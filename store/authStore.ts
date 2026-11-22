@@ -14,6 +14,11 @@ export interface UserProfile {
   preferredCurrency?: string;
   loyaltyPoints?: number;
   referralCode?: string | null;
+  gender?: string | null;
+  dateOfBirth?: string | null;
+  nationality?: string | null;
+  address?: string | null;
+  primaryTraveler?: any | null;
 }
 
 interface AuthState {

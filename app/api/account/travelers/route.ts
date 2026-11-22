@@ -36,6 +36,14 @@ export async function GET(req: NextRequest) {
 
     const sanitized = travelers.map((t) => {
       const expiryCheck = checkPassportExpiryWarning(t.passportExpiry);
+      let plainId = '';
+      if (t.idNumberEncrypted) {
+        try {
+          plainId = decryptData(t.idNumberEncrypted);
+        } catch {
+          plainId = '';
+        }
+      }
       return {
         id: t.id,
         title: t.title,
@@ -46,7 +54,10 @@ export async function GET(req: NextRequest) {
         gender: t.gender,
         nationality: t.nationality,
         idType: t.idType,
-        idNumberMasked: t.idNumberMasked || maskIdNumber(t.nidNumber || t.passportNumber || '0000'),
+        idNumber: plainId || '',
+        nidNumber: (t.idType === 'NID' ? plainId : '') || (t.nidNumber && !t.nidNumber.includes('*') ? t.nidNumber : plainId) || '',
+        passportNumber: (t.idType === 'PASSPORT' ? plainId : '') || (t.passportNumber && !t.passportNumber.includes('*') ? t.passportNumber : plainId) || '',
+        idNumberMasked: t.idNumberMasked || maskIdNumber(plainId || t.nidNumber || t.passportNumber || '0000'),
         passportIssueDate: t.passportIssueDate,
         passportExpiry: t.passportExpiry,
         passportExpiryWarning: expiryCheck,
