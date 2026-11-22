@@ -12,10 +12,10 @@
 | Severity | Total Detected | Fixed | Won't Fix | Needs Owner Action | Open |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Blocker** | 0 | 0 | 0 | 0 | 0 |
-| **High** | 4 | 4 | 0 | 0 | 0 |
+| **High** | 5 | 5 | 0 | 0 | 0 |
 | **Medium** | 5 | 5 | 0 | 0 | 0 |
 | **Low** | 0 | 0 | 0 | 0 | 0 |
-| **Total** | 9 | 9 | 0 | 0 | 0 |
+| **Total** | 10 | 10 | 0 | 0 | 0 |
 
 ---
 
@@ -32,6 +32,7 @@
 | **AUDIT-007** | Accessibility (WCAG 1.3.1) | Medium | All Viewports | `/flights`, `/hotels`, `/planner` | Pages lacked semantic `<h1>` headings | Headings were rendered using styled `<span>` or `<h3>` | Upgraded primary title containers to semantic `<h1>` tags with accessible descriptions | **Fixed** |
 | **AUDIT-008** | Accessibility (WCAG 4.1.2) | Medium | All Viewports | Global | Form inputs & range sliders missing accessible names | Inputs relied solely on visual placeholders or unlinked labels | Added explicit `id` + `htmlFor` and `aria-label` to newsletter, range sliders, and filters | **Fixed** |
 | **AUDIT-009** | Security & Configuration | Medium | Server Backend | `lib/serverConfig.ts` | Static dummy encryption key fallback in source code | Schema default allowed fallback string in committed source | Switched to environment-only `process.env.DATA_ENCRYPTION_KEY` validation | **Fixed** |
+| **AUDIT-010** | Payment Integration | High | All Viewports | `/train`, `/visa` | Train bookings bypassed payment gateway; Visa lacked instant checkout | Train modals bypassed `useBookingStore` and called un-paid endpoints directly; Visa only supported enquiry | Integrated Train and Visa into `useBookingStore`, routed to `/booking` SSLCommerz checkout, and synchronized PaymentStateMachine | **Fixed** |
 
 ---
 
