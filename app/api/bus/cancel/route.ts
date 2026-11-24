@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { TransportBookingEngine } from '@/services/transport/bookingEngine';
+import { getTodayDateString } from '@/lib/utils';
 
 export async function POST(request: Request) {
   try {
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
       } catch {}
     }
 
-    const departureDateTime = `${details.journeyDate || '2026-11-20'}T${details.departureTime || '22:00'}:00`;
+    const departureDateTime = `${details.journeyDate || getTodayDateString(0)}T${details.departureTime || '22:00'}:00`;
 
     // Calculate refund using official TransportRule
     const refundDetails = await TransportBookingEngine.calculateRefund({

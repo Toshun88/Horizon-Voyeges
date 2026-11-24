@@ -21,6 +21,7 @@ import {
   Bus,
   Building2,
   Compass,
+  Sparkles,
 } from 'lucide-react';
 import { useBookingStore, TravelerData } from '@/store/bookingStore';
 import { useAuthStore } from '@/store/authStore';
@@ -39,18 +40,72 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
   const [revealingId, setRevealingId] = useState<Record<number, boolean>>({});
   const [revealedIds, setRevealedIds] = useState<Record<number, string>>({});
   const [revealError, setRevealError] = useState<string | null>(null);
+  const [autofilledBadge, setAutofilledBadge] = useState<Record<number, boolean>>({});
+
+  // Centralized omnichannel autofill function for instant user profile population
+  const autofillTravelerFromUser = (targetIndex: number = 0, primaryRecord?: any) => {
+    if (!user) return;
+    const primary =
+      primaryRecord ||
+      savedTravelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
+      savedTravelers[0] ||
+      (user as any).primaryTraveler;
+
+    const parts = (primary?.firstName
+      ? `${primary.firstName} ${primary.lastName || ''}`
+      : user.name || ''
+    ).trim().split(/\s+/);
+    const firstName = primary?.firstName || parts[0] || 'Traveler';
+    const lastName = primary?.lastName || (parts.length > 1 ? parts.slice(1).join(' ') : firstName);
+
+    const rawPassport =
+      primary?.passportNumber ||
+      (primary?.idType === 'PASSPORT' ? primary.idNumber : '') ||
+      (user as any).passportNumber ||
+      '';
+
+    const rawNid =
+      primary?.nidNumber ||
+      (primary?.idType === 'NID' ? primary.idNumber : '') ||
+      primary?.idNumber ||
+      (user as any).nidNumber ||
+      '';
+
+    updateTraveler(targetIndex, {
+      title: primary?.title || ((user as any).gender === 'FEMALE' ? 'MS' : 'MR'),
+      firstName,
+      lastName,
+      gender: (primary?.gender || (user as any).gender || 'MALE') as any,
+      dateOfBirth: primary?.dateOfBirth || (user as any).dateOfBirth || '1995-01-01',
+      nationality: primary?.nationality || (user as any).nationality || 'Bangladeshi',
+      idType: primary?.idType || (rawPassport ? 'PASSPORT' : 'NID'),
+      passportNumber: rawPassport,
+      passportExpiry: primary?.passportExpiry || '',
+      nidNumber: rawNid,
+      email: primary?.email || user.email || '',
+      phone: primary?.phone || user.phone || '',
+      saveToProfile: false,
+    });
+
+    setContact({
+      name: user.name || contact.name,
+      email: user.email || contact.email,
+      phone: user.phone || contact.phone,
+    });
+
+    setAutofilledBadge((prev) => ({ ...prev, [targetIndex]: true }));
+    setTimeout(() => {
+      setAutofilledBadge((prev) => ({ ...prev, [targetIndex]: false }));
+    }, 4000);
+  };
 
   // Load saved travelers when user is authenticated and autofill Traveler 0 (Myself)
   useEffect(() => {
     if (isAuthenticated && user) {
-      // 1. Autofill contact info
-      setContact({
-        name: user.name || contact.name,
-        email: user.email || contact.email,
-        phone: user.phone || contact.phone,
-      });
+      // 1. Immediately autofill contact info and Traveler 0 from user profile
+      autofillTravelerFromUser(0);
 
-      // 2. Fetch saved travelers and autofill primary profile
+      // 2. Fetch saved travelers and update primary profile with expanded/decrypted records
       fetch('/api/account/travelers')
         .then((r) => r.json())
         .then((data) => {
@@ -58,37 +113,10 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
             setSavedTravelers(data.travelers);
             const primary =
               data.travelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
-              data.travelers[0] ||
-              (user as any).primaryTraveler;
+              data.travelers[0];
 
             if (primary && travelerModes[0] === 'MYSELF') {
-              const rawPassport =
-                primary.passportNumber ||
-                (primary.idType === 'PASSPORT' ? primary.idNumber : '') ||
-                '';
-              const rawNid =
-                primary.nidNumber ||
-                (primary.idType === 'NID' ? primary.idNumber : '') ||
-                primary.idNumber ||
-                '';
-              const nameParts = (primary.firstName ? `${primary.firstName} ${primary.lastName || ''}` : user.name || '').trim().split(/\s+/);
-              const fName = primary.firstName || nameParts[0] || 'Traveler';
-              const lName = primary.lastName || nameParts.slice(1).join(' ') || fName;
-
-              updateTraveler(0, {
-                title: primary.title || ((user as any).gender === 'FEMALE' ? 'MS' : 'MR'),
-                firstName: fName,
-                lastName: lName,
-                gender: (primary.gender || (user as any).gender || 'MALE') as any,
-                dateOfBirth: primary.dateOfBirth || (user as any).dateOfBirth || '1995-01-01',
-                nationality: primary.nationality || (user as any).nationality || 'Bangladeshi',
-                idType: primary.idType || (rawPassport ? 'PASSPORT' : 'NID'),
-                passportNumber: rawPassport,
-                passportExpiry: primary.passportExpiry || '',
-                nidNumber: rawNid,
-                email: primary.email || user.email || '',
-                phone: primary.phone || user.phone || '',
-              });
+              autofillTravelerFromUser(0, primary);
             }
           }
         })
@@ -187,38 +215,7 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
     setTravelerModes((prev) => ({ ...prev, [index]: mode }));
 
     if (mode === 'MYSELF' && user) {
-      const primary =
-        savedTravelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
-        savedTravelers[0] ||
-        (user as any).primaryTraveler;
-      const parts = (primary?.firstName ? `${primary.firstName} ${primary.lastName || ''}` : user.name || '').trim().split(/\s+/);
-      const firstName = primary?.firstName || parts[0] || 'Traveler';
-      const lastName = primary?.lastName || parts.slice(1).join(' ') || firstName;
-      const rawPassport =
-        primary?.passportNumber ||
-        (primary?.idType === 'PASSPORT' ? primary.idNumber : '') ||
-        '';
-      const rawNid =
-        primary?.nidNumber ||
-        (primary?.idType === 'NID' ? primary.idNumber : '') ||
-        primary?.idNumber ||
-        '';
-
-      updateTraveler(index, {
-        title: primary?.title || ((user as any).gender === 'FEMALE' ? 'MS' : 'MR'),
-        firstName,
-        lastName,
-        gender: (primary?.gender || (user as any).gender || 'MALE') as any,
-        dateOfBirth: primary?.dateOfBirth || (user as any).dateOfBirth || '1995-01-01',
-        nationality: primary?.nationality || (user as any).nationality || 'Bangladeshi',
-        idType: primary?.idType || (rawPassport ? 'PASSPORT' : 'NID'),
-        passportNumber: rawPassport,
-        passportExpiry: primary?.passportExpiry || '',
-        nidNumber: rawNid,
-        email: primary?.email || user.email || '',
-        phone: primary?.phone || user.phone || '',
-        saveToProfile: false,
-      });
+      autofillTravelerFromUser(index);
     } else if (mode === 'OTHER') {
       updateTraveler(index, {
         title: 'MR',
@@ -467,25 +464,44 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
             >
               {/* Header: Passenger Number + Removal + 'Booking For' Selector */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="w-6 h-6 rounded-full bg-brand-orange/10 text-brand-orange font-bold text-xs flex items-center justify-center">
                     {index + 1}
                   </span>
                   <span className="font-bold text-slate-900 text-sm">
                     Passenger #{index + 1} {index === 0 ? '(Primary Traveler)' : ''}
                   </span>
+                  {autofilledBadge[index] && (
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      Autofilled
+                    </span>
+                  )}
                 </div>
 
-                {travelers.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveTraveler(index)}
-                    className="text-slate-400 hover:text-rose-600 text-xs flex items-center gap-1 self-start sm:self-auto"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  {isAuthenticated && user && (
+                    <button
+                      type="button"
+                      onClick={() => autofillTravelerFromUser(index)}
+                      className="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 border border-orange-200 text-brand-orange text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+                      title="Autofill this passenger with your profile information"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Autofill My Info</span>
+                    </button>
+                  )}
+                  {travelers.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveTraveler(index)}
+                      className="text-slate-400 hover:text-rose-600 text-xs flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Universal "Booking for" Selection */}

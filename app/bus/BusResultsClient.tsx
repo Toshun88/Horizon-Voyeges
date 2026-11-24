@@ -26,7 +26,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getTodayDateString } from '@/lib/utils';
 import { useBookingStore } from '@/store/bookingStore';
 import { useAuthStore } from '@/store/authStore';
 import { CheckoutAuthModal } from '@/components/auth/CheckoutAuthModal';
@@ -47,7 +47,7 @@ export function BusResultsClient({ initialTrips = [] }: BusResultsClientProps) {
 
   const fromParam = searchParams.get('from') || searchParams.get('fromCity') || 'Dhaka';
   const toParam = searchParams.get('to') || searchParams.get('toCity') || "Cox's Bazar";
-  const dateParam = searchParams.get('date') || searchParams.get('journeyDate') || '2026-11-20';
+  const dateParam = searchParams.get('date') || searchParams.get('journeyDate') || getTodayDateString(0);
 
   const [loading, setLoading] = useState(initialTrips.length === 0);
   const [trips, setTrips] = useState<any[]>(initialTrips);

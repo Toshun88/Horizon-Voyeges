@@ -33,34 +33,11 @@ export async function POST(req: NextRequest) {
     } = payload;
     const valId = val_id;
 
-    if (!val_id || !tran_id) {
-      console.error('[SSLCommerz Success Callback] Missing val_id or tran_id');
-      return NextResponse.redirect(
-        `${config.APP_BASE_URL}/booking/status?status=failed&reason=missing_reference`,
-        303
-      );
-    }
-
-    // 1. IPN Hash verification if signature keys are present
-    if (verify_sign && verify_key) {
-      const isSignatureValid = SslCommerzPaymentAdapter.verifyIpnHash(
-        payload,
-        config.SSLCOMMERZ_STORE_PASSWORD || ''
-      );
-      if (!isSignatureValid) {
-        console.error('[SSLCommerz Success Callback] Security check failed: Invalid signature hash');
-        return NextResponse.redirect(
-          `${config.APP_BASE_URL}/booking/status?status=failed&reason=security_signature_invalid`,
-          303
-        );
-      }
-    }
-
-    // 2. Locate payment and booking in database
+    // 1. Locate payment and booking in database early to guarantee activeRef for all redirects
     const payment = await prisma.payment.findFirst({
       where: {
         OR: [
-          { transactionId: tran_id },
+          ...(tran_id ? [{ transactionId: tran_id }] : []),
           ...(paymentIdFromGateway ? [{ id: paymentIdFromGateway }] : []),
           ...(bookingReference ? [{ booking: { bookingReference } }] : []),
         ],
@@ -68,15 +45,39 @@ export async function POST(req: NextRequest) {
       include: { booking: true },
     });
 
-    if (!payment) {
-      console.error(`[SSLCommerz Success Callback] Payment not found for tran_id: ${tran_id}`);
+    const activeRef = payment?.booking?.bookingReference || bookingReference || 'HV-PENDING';
+
+    if (!val_id || !tran_id) {
+      console.error('[SSLCommerz Success Callback] Missing val_id or tran_id');
       return NextResponse.redirect(
-        `${config.APP_BASE_URL}/booking/status?status=failed&reason=payment_not_found`,
+        `${config.APP_BASE_URL}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=missing_reference`,
         303
       );
     }
 
-    // 3. Server-to-Server Validation with SSLCommerz API
+    if (!payment) {
+      console.error(`[SSLCommerz Success Callback] Payment not found for tran_id: ${tran_id}`);
+      return NextResponse.redirect(
+        `${config.APP_BASE_URL}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=payment_not_found`,
+        303
+      );
+    }
+
+    // 2. IPN Hash verification if signature keys are present
+    let isSignatureValid = true;
+    if (verify_sign && verify_key) {
+      isSignatureValid = SslCommerzPaymentAdapter.verifyIpnHash(
+        payload,
+        config.SSLCOMMERZ_STORE_PASSWORD || ''
+      );
+      if (!isSignatureValid) {
+        console.warn(
+          '[SSLCommerz Success Callback] verify_sign hash check mismatch; verifying via authoritative Server-to-Server Order Validation API'
+        );
+      }
+    }
+
+    // 3. Authoritative Server-to-Server Validation with SSLCommerz API
     const ssl = new SslCommerzPaymentAdapter();
     const verifyRes = await ssl.verifyPayment(val_id);
 
@@ -85,14 +86,18 @@ export async function POST(req: NextRequest) {
       await PaymentStateMachine.transition({
         paymentId: payment.id,
         targetStatus: 'FAILED',
-        reason: `Server validation failed: ${verifyRes.status}`,
+        reason: isSignatureValid
+          ? `Server validation failed: ${verifyRes.status}`
+          : `Signature and Server validation failed: ${verifyRes.status}`,
         operator: 'WEBHOOK',
         valId,
         rawPayload: payload,
       });
 
       return NextResponse.redirect(
-        `${config.APP_BASE_URL}/booking/status?ref=${payment.booking.bookingReference}&status=failed&reason=${encodeURIComponent(verifyRes.status)}`,
+        `${config.APP_BASE_URL}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=${encodeURIComponent(
+          isSignatureValid ? verifyRes.status : 'security_signature_invalid'
+        )}`,
         303
       );
     }

@@ -73,25 +73,63 @@ export function TrainSeatSelectorModal({
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingProceed, setPendingProceed] = useState(false);
 
+  const [autofilledBadge, setAutofilledBadge] = useState(false);
+
+  // Centralized autofill function for train ticket passenger & contact details
+  const autofillTrainUser = async (targetIndex = 0) => {
+    if (!user) return;
+    if (!contactEmail && user.email) setContactEmail(user.email);
+    if (!contactPhone && user.phone) setContactPhone(user.phone);
+
+    let nid =
+      (user as any).primaryTraveler?.nidNumber ||
+      (user as any).primaryTraveler?.idNumber ||
+      (user as any).nidNumber ||
+      (user as any).idNumber ||
+      '';
+
+    if (!nid) {
+      try {
+        const res = await fetch('/api/account/travelers');
+        const data = await res.json();
+        if (data.success && Array.isArray(data.travelers)) {
+          const primary =
+            data.travelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
+            data.travelers[0];
+          if (primary) {
+            nid =
+              primary.nidNumber ||
+              (primary.idType === 'NID' ? primary.idNumber : '') ||
+              primary.idNumber ||
+              '';
+          }
+        }
+      } catch {}
+    }
+
+    setPassengers((prev) => {
+      const next = [...prev];
+      if (next.length === 0) {
+        next.push({ name: user.name || '', nidNumber: nid });
+      } else {
+        next[targetIndex] = {
+          name: user.name || next[targetIndex]?.name || '',
+          nidNumber: nid || next[targetIndex]?.nidNumber || '',
+        };
+      }
+      return next;
+    });
+
+    setAutofilledBadge(true);
+    setTimeout(() => setAutofilledBadge(false), 4000);
+  };
+
   // Autofill passenger and contact details when user is authenticated
   useEffect(() => {
     if (isAuthenticated && user) {
       if (!contactEmail && user.email) setContactEmail(user.email);
       if (!contactPhone && user.phone) setContactPhone(user.phone);
-      if (passengers.length > 0 && (!passengers[0].name || passengers[0].name === '') && user.name) {
-        const nid =
-          (user as any).primaryTraveler?.nidNumber ||
-          (user as any).primaryTraveler?.idNumber ||
-          '';
-        setPassengers((prev) => {
-          const next = [...prev];
-          next[0] = {
-            name: user.name,
-            nidNumber: nid || next[0]?.nidNumber || '',
-          };
-          return next;
-        });
-      }
+      autofillTrainUser(0);
     }
   }, [isAuthenticated, user]);
 
@@ -199,7 +237,17 @@ export function TrainSeatSelectorModal({
         while (updated.length < nextSelected.length) {
           updated.push({ name: '', nidNumber: '' });
         }
-        return updated.slice(0, nextSelected.length);
+        const sliced = updated.slice(0, nextSelected.length);
+        if (user && sliced.length > 0 && !sliced[0].name) {
+          sliced[0].name = user.name || '';
+          sliced[0].nidNumber =
+            (user as any).primaryTraveler?.nidNumber ||
+            (user as any).primaryTraveler?.idNumber ||
+            (user as any).nidNumber ||
+            sliced[0].nidNumber ||
+            '';
+        }
+        return sliced;
       });
 
       // Place / refresh hold
@@ -674,9 +722,30 @@ export function TrainSeatSelectorModal({
 
                   {/* Passenger Information */}
                   <div className="space-y-3">
-                    <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Passenger National ID & Details
-                    </h5>
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Passenger National ID & Details
+                        </h5>
+                        {autofilledBadge && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                            Autofilled
+                          </span>
+                        )}
+                      </div>
+                      {isAuthenticated && user && (
+                        <button
+                          type="button"
+                          onClick={() => autofillTrainUser(0)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+                          title="Autofill Passenger 1 with your profile information"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Autofill My Info</span>
+                        </button>
+                      )}
+                    </div>
 
                     {passengers.map((p, idx) => (
                       <div

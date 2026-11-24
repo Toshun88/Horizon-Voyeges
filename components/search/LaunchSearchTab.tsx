@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Ship, MapPin, Calendar, ArrowLeftRight, Search, Anchor, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
+import { getTodayDateString } from '@/lib/utils';
 
 const RIVER_PORTS = [
   'Dhaka (Sadarghat)',
@@ -28,7 +29,7 @@ export function LaunchSearchTab() {
 
   const [fromPort, setFromPort] = useState('Dhaka (Sadarghat)');
   const [toPort, setToPort] = useState('Barishal');
-  const [journeyDate, setJourneyDate] = useState('2026-11-20');
+  const [journeyDate, setJourneyDate] = useState(() => getTodayDateString(0));
   const [cabinClass, setCabinClass] = useState('ALL');
 
   const handleSwap = () => {

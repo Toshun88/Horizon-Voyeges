@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import LaunchResultsClient from './LaunchResultsClient';
 import { LaunchService } from '@/services/launch/launchService';
+import { getTodayDateString } from '@/lib/utils';
 
 export const metadata = {
   title: 'Launch Cabin Booking Bangladesh | Sadarghat to Barishal, Bhola, Patuakhali | Horizon Voyages',
@@ -15,7 +16,7 @@ export default async function LaunchPage({
   const params = await searchParams;
   const fromCity = params.from || params.fromCity || 'Dhaka';
   const toCity = params.to || params.toCity || 'Barishal';
-  const journeyDate = params.date || params.journeyDate || '2026-11-20';
+  const journeyDate = params.date || params.journeyDate || getTodayDateString(0);
   const cabinClass = params.cabinClass || undefined;
 
   let initialVoyages: any[] = [];

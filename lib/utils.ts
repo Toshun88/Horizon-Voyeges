@@ -53,3 +53,18 @@ export function generatePnr(): string {
   }
   return `${prefix}-${result}`;
 }
+
+/**
+ * Returns an ISO date string (YYYY-MM-DD) for today plus an optional day offset.
+ * Ensures accurate local calendar date for search forms and pickers without hardcoded dates.
+ */
+export function getTodayDateString(offsetDays: number = 0): string {
+  const d = new Date();
+  if (offsetDays !== 0) {
+    d.setDate(d.getDate() + offsetDays);
+  }
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}

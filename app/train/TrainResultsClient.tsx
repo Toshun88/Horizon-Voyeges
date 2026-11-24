@@ -24,7 +24,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getTodayDateString } from '@/lib/utils';
 import { APP_CONFIG } from '@/lib/constants';
 import { useAuthStore } from '@/store/authStore';
 import { useBookingStore } from '@/store/bookingStore';
@@ -43,7 +43,7 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
 
   const fromParam = searchParams.get('from') || searchParams.get('fromStation') || 'Dhaka (Kamalapur)';
   const toParam = searchParams.get('to') || searchParams.get('toStation') || 'Chattogram';
-  const dateParam = searchParams.get('date') || searchParams.get('journeyDate') || '2026-11-20';
+  const dateParam = searchParams.get('date') || searchParams.get('journeyDate') || getTodayDateString(0);
 
   const [loading, setLoading] = useState(initialTrains.length === 0);
   const [trains, setTrains] = useState<any[]>(initialTrains);

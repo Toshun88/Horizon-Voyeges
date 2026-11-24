@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import BusResultsClient from './BusResultsClient';
 import { BusService } from '@/services/bus/busService';
+import { getTodayDateString } from '@/lib/utils';
 
 export const metadata = {
   title: 'Bus Ticket Booking Bangladesh | Green Line, Shohagh, Hanif, Shyamoli | Horizon Voyages',
@@ -15,7 +16,7 @@ export default async function BusPage({
   const params = await searchParams;
   const fromCity = params.from || params.fromCity || 'Dhaka';
   const toCity = params.to || params.toCity || "Cox's Bazar";
-  const journeyDate = params.date || params.journeyDate || '2026-11-20';
+  const journeyDate = params.date || params.journeyDate || getTodayDateString(0);
 
   let initialTrips: any[] = [];
   try {

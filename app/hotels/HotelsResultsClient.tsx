@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { HotelResult } from '@/services/interfaces';
 import { useTranslation } from '@/lib/translations';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getTodayDateString } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 
 const AMENITY_OPTIONS = [
@@ -44,8 +44,8 @@ export function HotelsResultsClient({ initialHotels = [] }: { initialHotels?: Ho
   const [isPending, startTransition] = useTransition();
 
   const destinationParam = searchParams.get('destination') || "Cox's Bazar";
-  const checkInParam = searchParams.get('checkIn') || '2026-11-20';
-  const checkOutParam = searchParams.get('checkOut') || '2026-11-22';
+  const checkInParam = searchParams.get('checkIn') || getTodayDateString(0);
+  const checkOutParam = searchParams.get('checkOut') || getTodayDateString(2);
   const guestsParam = parseInt(searchParams.get('guests') || '2', 10);
   const roomsParam = parseInt(searchParams.get('rooms') || '1', 10);
 

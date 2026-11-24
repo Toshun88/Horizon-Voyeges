@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { flightProvider } from '@/services';
+import { getTodayDateString } from '@/lib/utils';
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const from = searchParams.get('from') || 'DAC';
     const to = searchParams.get('to') || 'CXB';
-    const departureDate = searchParams.get('departureDate') || '2026-11-20';
+    const departureDate = searchParams.get('departureDate') || getTodayDateString(0);
     const tripType = (searchParams.get('tripType') as any) || 'oneWay';
     const cabinClass = (searchParams.get('cabinClass') as any) || 'ECONOMY';
     const adults = parseInt(searchParams.get('adults') || '1', 10);

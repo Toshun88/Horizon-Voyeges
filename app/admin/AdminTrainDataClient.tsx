@@ -15,6 +15,7 @@ import {
   Printer,
   ChevronRight,
 } from 'lucide-react';
+import { getTodayDateString } from '@/lib/utils';
 
 export function AdminTrainDataClient() {
   const [summary, setSummary] = useState<any | null>(null);
@@ -22,7 +23,7 @@ export function AdminTrainDataClient() {
 
   // Train Heatmap state
   const [selectedTrainNumber, setSelectedTrainNumber] = useState('701');
-  const [journeyDate, setJourneyDate] = useState('2026-11-20');
+  const [journeyDate, setJourneyDate] = useState(() => getTodayDateString(0));
   const [heatmap, setHeatmap] = useState<any | null>(null);
   const [heatmapLoading, setHeatmapLoading] = useState(false);
   const [heatmapError, setHeatmapError] = useState<string | null>(null);

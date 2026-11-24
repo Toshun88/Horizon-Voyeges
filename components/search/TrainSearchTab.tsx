@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Train, MapPin, Calendar, ArrowLeftRight, Search, Clock, ShieldCheck, Info } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
+import { getTodayDateString } from '@/lib/utils';
 
 const MAJOR_STATIONS = [
   { code: 'DA', name: 'Dhaka (Kamalapur)', nameBn: 'ঢাকা (কমলাপুর)' },
@@ -33,7 +34,7 @@ export function TrainSearchTab() {
 
   const [fromStation, setFromStation] = useState('Dhaka (Kamalapur)');
   const [toStation, setToStation] = useState('Chattogram');
-  const [journeyDate, setJourneyDate] = useState('2026-11-20');
+  const [journeyDate, setJourneyDate] = useState(() => getTodayDateString(0));
   const [seatClass, setSeatClass] = useState('ALL');
 
   const handleSwap = () => {

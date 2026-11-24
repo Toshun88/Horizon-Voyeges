@@ -4,6 +4,7 @@ import { TrainTicketSecurity } from '@/services/train/trainTicketSecurity';
 import { prisma } from '@/lib/prisma';
 import { getAuthenticatedUserOr401 } from '@/lib/auth/requireUser';
 import { encryptData, maskIdNumber } from '@/lib/crypto';
+import { getTodayDateString } from '@/lib/utils';
 
 export async function POST(request: Request) {
   try {
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
       bookingRef: finalBookingRef,
       trainNumber,
       trainName: train?.name || `Train ${trainNumber}`,
-      journeyDate: run?.journeyDate || '2026-11-20',
+      journeyDate: run?.journeyDate || getTodayDateString(0),
       fromStationCode: train?.originStation || 'DA',
       toStationCode: train?.destStation || 'CA',
       coachCode: heldRecords[0].coachCode,

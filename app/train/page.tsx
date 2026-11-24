@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import TrainResultsClient from './TrainResultsClient';
 import { TrainService } from '@/services/train/trainService';
+import { getTodayDateString } from '@/lib/utils';
 
 export const metadata = {
   title: 'Bangladesh Railway Intercity Train Timetable & Tickets | Subarna, Cox\'s Bazar Express | Horizon Voyages',
@@ -15,7 +16,7 @@ export default async function TrainPage({
   const params = await searchParams;
   const fromStation = params.from || params.fromStation || 'Dhaka (Kamalapur)';
   const toStation = params.to || params.toStation || 'Chattogram';
-  const journeyDate = params.date || params.journeyDate || '2026-11-20';
+  const journeyDate = params.date || params.journeyDate || getTodayDateString(0);
   const seatClass = params.class || params.seatClass || undefined;
 
   let initialTrains: any[] = [];

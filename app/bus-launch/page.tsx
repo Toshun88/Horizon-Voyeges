@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import BusLaunchResultsClient from './BusLaunchResultsClient';
 import { busProvider, launchProvider } from '@/services';
 import type { BusLaunchTrip } from '@/services/interfaces';
+import { getTodayDateString } from '@/lib/utils';
 
 export const metadata = {
   title: 'Bus & Launch Ticket Booking Bangladesh | Green Line, Shohagh, Manami | Horizon Voyages',
@@ -17,7 +18,7 @@ export default async function BusLaunchPage({
   const mode = params.mode || params.type || 'bus';
   const fromCity = params.fromCity || params.from || 'Dhaka';
   const toCity = params.toCity || params.to || (mode === 'launch' ? 'Barishal' : "Cox's Bazar");
-  const journeyDate = params.journeyDate || params.date || '2026-11-20';
+  const journeyDate = params.journeyDate || params.date || getTodayDateString(0);
 
   const vehicleType = (mode === 'launch' ? 'launch' : 'bus') as 'bus' | 'launch';
   let initialTrips: BusLaunchTrip[] = [];

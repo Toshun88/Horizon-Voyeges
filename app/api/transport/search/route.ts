@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { busProvider, launchProvider } from '@/services';
+import { getTodayDateString } from '@/lib/utils';
 
 export async function GET(request: Request) {
   try {
@@ -7,7 +8,7 @@ export async function GET(request: Request) {
     const mode = searchParams.get('mode') || searchParams.get('type') || 'bus';
     const fromCity = searchParams.get('fromCity') || searchParams.get('from') || 'Dhaka';
     const toCity = searchParams.get('toCity') || searchParams.get('to') || (mode === 'launch' ? 'Barishal' : "Cox's Bazar");
-    const journeyDate = searchParams.get('journeyDate') || searchParams.get('date') || '2026-11-20';
+    const journeyDate = searchParams.get('journeyDate') || searchParams.get('date') || getTodayDateString(0);
 
     const vehicleType = (mode === 'launch' ? 'launch' : 'bus') as 'bus' | 'launch';
     let trips = [];

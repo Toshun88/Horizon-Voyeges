@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { hotelProvider } from '@/services';
+import { getTodayDateString } from '@/lib/utils';
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const destination = searchParams.get('destination') || "Cox's Bazar";
-    const checkIn = searchParams.get('checkIn') || '2026-11-20';
-    const checkOut = searchParams.get('checkOut') || '2026-11-22';
+    const checkIn = searchParams.get('checkIn') || getTodayDateString(0);
+    const checkOut = searchParams.get('checkOut') || getTodayDateString(2);
     const guests = parseInt(searchParams.get('guests') || '2', 10);
     const rooms = parseInt(searchParams.get('rooms') || '1', 10);
 

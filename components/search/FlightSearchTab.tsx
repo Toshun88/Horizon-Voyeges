@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useSearchStore } from '@/store/searchStore';
 import { useTranslation } from '@/lib/translations';
+import { getTodayDateString } from '@/lib/utils';
 import AirportSelectModal, { AirportOption } from './AirportSelectModal';
 
 export function FlightSearchTab() {
@@ -28,8 +29,8 @@ export function FlightSearchTab() {
 
   // Multi-City legs support
   const [multiCityLegs, setMultiCityLegs] = useState([
-    { fromAirport: 'DAC', fromCity: 'Dhaka', toAirport: 'CXB', toCity: "Cox's Bazar", departureDate: '2026-11-20' },
-    { fromAirport: 'CXB', fromCity: "Cox's Bazar", toAirport: 'CGP', toCity: 'Chattogram', departureDate: '2026-11-24' },
+    { fromAirport: 'DAC', fromCity: 'Dhaka', toAirport: 'CXB', toCity: "Cox's Bazar", departureDate: getTodayDateString(0) },
+    { fromAirport: 'CXB', fromCity: "Cox's Bazar", toAirport: 'CGP', toCity: 'Chattogram', departureDate: getTodayDateString(4) },
   ]);
   const [activeLegIndex, setActiveLegIndex] = useState<number>(0);
 

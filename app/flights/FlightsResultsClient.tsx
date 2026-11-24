@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { FlightResult } from '@/services/interfaces';
 import { useTranslation } from '@/lib/translations';
-import { formatPrice, formatDuration } from '@/lib/utils';
+import { formatPrice, formatDuration, getTodayDateString } from '@/lib/utils';
 import { useBookingStore } from '@/store/bookingStore';
 import { useSearchStore } from '@/store/searchStore';
 import { useAuthStore } from '@/store/authStore';
@@ -43,7 +43,7 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
 
   const fromCode = searchParams.get('from') || flightSearch.fromAirport || 'DAC';
   const toCode = searchParams.get('to') || flightSearch.toAirport || 'CXB';
-  const departureDate = searchParams.get('departureDate') || flightSearch.departureDate || '2026-11-20';
+  const departureDate = searchParams.get('departureDate') || flightSearch.departureDate || getTodayDateString(0);
   const tripType = (searchParams.get('tripType') as any) || flightSearch.tripType || 'oneWay';
   const cabinClass = (searchParams.get('cabinClass') as any) || flightSearch.cabinClass || 'ECONOMY';
   const adults = parseInt(searchParams.get('adults') || '1', 10);
@@ -180,7 +180,7 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
 
   // Generate 7 flexible days bar
   const flexibleDays = useMemo(() => {
-    const base = new Date(departureDate || '2026-11-20');
+    const base = new Date(departureDate || getTodayDateString(0));
     return [-3, -2, -1, 0, 1, 2, 3].map((offset) => {
       const d = new Date(base);
       d.setDate(base.getDate() + offset);

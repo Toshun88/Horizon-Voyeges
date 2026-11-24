@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Plane, ArrowRight, Clock, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getTodayDateString } from '@/lib/utils';
 import { useSearchStore } from '@/store/searchStore';
 
 const DOMESTIC_ROUTES = [
@@ -50,7 +50,7 @@ export function PopularFlights() {
       to: route.toCode,
       fromCity: route.fromCity,
       toCity: route.toCity,
-      departureDate: '2026-11-20',
+      departureDate: getTodayDateString(1),
       adults: '1',
       children: '0',
       infants: '0',

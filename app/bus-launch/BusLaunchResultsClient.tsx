@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { BusLaunchTrip } from '@/services/interfaces';
 import { useTranslation } from '@/lib/translations';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getTodayDateString } from '@/lib/utils';
 import { useBookingStore } from '@/store/bookingStore';
 import { APP_CONFIG } from '@/lib/constants';
 
@@ -48,7 +48,7 @@ export function BusLaunchResultsClient({ initialTrips = [] }: BusLaunchResultsCl
     searchParams.get('toCity') ||
     (vehicleTypeParam === 'launch' ? 'Barishal' : "Cox's Bazar");
   const dateParam =
-    searchParams.get('date') || searchParams.get('journeyDate') || '2026-11-20';
+    searchParams.get('date') || searchParams.get('journeyDate') || getTodayDateString(0);
 
   const [loading, setLoading] = useState(initialTrips.length === 0);
   const [trips, setTrips] = useState<BusLaunchTrip[]>(initialTrips);

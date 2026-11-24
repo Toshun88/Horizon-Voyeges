@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { TrainService } from '@/services/train/trainService';
+import { getTodayDateString } from '@/lib/utils';
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const fromStation = searchParams.get('from') || searchParams.get('fromStation') || 'Dhaka';
     const toStation = searchParams.get('to') || searchParams.get('toStation') || 'Chattogram';
-    const journeyDate = searchParams.get('date') || searchParams.get('journeyDate') || '2026-11-20';
+    const journeyDate = searchParams.get('date') || searchParams.get('journeyDate') || getTodayDateString(0);
     const seatClass = searchParams.get('class') || searchParams.get('seatClass') || undefined;
 
     const trains = await TrainService.searchTrains({

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getTodayDateString } from '@/lib/utils';
 
 export type SearchTabType =
   | 'flights'
@@ -86,7 +87,7 @@ export const useSearchStore = create<GlobalSearchState>((set) => ({
     fromCity: 'Dhaka',
     toAirport: 'CXB',
     toCity: "Cox's Bazar",
-    departureDate: '2026-11-20',
+    departureDate: getTodayDateString(0),
     adults: 1,
     children: 0,
     infants: 0,
@@ -107,8 +108,8 @@ export const useSearchStore = create<GlobalSearchState>((set) => ({
 
   hotelSearch: {
     destination: "Cox's Bazar",
-    checkIn: '2026-11-20',
-    checkOut: '2026-11-22',
+    checkIn: getTodayDateString(0),
+    checkOut: getTodayDateString(2),
     rooms: 1,
     guests: 2,
   },
@@ -117,7 +118,7 @@ export const useSearchStore = create<GlobalSearchState>((set) => ({
 
   holidaySearch: {
     destination: 'Sajek Valley',
-    month: 'November 2026',
+    month: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
     budgetRange: 'BDT 5,000 - 15,000',
   },
   setHolidaySearch: (patch) =>
@@ -135,7 +136,7 @@ export const useSearchStore = create<GlobalSearchState>((set) => ({
     vehicleType: 'bus',
     fromCity: 'Dhaka',
     toCity: "Cox's Bazar",
-    journeyDate: '2026-11-20',
+    journeyDate: getTodayDateString(0),
   },
   setBusLaunchSearch: (patch) =>
     set((state) => ({ busLaunchSearch: { ...state.busLaunchSearch, ...patch } })),
@@ -143,7 +144,7 @@ export const useSearchStore = create<GlobalSearchState>((set) => ({
   trainSearch: {
     fromStation: 'Dhaka (Kamalapur)',
     toStation: 'Chattogram',
-    journeyDate: '2026-11-20',
+    journeyDate: getTodayDateString(0),
     seatClass: 'ALL',
   },
   setTrainSearch: (patch) =>

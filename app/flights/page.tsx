@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import FlightsResultsClient from './FlightsResultsClient';
 import { flightProvider } from '@/services';
 import type { FlightResult } from '@/services/interfaces';
+import { getTodayDateString } from '@/lib/utils';
 
 export const metadata = {
   title: 'Flight Results & Air Ticket Booking | Horizon Voyages',
@@ -16,7 +17,7 @@ export default async function FlightsPage({
   const params = await searchParams;
   const fromCode = params.from || 'DAC';
   const toCode = params.to || 'CXB';
-  const departureDate = params.departureDate || '2026-11-20';
+  const departureDate = params.departureDate || getTodayDateString(0);
   const tripType = (params.tripType as any) || 'oneWay';
   const cabinClass = (params.cabinClass as any) || 'ECONOMY';
   const adults = parseInt(params.adults || '1', 10);

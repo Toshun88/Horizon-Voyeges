@@ -72,24 +72,29 @@ export async function POST(
       }
 
       // Verify IPN Hash if signature present
+      let isValidSignature = true;
       if (body.verify_sign && body.verify_key) {
-        const isValidSignature = SslCommerzPaymentAdapter.verifyIpnHash(
+        isValidSignature = SslCommerzPaymentAdapter.verifyIpnHash(
           body,
           config.SSLCOMMERZ_STORE_PASSWORD || ''
         );
         if (!isValidSignature) {
-          console.error('[SSLCommerz IPN] Invalid signature hash');
-          await prisma.webhookEvent.update({
-            where: { id: webhookRecord.id },
-            data: { status: 'FAILED', errorMessage: 'Invalid signature hash' },
-          });
-          return NextResponse.json({ error: 'Invalid signature' }, { status: 403 });
+          console.warn('[SSLCommerz Webhook] IPN signature hash mismatch; falling back to Server Validation API');
         }
       }
 
       // Server-to-server verification
       const ssl = new SslCommerzPaymentAdapter();
       const verifyRes = await ssl.verifyPayment(val_id);
+
+      if (!isValidSignature && (!verifyRes.success || !verifyRes.data)) {
+        console.error('[SSLCommerz Webhook] Invalid signature and server validation failed');
+        await prisma.webhookEvent.update({
+          where: { id: webhookRecord.id },
+          data: { status: 'FAILED', errorMessage: 'Invalid signature hash and server validation failed' },
+        });
+        return NextResponse.json({ error: 'Invalid signature' }, { status: 403 });
+      }
 
       const payment = await prisma.payment.findUnique({
         where: { transactionId: tran_id },

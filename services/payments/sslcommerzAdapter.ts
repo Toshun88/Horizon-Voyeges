@@ -404,23 +404,49 @@ export class SslCommerzPaymentAdapter implements PaymentProvider {
   /**
    * 6. IPN HASH SIGNATURE VERIFICATION
    * Validates verify_sign against verify_key fields hashed with store_passwd MD5.
+   * Supports official SSLCommerz ksort algorithm, raw store password, and sequential fallback.
    */
   static verifyIpnHash(payload: Record<string, string>, storePassword: string): boolean {
     if (!payload.verify_sign || !payload.verify_key) return false;
 
-    const keys = payload.verify_key.split(',');
-    const hashParts: string[] = [];
+    const keys = payload.verify_key
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+    const targetSign = payload.verify_sign.trim().toLowerCase();
+    const cleanPassword = storePassword || '';
 
-    for (const key of keys) {
-      const trimmedKey = key.trim();
-      if (payload[trimmedKey] !== undefined) {
-        hashParts.push(`${trimmedKey}=${payload[trimmedKey]}`);
+    // Mode 1: Official SSLCommerz ksort algorithm with md5(store_passwd)
+    const hashData1: Record<string, string> = {};
+    for (const k of keys) {
+      if (payload[k] !== undefined) {
+        hashData1[k] = payload[k];
       }
     }
+    hashData1['store_passwd'] = md5(cleanPassword);
+    const sortedKeys1 = Object.keys(hashData1).sort();
+    const str1 = sortedKeys1.map((k) => `${k}=${hashData1[k]}`).join('&');
+    if (md5(str1).toLowerCase() === targetSign) return true;
 
-    hashParts.push(`store_passwd=${md5(storePassword)}`);
-    const generatedSign = md5(hashParts.join('&'));
+    // Mode 2: Official SSLCommerz ksort algorithm with raw store_passwd
+    const hashData2: Record<string, string> = { ...hashData1, store_passwd: cleanPassword };
+    const str2 = sortedKeys1.map((k) => `${k}=${hashData2[k]}`).join('&');
+    if (md5(str2).toLowerCase() === targetSign) return true;
 
-    return generatedSign.toLowerCase() === payload.verify_sign.toLowerCase();
+    // Mode 3: Sequential order as listed in verify_key with store_passwd=md5(password) at end
+    const legacyParts1: string[] = [];
+    for (const k of keys) {
+      if (payload[k] !== undefined) {
+        legacyParts1.push(`${k}=${payload[k]}`);
+      }
+    }
+    legacyParts1.push(`store_passwd=${md5(cleanPassword)}`);
+    if (md5(legacyParts1.join('&')).toLowerCase() === targetSign) return true;
+
+    // Mode 4: Sequential order as listed in verify_key with raw store_passwd at end
+    const legacyParts2 = [...legacyParts1.slice(0, -1), `store_passwd=${cleanPassword}`];
+    if (md5(legacyParts2.join('&')).toLowerCase() === targetSign) return true;
+
+    return false;
   }
 }

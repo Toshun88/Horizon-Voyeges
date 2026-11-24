@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import type { HotelResult, HotelRoomResult } from '@/services/interfaces';
 import { useTranslation } from '@/lib/translations';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getTodayDateString } from '@/lib/utils';
 import { useBookingStore } from '@/store/bookingStore';
 import { useAuthStore } from '@/store/authStore';
 import { CheckoutAuthModal } from '@/components/auth/CheckoutAuthModal';
@@ -44,8 +44,8 @@ export function HotelDetailClient({
     hotel.rooms[0] || ({} as HotelRoomResult)
   );
 
-  const [checkIn, setCheckIn] = useState('2026-11-20');
-  const [checkOut, setCheckOut] = useState('2026-11-22');
+  const [checkIn, setCheckIn] = useState(() => getTodayDateString(0));
+  const [checkOut, setCheckOut] = useState(() => getTodayDateString(2));
   const [roomsCount, setRoomsCount] = useState(1);
   const [guestsCount, setGuestsCount] = useState(2);
 

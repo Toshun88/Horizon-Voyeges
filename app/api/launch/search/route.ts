@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { LaunchService } from '@/services/launch/launchService';
+import { getTodayDateString } from '@/lib/utils';
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const fromCity = searchParams.get('from') || searchParams.get('fromCity') || 'Dhaka';
     const toCity = searchParams.get('to') || searchParams.get('toCity') || 'Barishal';
-    const journeyDate = searchParams.get('date') || searchParams.get('journeyDate') || '2026-11-20';
+    const journeyDate = searchParams.get('date') || searchParams.get('journeyDate') || getTodayDateString(0);
     const cabinClass = searchParams.get('cabinClass') || undefined;
 
     const voyages = await LaunchService.searchLaunches({

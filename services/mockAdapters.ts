@@ -22,7 +22,7 @@ import {
   TrainSearchResult,
   StorageProvider,
 } from './interfaces';
-import { generatePnr } from '@/lib/utils';
+import { generatePnr, getTodayDateString } from '@/lib/utils';
 
 // Helper to simulate network latency between min and max ms
 function sleep(minMs = 350, maxMs = 700): Promise<void> {
@@ -77,7 +77,7 @@ export class MockFlightProvider implements FlightProvider {
     ];
 
     const results: FlightResult[] = [];
-    const dateSeed = hashString(params.departureDate || '2026-11-20');
+    const dateSeed = hashString(params.departureDate || getTodayDateString(0));
     const isDomestic = fromAirport?.isDomestic && toAirport?.isDomestic;
 
     const baseFares = isDomestic ? [3800, 4200, 4500, 4900, 5200] : [24000, 31000, 37500, 42000, 48000];
@@ -160,7 +160,7 @@ export class MockFlightProvider implements FlightProvider {
     const flights = await this.searchFlights({
       from: 'DAC',
       to: 'CXB',
-      departureDate: '2026-11-20',
+      departureDate: getTodayDateString(0),
       tripType: 'oneWay',
       adults: 1,
       children: 0,

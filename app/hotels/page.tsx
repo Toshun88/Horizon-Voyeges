@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import HotelsResultsClient from './HotelsResultsClient';
 import { hotelProvider } from '@/services';
 import type { HotelResult } from '@/services/interfaces';
+import { getTodayDateString } from '@/lib/utils';
 
 export const metadata = {
   title: 'Hotel & Resort Booking Bangladesh | Cox\'s Bazar, Sylhet, Sajek | Horizon Voyages',
@@ -15,8 +16,8 @@ export default async function HotelsPage({
 }) {
   const params = await searchParams;
   const destination = params.destination || "Cox's Bazar";
-  const checkIn = params.checkIn || '2026-11-20';
-  const checkOut = params.checkOut || '2026-11-22';
+  const checkIn = params.checkIn || getTodayDateString(0);
+  const checkOut = params.checkOut || getTodayDateString(2);
   const guests = parseInt(params.guests || '2', 10);
   const rooms = parseInt(params.rooms || '1', 10);
 
