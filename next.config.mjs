@@ -3,8 +3,22 @@ const nextConfig = {
   reactStrictMode: true,
   compress: true,
   poweredByHeader: false,
+  serverExternalPackages: ['@prisma/client', 'prisma'],
+  onDemandEntries: {
+    // Keep active dev routes warm without exhausting RAM on 8GB machines
+    maxInactiveAge: 3 * 60 * 1000,
+    pagesBufferLength: 6,
+  },
   experimental: {
-    optimizePackageImports: ['lucide-react', 'date-fns', 'clsx', 'tailwind-merge'],
+    optimizePackageImports: [
+      'lucide-react',
+      'date-fns',
+      'clsx',
+      'tailwind-merge',
+      'zustand',
+      'zod',
+      'react-hook-form',
+    ],
   },
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,

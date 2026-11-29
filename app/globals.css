@@ -67,6 +67,11 @@
   contain-intrinsic-size: 0 320px;
 }
 
+.contain-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 480px;
+}
+
 /* Touch targets for budget Android / mobile screens (min 44px) */
 @media (max-width: 640px) {
   button:not(.inline-icon):not(.compact-btn),

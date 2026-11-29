@@ -19,7 +19,11 @@ coverage
 
 # local database files
 *.db-journal
+*.db-wal
+*.db-shm
 prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
 prisma/*-test.db
 
 # system files

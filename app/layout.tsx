@@ -143,6 +143,10 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${hindSiliguri.variable} overflow-x-hidden max-w-full`}>
+      <head>
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+      </head>
       <body className="font-sans antialiased bg-brand-bg text-brand-navy overflow-x-hidden max-w-full min-h-screen" suppressHydrationWarning>
         <script
           type="application/ld+json"

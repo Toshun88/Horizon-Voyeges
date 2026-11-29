@@ -1,17 +1,24 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { Plane, Building2, Palmtree, FileCheck, Bus, Ship, Train } from 'lucide-react';
 import { useSearchStore, SearchTabType } from '@/store/searchStore';
 import { useTranslation } from '@/lib/translations';
 import FlightSearchTab from './FlightSearchTab';
-import HotelSearchTab from './HotelSearchTab';
-import HolidaySearchTab from './HolidaySearchTab';
-import VisaSearchTab from './VisaSearchTab';
-import BusSearchTab from './BusSearchTab';
-import LaunchSearchTab from './LaunchSearchTab';
-import TrainSearchTab from './TrainSearchTab';
-import BusLaunchSearchTab from './BusLaunchSearchTab';
+
+const TabSkeleton = () => (
+  <div className="h-36 w-full rounded-xl bg-slate-100/80 animate-pulse" />
+);
+
+// Lazy-load non-default search tabs on demand so initial homepage compile & JS payload stay minimal
+const HotelSearchTab = dynamic(() => import('./HotelSearchTab'), { loading: TabSkeleton });
+const HolidaySearchTab = dynamic(() => import('./HolidaySearchTab'), { loading: TabSkeleton });
+const VisaSearchTab = dynamic(() => import('./VisaSearchTab'), { loading: TabSkeleton });
+const BusSearchTab = dynamic(() => import('./BusSearchTab'), { loading: TabSkeleton });
+const LaunchSearchTab = dynamic(() => import('./LaunchSearchTab'), { loading: TabSkeleton });
+const TrainSearchTab = dynamic(() => import('./TrainSearchTab'), { loading: TabSkeleton });
+const BusLaunchSearchTab = dynamic(() => import('./BusLaunchSearchTab'), { loading: TabSkeleton });
 
 export function SearchCard() {
   const { activeTab, setActiveTab } = useSearchStore();

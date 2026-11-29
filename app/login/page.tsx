@@ -19,7 +19,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/lib/translations';
 import Logo from '@/components/ui/Logo';
 import { OtpSixBoxInput } from '@/components/auth/OtpSixBoxInput';
-import { evaluatePasswordStrength } from '@/lib/auth/password';
+import { evaluatePasswordStrength } from '@/lib/auth/passwordStrength';
 
 function LoginContent() {
   const router = useRouter();

@@ -1,5 +1,8 @@
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import zlib from 'zlib';
 import { PrismaClient } from '@prisma/client';
-import { GZIPPED_DEV_DB_BASE64 } from './dbBundle';
 
 /**
  * Serverless SQLite Database Initializer
@@ -9,12 +12,10 @@ import { GZIPPED_DEV_DB_BASE64 } from './dbBundle';
  * permissions or create write-ahead/rollback journals in a read-only directory (giving SQLite Error code 14).
  *
  * To solve this permanently:
- * 1. If running in a serverless environment (Netlify, AWS Lambda, Vercel), we ensure
- *    the database exists in the writable OS temp directory (`/tmp/horizon_dev.db`).
- * 2. If it does not exist in `/tmp`, we instantly decompress the embedded pre-seeded
- *    database template (`GZIPPED_DEV_DB_BASE64`) into `/tmp/horizon_dev.db`.
- * 3. We initialize PrismaClient targeting the writable absolute path `file:/tmp/horizon_dev.db`.
- * 4. In local development (Windows / macOS / Linux), it points directly to the absolute path of `prisma/dev.db`.
+ * 1. In production serverless environments (Netlify, AWS Lambda, Vercel), we lazily load
+ *    `./dbBundle` only when needed so local `next dev` never compiles/bundles the 700KB+ base64 file.
+ * 2. If `/tmp/horizon_dev.db` does not exist, we decompress the embedded pre-seeded database into `/tmp`.
+ * 3. In local development (Windows / macOS / Linux), it points directly to `prisma/dev.db`.
  */
 function resolveDatabaseUrl(): string {
   if (typeof window !== 'undefined') {
@@ -27,14 +28,6 @@ function resolveDatabaseUrl(): string {
     return explicitUrl;
   }
 
-  // Safely dynamic-require Node modules so Next.js webpack never tries to bundle them on the client
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const req = typeof __non_webpack_require__ !== 'undefined' ? __non_webpack_require__ : eval('require');
-  const fs = req('fs');
-  const path = req('path');
-  const os = req('os');
-  const zlib = req('zlib');
-
   const isServerless = Boolean(
     process.env.NETLIFY ||
     process.env.AWS_LAMBDA_FUNCTION_NAME ||
@@ -43,7 +36,8 @@ function resolveDatabaseUrl(): string {
     (process.env.NODE_ENV === 'production' && !process.platform.startsWith('win'))
   );
 
-  if (isServerless) {
+  // Dead-code eliminated in `next dev` so 708KB lib/dbBundle.ts is NEVER compiled during local dev
+  if (process.env.NODE_ENV === 'production' && isServerless) {
     const tmpDir = os.tmpdir();
     try {
       fs.mkdirSync(tmpDir, { recursive: true });
@@ -56,6 +50,8 @@ function resolveDatabaseUrl(): string {
     if (!fs.existsSync(targetDbPath) || fs.statSync(targetDbPath).size === 0) {
       try {
         console.log(`[Database] Initializing serverless SQLite database in ${targetDbPath}...`);
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { GZIPPED_DEV_DB_BASE64 } = require('./dbBundle') as { GZIPPED_DEV_DB_BASE64: string };
         const decompressed = zlib.gunzipSync(Buffer.from(GZIPPED_DEV_DB_BASE64, 'base64'));
         fs.writeFileSync(targetDbPath, decompressed);
         try {
@@ -93,8 +89,6 @@ function resolveDatabaseUrl(): string {
 
   return process.env.DATABASE_URL || 'file:./prisma/dev.db';
 }
-
-declare const __non_webpack_require__: NodeRequire | undefined;
 
 const activeDatasourceUrl = resolveDatabaseUrl();
 

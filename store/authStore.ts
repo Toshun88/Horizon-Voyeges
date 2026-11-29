@@ -25,6 +25,7 @@ interface AuthState {
   user: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  hasHydrated: boolean;
   unlinkedGuestBookingsCount: number;
   wishlist: string[];
   inactivityWarning: boolean;
@@ -133,12 +134,20 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
     });
 
-    // Activity tracking listeners for inactivity watchdog
+    // Activity tracking listeners for inactivity watchdog (throttled to avoid per-scroll main-thread overhead)
+    let lastActivityReset = 0;
+    const ACTIVITY_THROTTLE_MS = 15_000;
     const registerActivity = () => {
-      if (get().isAuthenticated) {
-        if (get().inactivityWarning) {
-          set({ inactivityWarning: false });
-        }
+      if (!get().isAuthenticated) return;
+      const now = Date.now();
+      if (get().inactivityWarning) {
+        set({ inactivityWarning: false });
+        lastActivityReset = now;
+        scheduleInactivityWatchdog();
+        return;
+      }
+      if (now - lastActivityReset >= ACTIVITY_THROTTLE_MS) {
+        lastActivityReset = now;
         scheduleInactivityWatchdog();
       }
     };
@@ -159,6 +168,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     user: null,
     isAuthenticated: false,
     isLoading: false,
+    hasHydrated: false,
     unlinkedGuestBookingsCount: 0,
     wishlist: ['sayeman-beach-resort', 'coxs-bazar-3d2n-romantic-beach-escapade'],
     inactivityWarning: false,
@@ -169,6 +179,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         isAuthenticated: !!user,
         unlinkedGuestBookingsCount: unlinkedCount,
         isLoading: false,
+        hasHydrated: !user,
       });
       if (user) {
         scheduleInactivityWatchdog();
@@ -181,6 +192,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         isAuthenticated: true,
         unlinkedGuestBookingsCount: unlinkedCount,
         inactivityWarning: false,
+        hasHydrated: !!user?.primaryTraveler,
       });
       scheduleInactivityWatchdog();
       if (broadcast) {
@@ -196,7 +208,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         // ignore network error
       }
       useBookingStore.getState().resetBooking();
-      set({ user: null, isAuthenticated: false, unlinkedGuestBookingsCount: 0, inactivityWarning: false });
+      set({ user: null, isAuthenticated: false, hasHydrated: true, unlinkedGuestBookingsCount: 0, inactivityWarning: false });
 
       if (broadcast) {
         broadcastAuthEvent({ type: 'LOGOUT' });
@@ -204,7 +216,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     hydrateSession: async () => {
-      set({ isLoading: true });
+      set({ isLoading: true, hasHydrated: true });
       try {
         const res = await fetch('/api/auth/me', { cache: 'no-store' });
         const data = await res.json();
@@ -214,10 +226,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
             isAuthenticated: true,
             unlinkedGuestBookingsCount: data.unlinkedGuestBookingsCount || 0,
             isLoading: false,
+            hasHydrated: true,
           });
           scheduleInactivityWatchdog();
         } else {
-          set({ user: null, isAuthenticated: false, isLoading: false, inactivityWarning: false });
+          set({ user: null, isAuthenticated: false, isLoading: false, hasHydrated: true, inactivityWarning: false });
           clearInactivityTimers();
         }
       } catch {

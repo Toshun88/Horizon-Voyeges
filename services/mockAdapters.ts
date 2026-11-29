@@ -24,8 +24,11 @@ import {
 } from './interfaces';
 import { generatePnr, getTodayDateString } from '@/lib/utils';
 
-// Helper to simulate network latency between min and max ms
+// Helper to optionally simulate network latency only when explicitly enabled via SIMULATE_MOCK_LATENCY=true
 function sleep(minMs = 350, maxMs = 700): Promise<void> {
+  if (process.env.SIMULATE_MOCK_LATENCY !== 'true') {
+    return Promise.resolve();
+  }
   const ms = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

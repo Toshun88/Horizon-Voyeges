@@ -29,7 +29,7 @@ import {
   PaymentChannelConfig,
   PaymentChannelGroup,
 } from '@/lib/payments/channelsConfig';
-import { OFFICE_PAYMENT_CONFIG } from '@/services/payments/officePaymentAdapter';
+import { OFFICE_PAYMENT_CONFIG } from '@/lib/payments/officeConfig';
 
 export function Step3Payment({
   onBack,

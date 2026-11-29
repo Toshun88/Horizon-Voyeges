@@ -9,7 +9,9 @@ export function Analytics() {
   const fbPixelId = process.env.NEXT_PUBLIC_FB_PIXEL_ID;
 
   // Real-User Monitoring (RUM) for Core Web Vitals (LCP, INP, CLS, TTFB)
+  // Skipped in local development to avoid flooding the dev server with beacon requests and route compilations
   useReportWebVitals((metric) => {
+    if (process.env.NODE_ENV !== 'production') return;
     try {
       const payload = JSON.stringify({
         name: metric.name,
@@ -38,21 +40,37 @@ export function Analytics() {
     }
   });
 
-  // Cleanse any legacy service worker or stale caches that could cause hydration mismatches
+  // Cleanse any legacy service worker or stale caches once per browser session during idle time
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const registration of registrations) {
-          registration.unregister();
-        }
-      });
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.sessionStorage.getItem('hv_sw_cleaned')) return;
+      window.sessionStorage.setItem('hv_sw_cleaned', '1');
+    } catch {
+      // sessionStorage may be unavailable
     }
-    if (typeof window !== 'undefined' && 'caches' in window) {
-      caches.keys().then((names) => {
-        for (const name of names) {
-          caches.delete(name);
-        }
-      });
+
+    const cleanup = () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const registration of registrations) {
+            registration.unregister();
+          }
+        }).catch(() => {});
+      }
+      if ('caches' in window) {
+        caches.keys().then((names) => {
+          for (const name of names) {
+            caches.delete(name);
+          }
+        }).catch(() => {});
+      }
+    };
+
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(cleanup, { timeout: 3000 });
+    } else {
+      setTimeout(cleanup, 1500);
     }
   }, []);
 

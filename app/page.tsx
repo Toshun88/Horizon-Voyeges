@@ -12,7 +12,7 @@ import WhyBookWithUs from '@/components/home/WhyBookWithUs';
 import PartnersMarquee from '@/components/home/PartnersMarquee';
 import BlogPreview from '@/components/home/BlogPreview';
 
-// Dynamically import below-the-fold non-critical components
+// Dynamically import far-below-the-fold non-critical components without adding excessive Suspense boundaries
 const ReviewsSlider = dynamic(() => import('@/components/home/ReviewsSlider'), {
   loading: () => <div className="py-14 bg-white h-72 animate-pulse" />,
 });
@@ -133,31 +133,49 @@ export default async function HomePage() {
       <PopularFlights />
 
       {/* 4. Top Hotels & Eco-Resorts */}
-      <TopHotels hotels={formattedHotels} />
+      <div className="contain-section">
+        <TopHotels hotels={formattedHotels} />
+      </div>
 
       {/* 5. Holiday Packages */}
-      <HolidayPackages packages={packages} />
+      <div className="contain-section">
+        <HolidayPackages packages={packages} />
+      </div>
 
       {/* 6. Hajj & Umrah Pilgrimage Banner */}
-      <HajjUmrahBanner />
+      <div className="contain-section">
+        <HajjUmrahBanner />
+      </div>
 
       {/* 7. Visa Assistance Section */}
-      <VisaAssistanceSection />
+      <div className="contain-section">
+        <VisaAssistanceSection />
+      </div>
 
       {/* 8. Why Book With Us */}
-      <WhyBookWithUs />
+      <div className="contain-section">
+        <WhyBookWithUs />
+      </div>
 
       {/* 9. Payment & Airline Partners Marquee */}
-      <PartnersMarquee />
+      <div className="contain-section">
+        <PartnersMarquee />
+      </div>
 
       {/* 10. Verified Reviews Slider (Deferred below fold) */}
-      <ReviewsSlider reviews={reviews} />
+      <div className="contain-section">
+        <ReviewsSlider reviews={reviews} />
+      </div>
 
       {/* 11. Mobile App Download Section (Deferred below fold) */}
-      <AppDownloadSection />
+      <div className="contain-section">
+        <AppDownloadSection />
+      </div>
 
       {/* 12. Blog Preview */}
-      <BlogPreview posts={blogPosts} />
+      <div className="contain-section">
+        <BlogPreview posts={blogPosts} />
+      </div>
     </div>
   );
 }

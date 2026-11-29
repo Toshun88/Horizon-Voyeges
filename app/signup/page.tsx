@@ -23,7 +23,7 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/lib/translations';
 import Logo from '@/components/ui/Logo';
-import { evaluatePasswordStrength } from '@/lib/auth/password';
+import { evaluatePasswordStrength } from '@/lib/auth/passwordStrength';
 
 function SignupContent() {
   const router = useRouter();

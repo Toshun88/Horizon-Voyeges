@@ -156,42 +156,42 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
               <li>
-                <Link href="/about" className="hover:text-brand-orange transition-colors">
+                <Link href="/about" prefetch={false} className="hover:text-brand-orange transition-colors">
                   About Horizon Voyages
                 </Link>
               </li>
               <li>
-                <Link href="/corporate" className="hover:text-brand-orange transition-colors">
+                <Link href="/corporate" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Corporate Travel Desk
                 </Link>
               </li>
               <li>
-                <Link href="/offers" className="hover:text-brand-orange transition-colors">
+                <Link href="/offers" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Bank & bKash Offers
                 </Link>
               </li>
               <li>
-                <Link href="/destinations" className="hover:text-brand-orange transition-colors">
+                <Link href="/destinations" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Destinations Directory
                 </Link>
               </li>
               <li>
-                <Link href="/blog" className="hover:text-brand-orange transition-colors">
+                <Link href="/blog" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Travel Inspiration Blog
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-brand-orange transition-colors">
+                <Link href="/contact" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Contact & Head Office
                 </Link>
               </li>
               <li>
-                <Link href="/manage-booking" className="hover:text-brand-orange transition-colors">
+                <Link href="/manage-booking" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Track Your Booking
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="hover:text-brand-orange transition-colors text-brand-orange font-semibold">
+                <Link href="/admin" prefetch={false} className="hover:text-brand-orange transition-colors text-brand-orange font-semibold">
                   Admin Portal &rarr;
                 </Link>
               </li>
@@ -205,22 +205,22 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
               <li>
-                <Link href="/faq" className="hover:text-brand-orange transition-colors">
+                <Link href="/faq" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Frequently Asked Questions
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-brand-orange transition-colors">
+                <Link href="/terms" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Terms & Conditions
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="hover:text-brand-orange transition-colors">
+                <Link href="/privacy" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Privacy & Data Policy
                 </Link>
               </li>
               <li>
-                <Link href="/refund-policy" className="hover:text-brand-orange transition-colors">
+                <Link href="/refund-policy" prefetch={false} className="hover:text-brand-orange transition-colors">
                   Refund & Cancellation Policy
                 </Link>
               </li>

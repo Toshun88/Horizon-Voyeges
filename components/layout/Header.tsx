@@ -34,7 +34,7 @@ interface HeaderProps {
 export function Header({ onOpenMobileMenu }: HeaderProps) {
   const pathname = usePathname();
   const { t, locale, currency, toggleLocale, toggleCurrency } = useTranslation();
-  const { user, isAuthenticated, logout, hydrateSession } = useAuthStore();
+  const { user, isAuthenticated, hasHydrated, logout, hydrateSession } = useAuthStore();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -43,8 +43,12 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
 
   React.useEffect(() => {
     setMounted(true);
-    hydrateSession();
-  }, [hydrateSession]);
+    // SSR RootLayout already checked the session cookie and initialized auth state.
+    // Only fetch /api/auth/me once for logged-in users to hydrate full primaryTraveler autofill data.
+    if (isAuthenticated && !user?.primaryTraveler && !hasHydrated) {
+      hydrateSession();
+    }
+  }, [isAuthenticated, user?.primaryTraveler, hasHydrated, hydrateSession]);
 
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -94,11 +98,11 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           </div>
 
           <div className="flex items-center gap-4 text-xs">
-            <Link href="/manage-booking" className="hover:text-brand-orange transition-colors">
+            <Link href="/manage-booking" prefetch={false} className="hover:text-brand-orange transition-colors">
               {t('nav.manageBooking')}
             </Link>
             <span className="text-slate-400">|</span>
-            <Link href="/admin" className="hover:text-brand-orange transition-colors flex items-center gap-1">
+            <Link href="/admin" prefetch={false} className="hover:text-brand-orange transition-colors flex items-center gap-1">
               <span>{t('nav.admin')}</span>
             </Link>
           </div>
