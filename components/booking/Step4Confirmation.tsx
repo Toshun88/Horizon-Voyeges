@@ -36,11 +36,14 @@ export function Step4Confirmation({ booking }: { booking: any }) {
       .catch(() => {});
   }, []);
 
-  const bookingRef = booking?.bookingReference || 'HV-894210';
+  const bookingRef = booking?.bookingReference || 'PENDING';
   const bookingType = booking?.bookingType || 'FLIGHT';
-  const totalAmount = booking?.totalAmount || 4925;
-  const guestName = booking?.guestName || 'Tanvir Ahmed';
-  const guestEmail = booking?.guestEmail || 'traveler@horizonvoyages.com';
+  const totalAmount =
+    booking?.totalAmountPaisa && booking.totalAmountPaisa > 0
+      ? Math.round(booking.totalAmountPaisa / 100)
+      : (booking?.totalAmount ?? 0);
+  const guestName = booking?.guestName || 'Valued Traveler';
+  const guestEmail = booking?.guestEmail || '';
   const isPendingIssuance = booking?.ticketingStatus === 'PENDING_OFFICIAL_ISSUANCE';
   const isOffice = booking?.payments?.[0]?.gatewayName === 'OFFICE' || booking?.status === 'PENDING';
 

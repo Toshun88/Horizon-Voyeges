@@ -1,13 +1,64 @@
 import React, { Suspense } from 'react';
-import { BookingStatusClient } from './BookingStatusClient';
+import { BookingStatusClient, InitialBookingStatusData } from './BookingStatusClient';
 import { Loader2 } from 'lucide-react';
+import prisma from '@/lib/prisma';
 
 export const metadata = {
   title: 'Booking Payment Status | Horizon Voyages',
   description: 'Payment status verification and ticket confirmation for Horizon Voyages bookings.',
 };
 
-export default function BookingStatusPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function BookingStatusPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ref?: string; pnr?: string; tran_id?: string; status?: string }>;
+}) {
+  const params = await searchParams;
+  const ref = (params.ref || params.pnr || '').trim();
+  const tranId = (params.tran_id || '').trim();
+
+  let initialBooking: InitialBookingStatusData | null = null;
+
+  if (ref || tranId) {
+    try {
+      const booking = await prisma.booking.findFirst({
+        where: {
+          OR: [
+            ...(ref ? [{ bookingReference: ref.toUpperCase() }] : []),
+            ...(tranId ? [{ payments: { some: { transactionId: tranId } } }] : []),
+          ],
+        },
+        select: {
+          bookingReference: true,
+          totalAmount: true,
+          totalAmountPaisa: true,
+          currency: true,
+          status: true,
+          payments: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: { status: true },
+          },
+        },
+      });
+
+      if (booking) {
+        initialBooking = {
+          bookingReference: booking.bookingReference,
+          totalAmount: booking.totalAmount,
+          totalAmountPaisa: booking.totalAmountPaisa,
+          currency: booking.currency,
+          status: booking.status,
+          paymentStatus: booking.payments[0]?.status || booking.status,
+        };
+      }
+    } catch {
+      initialBooking = null;
+    }
+  }
+
   return (
     <Suspense
       fallback={
@@ -18,7 +69,7 @@ export default function BookingStatusPage() {
         </div>
       }
     >
-      <BookingStatusClient />
+      <BookingStatusClient initialBooking={initialBooking} />
     </Suspense>
   );
 }

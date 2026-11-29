@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -22,74 +22,131 @@ import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
 import { APP_CONFIG } from '@/lib/constants';
 
-export function BookingStatusClient() {
+export interface InitialBookingStatusData {
+  bookingReference: string;
+  totalAmount: number;
+  totalAmountPaisa?: number;
+  currency?: string;
+  status?: string;
+  paymentStatus?: string;
+}
+
+function mapServerStatusToUi(status?: string | null): string | null {
+  if (!status) return null;
+  const upper = status.toUpperCase();
+  if (upper === 'PAID' || upper === 'CONFIRMED') return 'success';
+  if (upper === 'FAILED') return 'failed';
+  if (upper === 'CANCELLED') return 'cancelled';
+  return null;
+}
+
+export function BookingStatusClient({
+  initialBooking = null,
+}: {
+  initialBooking?: InitialBookingStatusData | null;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { locale, currency } = useTranslation();
   const isBn = locale === 'bn';
 
   const refParam = searchParams.get('ref') || searchParams.get('pnr') || '';
-  const initialStatus = (searchParams.get('status') || 'pending').toLowerCase();
+  const urlStatus = (searchParams.get('status') || 'pending').toLowerCase();
   const tranIdParam = searchParams.get('tran_id') || '';
   const reasonParam = searchParams.get('reason') || '';
 
-  const [currentStatus, setCurrentStatus] = useState<string>(initialStatus);
-  const [bookingData, setBookingData] = useState<any | null>(null);
-  const [polling, setPolling] = useState(initialStatus === 'pending' || initialStatus === 'unknown');
-  const [pollCount, setPollCount] = useState(0);
+  const resolvedInitialStatus =
+    mapServerStatusToUi(initialBooking?.paymentStatus) ||
+    mapServerStatusToUi(initialBooking?.status) ||
+    urlStatus;
 
-  // Poll server for status updates if pending
+  const isInitiallyPending =
+    resolvedInitialStatus === 'pending' || resolvedInitialStatus === 'unknown';
+
+  const [currentStatus, setCurrentStatus] = useState<string>(resolvedInitialStatus);
+  const [bookingData, setBookingData] = useState<any | null>(initialBooking);
+  const [polling, setPolling] = useState<boolean>(isInitiallyPending);
+  const [pollCount, setPollCount] = useState(0);
+  const pollCountRef = useRef(0);
+
+  // Fetch status once if bookingData wasn't hydrated by SSR, and poll only while pending
   useEffect(() => {
-    let interval: any = null;
+    if (!refParam && !tranIdParam) return;
+    if (!polling && bookingData) return;
+
+    let cancelled = false;
+    let interval: ReturnType<typeof setInterval> | null = null;
 
     const checkStatus = async () => {
-      if (!refParam && !tranIdParam) return;
-
+      if (cancelled) return;
       try {
         const res = await fetch(
           `/api/payments/status?ref=${encodeURIComponent(refParam)}&tran_id=${encodeURIComponent(tranIdParam)}`
         );
         const data = await res.json();
+        if (cancelled) return;
 
         if (data.success) {
           if (data.booking) {
             setBookingData(data.booking);
+          } else if (typeof data.totalAmount === 'number') {
+            setBookingData((prev: any) => ({
+              ...prev,
+              bookingReference: data.bookingReference || refParam,
+              totalAmount: data.totalAmount,
+              currency: data.currency,
+            }));
           }
 
           if (data.paymentStatus === 'PAID' || data.status === 'PAID') {
             setCurrentStatus('success');
             setPolling(false);
+            if (interval) clearInterval(interval);
           } else if (data.paymentStatus === 'FAILED' || data.status === 'FAILED') {
             setCurrentStatus('failed');
             setPolling(false);
+            if (interval) clearInterval(interval);
           } else if (data.paymentStatus === 'CANCELLED' || data.status === 'CANCELLED') {
             setCurrentStatus('cancelled');
             setPolling(false);
+            if (interval) clearInterval(interval);
           }
         }
       } catch {
         // Keep polling on transient network glitches
       } finally {
-        setPollCount((prev) => prev + 1);
+        if (!cancelled) {
+          pollCountRef.current += 1;
+          setPollCount(pollCountRef.current);
+          if (pollCountRef.current >= 25) {
+            setPolling(false);
+            if (interval) clearInterval(interval);
+          }
+        }
       }
     };
 
-    // Initial check
     checkStatus();
 
-    if (polling && pollCount < 25) {
+    if (polling) {
       interval = setInterval(checkStatus, 2500);
-    } else if (pollCount >= 25) {
-      setPolling(false);
     }
 
     return () => {
+      cancelled = true;
       if (interval) clearInterval(interval);
     };
-  }, [refParam, tranIdParam, polling, pollCount]);
+  }, [refParam, tranIdParam, polling]);
 
   const pnr = bookingData?.bookingReference || refParam || 'HV-PENDING';
-  const amount = bookingData?.totalAmount || 0;
+  const resolvedAmount: number | null =
+    bookingData != null
+      ? bookingData.totalAmountPaisa && bookingData.totalAmountPaisa > 0
+        ? Math.round(bookingData.totalAmountPaisa / 100)
+        : typeof bookingData.totalAmount === 'number'
+        ? bookingData.totalAmount
+        : null
+      : null;
 
   return (
     <div className="min-h-screen bg-brand-bg py-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
@@ -132,7 +189,14 @@ export function BookingStatusClient() {
                   {isBn ? 'মোট পরিশোধিত' : 'Total Paid'}
                 </p>
                 <p className="text-lg font-black text-brand-orange">
-                  {formatPrice(amount || 4608, currency, locale)}
+                  {resolvedAmount !== null ? (
+                    formatPrice(resolvedAmount, currency, locale)
+                  ) : (
+                    <span
+                      aria-label="Loading paid amount"
+                      className="inline-block h-6 w-20 bg-slate-200 rounded animate-pulse align-middle"
+                    />
+                  )}
                 </p>
               </div>
             </div>
