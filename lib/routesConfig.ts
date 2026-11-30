@@ -50,6 +50,7 @@ export const ROUTE_CLASSES = {
     '/api/crm/inbox/webhook/',
     '/api/planner/',
     '/api/trips/share/',
+    '/api/trips/preview/export',
   ],
 
   // Stateful booking, holding, paying, and account actions that strictly require an active authenticated user
@@ -119,10 +120,11 @@ export function isPublicPath(pathname: string): boolean {
  * Checks if a pathname strictly requires a logged-in user
  */
 export function isAuthRequiredPath(pathname: string): boolean {
-  // Exclude intent creation and verified legacy guest lookup and public shared trips
+  // Exclude intent creation, verified legacy guest lookup, public shared trips, and stateless preview PDF export
   if (
     pathname === '/api/booking/intent' ||
     pathname === '/api/bookings/lookup' ||
+    pathname === '/api/trips/preview/export' ||
     pathname.startsWith('/api/trips/share/')
   ) {
     return false;

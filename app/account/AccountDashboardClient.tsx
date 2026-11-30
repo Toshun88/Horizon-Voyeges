@@ -854,7 +854,7 @@ export function AccountDashboardClient({
                           </div>
 
                           <Link
-                            href="/planner"
+                            href={`/planner?tripId=${trip.id}`}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold transition-all shadow-2xs"
                           >
                             <span>Open Planner</span>

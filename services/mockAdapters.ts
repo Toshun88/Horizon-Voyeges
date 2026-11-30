@@ -201,14 +201,17 @@ export class MockHotelProvider implements HotelProvider {
       include: { rooms: true },
     });
 
-    const filtered = hotels.filter(
-      (h) =>
-        h.name.toLowerCase().includes(dest) ||
-        h.city.toLowerCase().includes(dest) ||
-        h.area.toLowerCase().includes(dest) ||
-        dest === '' ||
-        dest === 'all'
-    );
+    const destTokens = dest
+      .split(/[\s,&/()-]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 3 && !['the', 'and', 'valley', 'island', 'umrah', 'city'].includes(t));
+
+    const filtered = hotels.filter((h) => {
+      if (dest === '' || dest === 'all') return true;
+      const haystack = `${h.name} ${h.city} ${h.area} ${h.location}`.toLowerCase();
+      if (haystack.includes(dest)) return true;
+      return destTokens.some((tok) => haystack.includes(tok));
+    });
 
     const targetList = filtered.length > 0 ? filtered : hotels;
 
@@ -637,6 +640,119 @@ export class MockNotificationProvider implements NotificationProvider {
 export class MockTrainProvider implements TrainProvider {
   async searchTrains(params: TrainSearchParams): Promise<TrainSearchResult[]> {
     await sleep(200, 400);
+    const toNorm = (params.toStationCode || '').toLowerCase();
+
+    if (toNorm.includes('sylhet') || toNorm.includes('sreemangal') || toNorm.includes('syl')) {
+      return [
+        {
+          trainNumber: '709',
+          trainName: 'Parabat Express',
+          origin: 'Dhaka (Kamalapur)',
+          destination: 'Sylhet',
+          departureTime: '06:20',
+          arrivalTime: '13:00',
+          runningDays: ['Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday'],
+          classes: [
+            { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 719, vatBDT: 108, availableSeats: 38 },
+            { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 375, vatBDT: 0, availableSeats: 112 },
+          ],
+          source: 'official',
+          lastVerifiedAt: '2026-11-16T00:00:00Z',
+        },
+        {
+          trainNumber: '773',
+          trainName: 'Kalni Express',
+          origin: 'Dhaka (Kamalapur)',
+          destination: 'Sylhet',
+          departureTime: '14:55',
+          arrivalTime: '21:30',
+          runningDays: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+          classes: [
+            { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 719, vatBDT: 108, availableSeats: 42 },
+            { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 375, vatBDT: 0, availableSeats: 96 },
+          ],
+          source: 'official',
+          lastVerifiedAt: '2026-11-16T00:00:00Z',
+        },
+      ];
+    }
+
+    if (toNorm.includes('cox')) {
+      return [
+        {
+          trainNumber: '813',
+          trainName: "Cox's Bazar Express",
+          origin: 'Dhaka (Kamalapur)',
+          destination: "Cox's Bazar",
+          departureTime: '22:30',
+          arrivalTime: '06:45',
+          runningDays: ['Daily'],
+          classes: [
+            { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 1325, vatBDT: 199, availableSeats: 62 },
+            { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 695, vatBDT: 0, availableSeats: 140 },
+            { className: 'AC Berth', classCode: 'AC_B', fareBDT: 2380, vatBDT: 357, availableSeats: 18 },
+          ],
+          source: 'official',
+          lastVerifiedAt: '2026-11-16T00:00:00Z',
+        },
+        {
+          trainNumber: '815',
+          trainName: 'Parjotak Express',
+          origin: 'Dhaka (Kamalapur)',
+          destination: "Cox's Bazar",
+          departureTime: '06:15',
+          arrivalTime: '14:40',
+          runningDays: ['Monday', 'Tuesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+          classes: [
+            { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 1325, vatBDT: 199, availableSeats: 54 },
+            { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 695, vatBDT: 0, availableSeats: 118 },
+          ],
+          source: 'official',
+          lastVerifiedAt: '2026-11-16T00:00:00Z',
+        },
+      ];
+    }
+
+    if (toNorm.includes('khulna') || toNorm.includes('sundarban')) {
+      return [
+        {
+          trainNumber: '725',
+          trainName: 'Sundarban Express',
+          origin: 'Dhaka (Kamalapur)',
+          destination: 'Khulna',
+          departureTime: '08:15',
+          arrivalTime: '15:50',
+          runningDays: ['Daily'],
+          classes: [
+            { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 955, vatBDT: 143, availableSeats: 44 },
+            { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 500, vatBDT: 0, availableSeats: 110 },
+          ],
+          source: 'official',
+          lastVerifiedAt: '2026-11-16T00:00:00Z',
+        },
+      ];
+    }
+
+    if (toNorm.includes('rajshahi')) {
+      return [
+        {
+          trainNumber: '791',
+          trainName: 'Banalata Express',
+          origin: 'Dhaka (Kamalapur)',
+          destination: 'Rajshahi',
+          departureTime: '13:30',
+          arrivalTime: '18:05',
+          runningDays: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+          classes: [
+            { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 825, vatBDT: 124, availableSeats: 50 },
+            { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 425, vatBDT: 0, availableSeats: 120 },
+          ],
+          source: 'official',
+          lastVerifiedAt: '2026-11-16T00:00:00Z',
+        },
+      ];
+    }
+
     return [
       {
         trainNumber: '701',
@@ -654,17 +770,16 @@ export class MockTrainProvider implements TrainProvider {
         lastVerifiedAt: '2026-11-16T00:00:00Z',
       },
       {
-        trainNumber: '813',
-        trainName: "Cox's Bazar Express",
+        trainNumber: '787',
+        trainName: 'Sonar Bangla Express',
         origin: 'Dhaka (Kamalapur)',
-        destination: "Cox's Bazar",
-        departureTime: '22:30',
-        arrivalTime: '06:45',
-        runningDays: ['Daily'],
+        destination: 'Chattogram',
+        departureTime: '07:00',
+        arrivalTime: '12:15',
+        runningDays: ['Sunday', 'Monday', 'Tuesday', 'Thursday', 'Friday', 'Saturday'],
         classes: [
-          { className: 'AC Berth', classCode: 'AC_B', fareBDT: 1725, vatBDT: 259, availableSeats: 18 },
-          { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 950, vatBDT: 143, availableSeats: 62 },
-          { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 500, vatBDT: 0, availableSeats: 140 },
+          { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: 785, vatBDT: 118, availableSeats: 36 },
+          { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: 405, vatBDT: 0, availableSeats: 95 },
         ],
         source: 'official',
         lastVerifiedAt: '2026-11-16T00:00:00Z',

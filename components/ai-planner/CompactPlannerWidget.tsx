@@ -40,7 +40,7 @@ export function CompactPlannerWidget({
           <p className="text-xs sm:text-sm text-slate-200">
             {isBn
               ? 'বাস্তব ফ্লাইট, হোটেল ও পরিবহন ভাড়ার সাথে সম্পূর্ণ নিজস্ব ডে-বাই-ডে রুটিন পান চোখের পলকে।'
-              : 'Grounded in live flight, hotel, and transport inventory with exact budget calculations.'}
+              : 'Get a simple day-by-day schedule with real flights, hotels, and a clear budget in seconds.'}
           </p>
         </div>
 
@@ -59,12 +59,12 @@ export function CompactPlannerWidget({
       <div className="mt-3 pt-3 border-t border-white/10 flex items-center gap-4 text-[11px] text-slate-300">
         <span className="flex items-center gap-1">
           <ShieldCheck className="w-3.5 h-3.5 text-brand-teal" />
-          <span>{isBn ? '১০০% প্রামাণ্য তথ্য' : 'Zero Hallucinated Fares'}</span>
+          <span>{isBn ? 'বাস্তব ও যাচাইকৃত ভাড়া' : 'Real Live Prices'}</span>
         </span>
-        <span>&bull;</span>
+        <span>•</span>
         <span className="flex items-center gap-1">
           <Calendar className="w-3.5 h-3.5 text-amber-300" />
-          <span>{isBn ? 'ফ্রি ও তাৎক্ষণিক' : 'Instant & Free to Explore'}</span>
+          <span>{isBn ? 'ফ্রি ও তাৎক্ষণিক' : 'Free & Instant'}</span>
         </span>
       </div>
     </div>

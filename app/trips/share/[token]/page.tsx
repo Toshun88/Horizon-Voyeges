@@ -54,7 +54,7 @@ export default async function SharedTripPage({
             </span>
             <h1 className="text-2xl font-black">{trip.title}</h1>
             <p className="text-xs text-slate-200">
-              Shared by a fellow traveler. Grounded in Horizon Voyages verified inventory.
+              Shared by a fellow traveler using Horizon Voyages AI Trip Planner.
             </p>
           </div>
 
@@ -68,18 +68,12 @@ export default async function SharedTripPage({
           </Link>
         </div>
 
-        <ItineraryView
-          plan={plan}
-          onExportPdf={() => {}}
-          onShareTrip={() => {}}
-          onSaveTrip={() => {}}
-        />
+        <ItineraryView plan={plan} showPracticalInfo={true} />
 
         <BudgetPanel
           budget={plan.budget}
           travelers={plan.travelers}
           currency="BDT"
-          onToggleCurrency={() => {}}
         />
       </div>
     </div>

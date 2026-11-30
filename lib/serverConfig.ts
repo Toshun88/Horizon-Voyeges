@@ -49,8 +49,8 @@ const serverConfigSchema = z
       .transform((v) => v === 'true')
       .default('true'),
     AI_PROVIDER: z.enum(['mock', 'gemini', 'anthropic', 'openai']).default('mock'),
-    AI_DAILY_TOKEN_LIMIT_USER: z.coerce.number().default(50000),
-    AI_DAILY_TOKEN_LIMIT_ANON: z.coerce.number().default(15000),
+    AI_DAILY_TOKEN_LIMIT_USER: z.coerce.number().default(250000),
+    AI_DAILY_TOKEN_LIMIT_ANON: z.coerce.number().default(75000),
     AI_MONTHLY_BUDGET_BDT: z.coerce.number().default(20000),
     GEMINI_API_KEY: z.string().optional().default(''),
     GEMINI_MODEL: z.string().default('gemini-1.5-flash'),

@@ -54,27 +54,37 @@ export function BookingCheckoutClient() {
   } = useBookingStore();
 
   useEffect(() => {
-    if (!item) {
-      const intentToken = searchParams.get('intent');
-      const url = intentToken
-        ? `/api/booking/intent?token=${encodeURIComponent(intentToken)}`
-        : '/api/booking/intent';
+    const intentToken = searchParams.get('intent');
+    // Always load explicit ?intent= from AI Planner / deep-link even if a previous item is in store
+    if (!intentToken && item) return;
 
-      fetch(url)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.intent) {
-            const pType = data.intent.productType;
-            const payload = data.intent.itemPayload || {};
-            setBookingItem(pType, payload);
-            if (payload.seats || payload.selectedSeats) {
-              setSelectedSeats(payload.seats || payload.selectedSeats);
-            }
+    const url = intentToken
+      ? `/api/booking/intent?token=${encodeURIComponent(intentToken)}`
+      : '/api/booking/intent';
+
+    fetch(url)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.intent) {
+          const pType = data.intent.productType;
+          const payload = {
+            ...(data.intent.itemPayload || {}),
+            title: data.intent.itemPayload?.title || data.intent.productTitle,
+            totalPrice:
+              data.intent.itemPayload?.totalPrice ||
+              data.intent.itemPayload?.priceBDT ||
+              data.intent.itemPayload?.fareBDT ||
+              data.intent.priceShownBDT,
+          };
+          setBookingItem(pType, payload);
+          setStep(1);
+          if (payload.seats || payload.selectedSeats) {
+            setSelectedSeats(payload.seats || payload.selectedSeats);
           }
-        })
-        .catch(() => {});
-    }
-  }, [item, searchParams, setBookingItem, setSelectedSeats]);
+        }
+      })
+      .catch(() => {});
+  }, [searchParams, setBookingItem, setSelectedSeats, setStep]);
 
   const steps = [
     { number: 1, title: 'Travelers', desc: 'Passenger Details' },

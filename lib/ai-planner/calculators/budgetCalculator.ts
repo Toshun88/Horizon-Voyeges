@@ -38,21 +38,35 @@ export function calculateTripBudget(params: {
     }
   }
 
-  // 2. Add or substitute verified real inventory options
+  // 2. Anchor transport & accommodation to the primary verified real inventory option
+  // (avoid letting a bundled PACKAGE option wipe out day-by-day activity edits or refinements)
   if (params.selectedOptions && params.selectedOptions.length > 0) {
-    for (const opt of params.selectedOptions) {
-      if (opt.productType === 'FLIGHT' || opt.productType === 'BUS' || opt.productType === 'TRAIN' || opt.productType === 'LAUNCH') {
-        // Options are priced per person
-        transportBDT = Math.max(transportBDT, opt.priceBDT * totalTravelers);
-      } else if (opt.productType === 'HOTEL') {
-        // Hotel rooms accommodate ~2 adults
-        const roomsNeeded = Math.ceil(totalTravelers / 2);
-        const nights = Math.max(1, params.days.length - 1);
-        accommodationBDT = opt.priceBDT * roomsNeeded * nights;
-      } else if (opt.productType === 'PACKAGE') {
-        const totalPackage = opt.priceBDT * totalTravelers;
-        transportBDT = Math.round(totalPackage * 0.4);
-        accommodationBDT = Math.round(totalPackage * 0.4);
+    const transportOpts = params.selectedOptions.filter((o) =>
+      ['FLIGHT', 'BUS', 'TRAIN', 'LAUNCH'].includes(o.productType)
+    );
+    const hotelOpts = params.selectedOptions.filter((o) => o.productType === 'HOTEL');
+    const packageOpts = params.selectedOptions.filter((o) => o.productType === 'PACKAGE');
+
+    if (transportOpts.length > 0) {
+      // Use the primary (first) recommended transport option per person (round-trip factor if >1 day)
+      const primaryTransport = transportOpts[0];
+      const legMultiplier = params.days.length >= 2 ? 2 : 1;
+      transportBDT = Math.max(transportBDT, primaryTransport.priceBDT * totalTravelers * legMultiplier);
+    }
+
+    if (hotelOpts.length > 0) {
+      const primaryHotel = hotelOpts[0];
+      const roomsNeeded = Math.ceil(totalTravelers / 2);
+      const nights = Math.max(1, params.days.length - 1);
+      accommodationBDT = primaryHotel.priceBDT * roomsNeeded * nights;
+    }
+
+    // Only derive from package when no separate transport/hotel options exist
+    if (transportOpts.length === 0 && hotelOpts.length === 0 && packageOpts.length > 0) {
+      const totalPackage = packageOpts[0].priceBDT * totalTravelers;
+      transportBDT = Math.round(totalPackage * 0.4);
+      accommodationBDT = Math.round(totalPackage * 0.4);
+      if (activitiesBDT === 0) {
         activitiesBDT = Math.round(totalPackage * 0.2);
       }
     }

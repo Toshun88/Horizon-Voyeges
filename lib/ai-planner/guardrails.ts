@@ -40,7 +40,14 @@ export async function checkAIGuardrails(params: {
 
   try {
     // 2. Daily Rate / Token Limit Check
-    const maxDailyTokens = params.userId
+    // Local deterministic engine has zero external API cost, so allow generous exploration
+    const isLocalEngine =
+      config.AI_PROVIDER === 'mock' ||
+      (config.AI_PROVIDER === 'gemini' && !config.GEMINI_API_KEY && !process.env.GEMINI_API_KEY);
+
+    const maxDailyTokens = isLocalEngine
+      ? 500000
+      : params.userId
       ? config.AI_DAILY_TOKEN_LIMIT_USER
       : config.AI_DAILY_TOKEN_LIMIT_ANON;
 
