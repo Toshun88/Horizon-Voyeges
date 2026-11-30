@@ -146,6 +146,7 @@ function SignupContent() {
           nidNumber: nidNumber.trim() || undefined,
           passportNumber: passportNumber.trim() || undefined,
           passportExpiry: passportExpiry || undefined,
+          acceptTerms,
           marketingConsent,
           preferredLanguage: locale,
           honeypot,
