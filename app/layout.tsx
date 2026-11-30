@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Hind_Siliguri } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import ClientLayout from '@/components/layout/ClientLayout';
 import Analytics from '@/components/analytics/Analytics';
@@ -7,19 +7,27 @@ import { APP_CONFIG } from '@/lib/constants';
 import { getCurrentSession } from '@/lib/auth/session';
 import prisma from '@/lib/prisma';
 
-const inter = Inter({
-  subsets: ['latin'],
+// Self-hosted local fonts — eliminates external fonts.gstatic.com requests & Turbopack dev fetch timeouts
+const inter = localFont({
+  src: './fonts/inter-latin-var.woff2',
+  weight: '100 900',
+  style: 'normal',
   variable: '--font-inter',
   display: 'swap',
   preload: true,
+  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'Arial', 'sans-serif'],
 });
 
-const hindSiliguri = Hind_Siliguri({
-  weight: ['400', '600', '700'],
-  subsets: ['bengali'],
+const hindSiliguri = localFont({
+  src: [
+    { path: './fonts/hind-siliguri-400-bengali.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/hind-siliguri-600-bengali.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/hind-siliguri-700-bengali.woff2', weight: '700', style: 'normal' },
+  ],
   variable: '--font-hind-siliguri',
   display: 'swap',
   preload: false,
+  fallback: ['var(--font-inter)', 'Noto Sans Bengali', 'sans-serif'],
 });
 
 export const viewport: Viewport = {

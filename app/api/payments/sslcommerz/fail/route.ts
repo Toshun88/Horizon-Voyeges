@@ -64,3 +64,15 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export async function GET(req: NextRequest) {
+  const config = getServerConfig();
+  const baseUrl = req.nextUrl.origin || config.APP_BASE_URL;
+  const ref = req.nextUrl.searchParams.get('ref') || req.nextUrl.searchParams.get('value_a') || '';
+  const tranId = req.nextUrl.searchParams.get('tran_id') || '';
+  const reason = req.nextUrl.searchParams.get('reason') || 'transaction_failed';
+  return NextResponse.redirect(
+    `${baseUrl}/booking/status?ref=${encodeURIComponent(ref)}&tran_id=${encodeURIComponent(tranId)}&status=failed&reason=${encodeURIComponent(reason)}`,
+    303
+  );
+}

@@ -27,7 +27,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ["var(--font-inter)", "Poppins", "ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
-        bengali: ["var(--font-hind-siliguri)", "'Hind Siliguri'", "'Noto Sans Bengali'", "sans-serif"],
+        bengali: ["var(--font-hind-siliguri)", "var(--font-inter)", "'Hind Siliguri'", "'Noto Sans Bengali'", "sans-serif"],
       },
       boxShadow: {
         card: "0 4px 20px -2px rgba(11, 37, 69, 0.07), 0 2px 6px -1px rgba(11, 37, 69, 0.04)",

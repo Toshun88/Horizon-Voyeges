@@ -6,24 +6,16 @@ import { getServerConfig } from '@/lib/serverConfig';
 import { DocumentGenerator } from '@/services/ticketing/documentGenerator';
 import { notificationProvider } from '@/services';
 
-export async function POST(req: NextRequest) {
+async function processSuccessCallback(payload: Record<string, string>, baseUrl: string) {
   const config = getServerConfig();
 
   try {
-    const formData = await req.formData();
-    const payload: Record<string, string> = {};
-    formData.forEach((value, key) => {
-      payload[key] = value.toString();
-    });
-
     const {
       val_id,
       tran_id,
-      amount,
       card_type,
-      card_no,
-      card_issuer,
       card_brand,
+      card_issuer,
       card_issuer_country,
       bank_tran_id,
       verify_sign,
@@ -50,7 +42,7 @@ export async function POST(req: NextRequest) {
     if (!val_id || !tran_id) {
       console.error('[SSLCommerz Success Callback] Missing val_id or tran_id');
       return NextResponse.redirect(
-        `${config.APP_BASE_URL}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=missing_reference`,
+        `${baseUrl}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=missing_reference`,
         303
       );
     }
@@ -58,7 +50,7 @@ export async function POST(req: NextRequest) {
     if (!payment) {
       console.error(`[SSLCommerz Success Callback] Payment not found for tran_id: ${tran_id}`);
       return NextResponse.redirect(
-        `${config.APP_BASE_URL}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=payment_not_found`,
+        `${baseUrl}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=payment_not_found`,
         303
       );
     }
@@ -95,7 +87,7 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.redirect(
-        `${config.APP_BASE_URL}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=${encodeURIComponent(
+        `${baseUrl}/booking/status?ref=${encodeURIComponent(activeRef)}&status=failed&reason=${encodeURIComponent(
           isSignatureValid ? verifyRes.status : 'security_signature_invalid'
         )}`,
         303
@@ -124,7 +116,7 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.redirect(
-        `${config.APP_BASE_URL}/booking/status?ref=${payment.booking.bookingReference}&status=failed&reason=amount_mismatch`,
+        `${baseUrl}/booking/status?ref=${payment.booking.bookingReference}&status=failed&reason=amount_mismatch`,
         303
       );
     }
@@ -171,13 +163,58 @@ export async function POST(req: NextRequest) {
     }
 
     // 9. Clean redirect (HTTP 303) so browser refresh NEVER re-submits POST
-    const targetUrl = `${config.APP_BASE_URL}/booking/status?ref=${encodeURIComponent(payment.booking.bookingReference)}&status=success&tran_id=${encodeURIComponent(tran_id)}`;
+    const targetUrl = `${baseUrl}/booking/status?ref=${encodeURIComponent(payment.booking.bookingReference)}&status=success&tran_id=${encodeURIComponent(tran_id)}`;
     return NextResponse.redirect(targetUrl, 303);
   } catch (err: any) {
     console.error('[SSLCommerz Success Callback] Internal error:', err);
     return NextResponse.redirect(
-      `${config.APP_BASE_URL}/booking/status?status=failed&reason=internal_error`,
+      `${baseUrl}/booking/status?status=failed&reason=internal_error`,
       303
     );
   }
+}
+
+export async function POST(req: NextRequest) {
+  const config = getServerConfig();
+  const baseUrl = req.nextUrl.origin || config.APP_BASE_URL;
+  try {
+    const formData = await req.formData();
+    const payload: Record<string, string> = {};
+    formData.forEach((value, key) => {
+      payload[key] = value.toString();
+    });
+    return await processSuccessCallback(payload, baseUrl);
+  } catch (err: any) {
+    console.error('[SSLCommerz Success Callback] Failed to parse POST formData:', err);
+    return NextResponse.redirect(
+      `${baseUrl}/booking/status?status=failed&reason=invalid_callback`,
+      303
+    );
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const config = getServerConfig();
+  const baseUrl = req.nextUrl.origin || config.APP_BASE_URL;
+  const payload: Record<string, string> = {};
+  req.nextUrl.searchParams.forEach((value, key) => {
+    payload[key] = value;
+  });
+
+  // If gateway sent validation params via GET, run full server validation
+  if (payload.val_id && payload.tran_id) {
+    return await processSuccessCallback(payload, baseUrl);
+  }
+
+  // If browser refreshed or navigated back directly without gateway params, redirect gracefully
+  const ref = payload.ref || payload.value_a || '';
+  const tranId = payload.tran_id || '';
+  if (ref || tranId) {
+    return NextResponse.redirect(
+      `${baseUrl}/booking/status?ref=${encodeURIComponent(ref)}&tran_id=${encodeURIComponent(tranId)}&status=pending`,
+      303
+    );
+  }
+
+  return NextResponse.redirect(`${baseUrl}/account`, 303);
 }
