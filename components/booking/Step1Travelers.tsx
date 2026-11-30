@@ -42,18 +42,73 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
   const [revealError, setRevealError] = useState<string | null>(null);
   const [autofilledBadge, setAutofilledBadge] = useState<Record<number, boolean>>({});
 
+  const normalizeDateInput = (raw?: string | null): string => {
+    if (!raw || typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
+    const slashMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (slashMatch) {
+      const a = Number(slashMatch[1]);
+      const b = Number(slashMatch[2]);
+      const y = slashMatch[3];
+      // Support MM/DD/YYYY or DD/MM/YYYY cleanly
+      const month = a <= 12 ? String(a).padStart(2, '0') : String(b).padStart(2, '0');
+      const day = a <= 12 ? String(b).padStart(2, '0') : String(a).padStart(2, '0');
+      return `${y}-${month}-${day}`;
+    }
+    const d = new Date(trimmed);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toISOString().slice(0, 10);
+    }
+    return '';
+  };
+
+  const pickRealDob = (...candidates: Array<string | null | undefined>): string => {
+    const normalized = candidates.map((c) => normalizeDateInput(c)).filter(Boolean);
+    return normalized.find((d) => d !== '1995-01-01') || normalized[0] || '1995-01-01';
+  };
+
   // Centralized omnichannel autofill function for instant user profile population
-  const autofillTravelerFromUser = (targetIndex: number = 0, primaryRecord?: any) => {
+  const autofillTravelerFromUser = async (
+    targetIndex: number = 0,
+    primaryRecord?: any,
+    fetchFresh: boolean = false
+  ) => {
     if (!user) return;
-    const primary =
+
+    let liveUser: any = user;
+    let primary =
       primaryRecord ||
       savedTravelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
       savedTravelers[0] ||
       (user as any).primaryTraveler;
 
+    if (fetchFresh || (!primary && savedTravelers.length === 0) || !normalizeDateInput(liveUser?.dateOfBirth)) {
+      try {
+        const [meRes, trRes] = await Promise.all([
+          fetch('/api/auth/me').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch('/api/account/travelers').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
+        if (meRes?.user) {
+          liveUser = { ...liveUser, ...meRes.user };
+        }
+        if (trRes?.success && Array.isArray(trRes.travelers)) {
+          setSavedTravelers(trRes.travelers);
+          if (!primary) {
+            primary =
+              trRes.travelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
+              trRes.travelers[0] ||
+              liveUser?.primaryTraveler;
+          }
+        } else if (!primary && liveUser?.primaryTraveler) {
+          primary = liveUser.primaryTraveler;
+        }
+      } catch {}
+    }
+
     const parts = (primary?.firstName
       ? `${primary.firstName} ${primary.lastName || ''}`
-      : user.name || ''
+      : liveUser.name || ''
     ).trim().split(/\s+/);
     const firstName = primary?.firstName || parts[0] || 'Traveler';
     const lastName = primary?.lastName || (parts.length > 1 ? parts.slice(1).join(' ') : firstName);
@@ -61,36 +116,42 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
     const rawPassport =
       primary?.passportNumber ||
       (primary?.idType === 'PASSPORT' ? primary.idNumber : '') ||
-      (user as any).passportNumber ||
+      liveUser?.passportNumber ||
       '';
 
     const rawNid =
       primary?.nidNumber ||
       (primary?.idType === 'NID' ? primary.idNumber : '') ||
       primary?.idNumber ||
-      (user as any).nidNumber ||
+      liveUser?.nidNumber ||
       '';
 
+    const resolvedDob = pickRealDob(
+      liveUser?.dateOfBirth,
+      liveUser?.primaryTraveler?.dateOfBirth,
+      primary?.dateOfBirth
+    );
+
     updateTraveler(targetIndex, {
-      title: primary?.title || ((user as any).gender === 'FEMALE' ? 'MS' : 'MR'),
+      title: primary?.title || (liveUser?.gender === 'FEMALE' ? 'MS' : 'MR'),
       firstName,
       lastName,
-      gender: (primary?.gender || (user as any).gender || 'MALE') as any,
-      dateOfBirth: primary?.dateOfBirth || (user as any).dateOfBirth || '1995-01-01',
-      nationality: primary?.nationality || (user as any).nationality || 'Bangladeshi',
+      gender: (primary?.gender || liveUser?.gender || 'MALE') as any,
+      dateOfBirth: resolvedDob,
+      nationality: primary?.nationality || liveUser?.nationality || 'Bangladeshi',
       idType: primary?.idType || (rawPassport ? 'PASSPORT' : 'NID'),
       passportNumber: rawPassport,
       passportExpiry: primary?.passportExpiry || '',
       nidNumber: rawNid,
-      email: primary?.email || user.email || '',
-      phone: primary?.phone || user.phone || '',
+      email: primary?.email || liveUser?.email || '',
+      phone: primary?.phone || liveUser?.phone || '',
       saveToProfile: false,
     });
 
     setContact({
-      name: user.name || contact.name,
-      email: user.email || contact.email,
-      phone: user.phone || contact.phone,
+      name: liveUser?.name || contact.name,
+      email: liveUser?.email || contact.email,
+      phone: liveUser?.phone || contact.phone,
     });
 
     setAutofilledBadge((prev) => ({ ...prev, [targetIndex]: true }));
@@ -101,26 +162,8 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
 
   // Load saved travelers when user is authenticated and autofill Traveler 0 (Myself)
   useEffect(() => {
-    if (isAuthenticated && user) {
-      // 1. Immediately autofill contact info and Traveler 0 from user profile
-      autofillTravelerFromUser(0);
-
-      // 2. Fetch saved travelers and update primary profile with expanded/decrypted records
-      fetch('/api/account/travelers')
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.success && Array.isArray(data.travelers)) {
-            setSavedTravelers(data.travelers);
-            const primary =
-              data.travelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
-              data.travelers[0];
-
-            if (primary && travelerModes[0] === 'MYSELF') {
-              autofillTravelerFromUser(0, primary);
-            }
-          }
-        })
-        .catch(() => {});
+    if (isAuthenticated && user && travelerModes[0] === 'MYSELF') {
+      autofillTravelerFromUser(0, undefined, true);
     }
   }, [isAuthenticated, user]);
 
@@ -214,7 +257,7 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
     setTravelerModes((prev) => ({ ...prev, [index]: mode }));
 
     if (mode === 'MYSELF' && user) {
-      autofillTravelerFromUser(index);
+      autofillTravelerFromUser(index, undefined, true);
     } else if (mode === 'OTHER') {
       updateTraveler(index, {
         title: 'MR',
@@ -246,7 +289,7 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
       title: trProfile.title || 'MR',
       firstName: trProfile.firstName,
       lastName: trProfile.lastName,
-      dateOfBirth: trProfile.dateOfBirth || '1995-01-01',
+      dateOfBirth: pickRealDob((user as any)?.dateOfBirth, trProfile.dateOfBirth),
       gender: trProfile.gender || 'MALE',
       nationality: trProfile.nationality || 'Bangladeshi',
       idType: trProfile.idType || (rawPassport ? 'PASSPORT' : 'NID'),
@@ -476,8 +519,8 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
                   {isAuthenticated && user && (
                     <button
                       type="button"
-                      onClick={() => autofillTravelerFromUser(index)}
-                      className="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 border border-orange-200 text-brand-orange text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+                      onClick={() => autofillTravelerFromUser(index, undefined, true)}
+                      className="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 border border-orange-200 text-brand-orange text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
                       title="Autofill this passenger with your profile information"
                     >
                       <Sparkles className="w-3.5 h-3.5" />

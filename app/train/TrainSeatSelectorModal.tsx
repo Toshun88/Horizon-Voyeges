@@ -555,8 +555,8 @@ export function TrainSeatSelectorModal({
         lastName:
           nameParts.slice(1).join(' ') ||
           (idx === 0 && primaryEnteredName ? primaryEnteredName.split(/\s+/).slice(1).join(' ') : `#${idx + 1}`),
-        dateOfBirth: '1995-01-01',
-        gender: 'MALE' as const,
+        dateOfBirth: (user as any)?.dateOfBirth || (user as any)?.primaryTraveler?.dateOfBirth || '1995-01-01',
+        gender: ((user as any)?.gender || (user as any)?.primaryTraveler?.gender || 'MALE') as 'MALE',
         nationality: 'Bangladeshi',
         idType: 'NID' as const,
         nidNumber: rawNid || (idx === 0 ? primaryEnteredNid : ''),
