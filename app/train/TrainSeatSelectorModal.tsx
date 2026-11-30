@@ -297,14 +297,32 @@ export function TrainSeatSelectorModal({
     }
   }
 
+  const refreshAvailability = async () => {
+    if (!train) return;
+    try {
+      const runId = train.runId || `RUN-${train.trainNumber}-${journeyDate}`;
+      const from = fromStationCode || train.fromStationCode || 'DA';
+      const to = toStationCode || train.toStationCode || 'CA';
+      const res = await fetch(`/api/train/runs/${runId}/availability?from=${from}&to=${to}`);
+      const data = await res.json();
+      if (data.success && data.coaches) {
+        setCoaches(data.coaches);
+      }
+    } catch {}
+  };
+
   // Handle seat click
   const handleSeatClick = async (seat: any) => {
-    if (!seat.canBookForJourney) return;
-
     const isAlreadySelected = selectedSeats.some(
       (s) => s.coachCode === currentCoach.coachCode && s.seatNumber === seat.seatNumber
     );
 
+    // Strictly block clicking any booked or unavailable seat (except deselecting own selected seat)
+    if (!isAlreadySelected && (!seat.canBookForJourney || seat.isAvailable === false || seat.occupancyStatus === 'BOOKED')) {
+      return;
+    }
+
+    const prevSelected = selectedSeats;
     let nextSelected: Array<{ coachCode: string; seatNumber: string; classCode: string }>;
 
     if (isAlreadySelected) {
@@ -377,6 +395,7 @@ export function TrainSeatSelectorModal({
 
         const data = await res.json();
         if (res.status === 401 || data.code === 'AUTH_REQUIRED') {
+          setSelectedSeats(prevSelected);
           setError('Authentication required: Please sign in or create an account to reserve train seats.');
           return;
         }
@@ -384,9 +403,13 @@ export function TrainSeatSelectorModal({
           setHoldSessionId(data.holdSessionId);
           setHoldExpiresAt(new Date(data.expiresAt));
         } else {
-          setError(data.error || 'Seat conflict: requested seat was just taken by another passenger.');
+          // Revert optimistic selection if seat is unavailable and refresh live map
+          setSelectedSeats(prevSelected);
+          setError(data.error || 'This seat is already booked or held. Please select an available seat.');
+          refreshAvailability();
         }
       } catch {
+        setSelectedSeats(prevSelected);
         setError('Failed to hold selected seat with booking engine.');
       }
     } else {
@@ -835,10 +858,20 @@ export function TrainSeatSelectorModal({
                       const isSelected = selectedSeats.some(
                         (s) => s.coachCode === currentCoach.coachCode && s.seatNumber === st.seatNumber
                       );
-                      const isAvailable = st.canBookForJourney;
+                      const isAvailable =
+                        isSelected ||
+                        (!!st.canBookForJourney && st.isAvailable !== false);
                       const isWindowSeat = posInRow === 0 || posInRow === seatsPerRow - 1;
                       const isMiddleSeat = isBroadGauge && posInRow === 1;
-                      const seatPosLabel = isWindowSeat ? 'Win' : isMiddleSeat ? 'Mid' : 'Aisle';
+                      const seatPosLabel = !isAvailable
+                        ? st.occupancyStatus === 'HELD'
+                          ? 'Held'
+                          : 'Booked'
+                        : isWindowSeat
+                        ? 'Win'
+                        : isMiddleSeat
+                        ? 'Mid'
+                        : 'Aisle';
 
                       return (
                         <button
@@ -848,18 +881,20 @@ export function TrainSeatSelectorModal({
                           onClick={() => handleSeatClick(st)}
                           title={
                             !isAvailable
-                              ? `Seat ${st.seatNumber} is reserved on this segment`
+                              ? `Seat ${st.seatNumber} is already booked on this segment`
                               : `Seat ${st.seatNumber} (${seatPosLabel})`
                           }
                           className={`h-11 rounded-lg flex flex-col items-center justify-center text-xs font-bold transition-all ${
                             isSelected
-                              ? 'bg-emerald-700 text-white border-2 border-emerald-900 shadow-sm scale-105'
+                              ? 'bg-emerald-700 text-white border-2 border-emerald-900 shadow-sm scale-105 cursor-pointer'
                               : isAvailable
                               ? 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 cursor-pointer'
-                              : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed opacity-60'
+                              : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed opacity-70 pointer-events-none'
                           }`}
                         >
-                          <span className="font-mono text-xs">{st.seatNumber}</span>
+                          <span className={`font-mono text-xs ${!isAvailable ? 'line-through' : ''}`}>
+                            {st.seatNumber}
+                          </span>
                           <span className="text-[9px] uppercase font-normal opacity-80">
                             {seatPosLabel}
                           </span>

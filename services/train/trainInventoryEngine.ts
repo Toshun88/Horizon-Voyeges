@@ -333,6 +333,7 @@ export class TrainInventoryEngine {
     expiresAt: string;
     heldSeats: Array<{ coachCode: string; seatNumber: string; classCode: string }>;
   }> {
+    const callerSessionId = params.holdSessionId;
     const {
       trainNumber,
       journeyDate,
@@ -380,7 +381,7 @@ export class TrainInventoryEngine {
     return await prisma.$transaction(async (tx) => {
       const now = new Date();
 
-      // Check current active occupancies for the requested seats
+      // Check current active occupancies for the requested seats (excluding caller's own active hold session)
       for (const reqSeat of seats) {
         const existingOccupancies = await tx.trainSeatOccupancy.findMany({
           where: {
@@ -394,8 +395,12 @@ export class TrainInventoryEngine {
           },
         });
 
-        // Compute cumulative occupied bitmask for this physical seat
-        const cumulativeMask = existingOccupancies.reduce(
+        const blockingOccupancies = existingOccupancies.filter(
+          (occ) => !(callerSessionId && occ.status === 'HELD' && occ.holdSessionId === callerSessionId)
+        );
+
+        // Compute cumulative occupied bitmask from other bookings/holds for this physical seat
+        const cumulativeMask = blockingOccupancies.reduce(
           (acc, occ) => acc | occ.segmentBitmask,
           0
         );
@@ -405,6 +410,16 @@ export class TrainInventoryEngine {
             `Seat ${reqSeat.coachCode}-${reqSeat.seatNumber} is no longer available for segment [${fromStationCode} → ${toStationCode}]. Please select another seat.`
           );
         }
+      }
+
+      // Replace previous HELD rows for this caller session so deselected seats release immediately
+      if (callerSessionId) {
+        await tx.trainSeatOccupancy.deleteMany({
+          where: {
+            holdSessionId: callerSessionId,
+            status: 'HELD',
+          },
+        });
       }
 
       // If all requested seats are free for this journey segment, insert HELD records
