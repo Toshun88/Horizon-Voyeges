@@ -160,8 +160,8 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
             <Link href="/manage-booking" onClick={onClose} className="text-brand-teal font-medium">
               Manage Booking
             </Link>
-            <Link href="/admin" onClick={onClose} className="text-slate-500 hover:text-brand-orange">
-              Admin Access
+            <Link href="/account" onClick={onClose} className="text-slate-600 hover:text-brand-orange font-medium">
+              My Account
             </Link>
           </div>
           {isAuthenticated && (

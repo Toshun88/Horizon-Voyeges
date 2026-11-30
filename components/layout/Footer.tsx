@@ -190,11 +190,6 @@ export function Footer() {
                   Track Your Booking
                 </Link>
               </li>
-              <li>
-                <Link href="/admin" prefetch={false} className="hover:text-brand-orange transition-colors text-brand-orange font-semibold">
-                  Admin Portal &rarr;
-                </Link>
-              </li>
             </ul>
           </div>
 

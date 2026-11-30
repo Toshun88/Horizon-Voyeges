@@ -230,8 +230,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check Two-Factor Authentication (Mandatory for ADMIN & STAFF, or if user enabled TOTP)
-    const requires2FA = user.totpEnabled || user.role === 'ADMIN' || user.role === 'STAFF';
+    if (user.role !== 'CUSTOMER') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'This website is exclusively for traveler accounts. Staff, agent, and admin accounts cannot sign in here.',
+        },
+        { status: 403 }
+      );
+    }
+
+    // Check Two-Factor Authentication if the traveler has enabled TOTP
+    const requires2FA = Boolean(user.totpEnabled);
     let twoFactorVerified = !requires2FA;
 
     if (requires2FA) {
@@ -342,13 +352,7 @@ export async function POST(req: NextRequest) {
       resumedIntent = await resumeBookingIntent(intentCookie, user.id);
     }
 
-    const defaultDest = resumedIntent?.returnUrl
-      ? resumedIntent.returnUrl
-      : user.role === 'ADMIN' || user.role === 'STAFF'
-      ? '/admin'
-      : user.role === 'AGENT'
-      ? '/agent'
-      : '/account';
+    const defaultDest = resumedIntent?.returnUrl || '/account';
 
     const safeRedirect = validateSafeRedirect(redirectTo, defaultDest);
 

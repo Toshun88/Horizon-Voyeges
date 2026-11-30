@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Mail, ArrowLeft, Loader2, CheckCircle2, AlertCircle, Lock } from 'lucide-react';
 import Logo from '@/components/ui/Logo';
@@ -10,9 +10,7 @@ import { OtpSixBoxInput } from '@/components/auth/OtpSixBoxInput';
 import { evaluatePasswordStrength } from '@/lib/auth/passwordStrength';
 
 function ForgotPasswordContent() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const roleParam = searchParams.get('role') || 'traveler';
   const { locale } = useTranslation();
   const isBn = locale === 'bn';
 
@@ -80,7 +78,7 @@ function ForgotPasswordContent() {
       if (data.success) {
         setSuccessMsg(data.message || (isBn ? 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!' : 'Password reset successfully!'));
         setTimeout(() => {
-          router.push(`/login?role=${encodeURIComponent(roleParam)}&notice=reset_success`);
+          router.push('/login?notice=reset_success');
         }, 1200);
       } else {
         setError(data.error || (isBn ? 'রিসেট ব্যর্থ হয়েছে' : 'Password reset failed'));
@@ -220,7 +218,7 @@ function ForgotPasswordContent() {
 
         <div className="pt-4 border-t border-slate-100 text-center text-xs">
           <Link
-            href={`/login?role=${encodeURIComponent(roleParam)}`}
+            href="/login"
             className="inline-flex items-center gap-1.5 font-bold text-slate-600 hover:text-brand-navy transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />

@@ -16,7 +16,7 @@ export default function StatusPage() {
     { name: 'bKash Merchant Tokenized Direct Checkout', status: 'OPERATIONAL', uptime: '100%' },
     { name: 'Nagad Payment Gateway & RSA Verification', status: 'OPERATIONAL', uptime: '99.99%' },
     { name: 'SSLCommerz 3D-Secure Cards & Net Banking', status: 'OPERATIONAL', uptime: '99.97%' },
-    { name: 'Physical Counter POS Terminals (Gulshan, Airport, Ctg)', status: 'OPERATIONAL', uptime: '100%' },
+    { name: 'Gulshan Head Office & Traveler Support Desk', status: 'OPERATIONAL', uptime: '100%' },
   ];
 
   return (

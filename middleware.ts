@@ -120,92 +120,35 @@ export function middleware(req: NextRequest) {
     }
   }
 
-  // 3. Optional Admin IP Allowlist check on /admin/*
-  if (pathname.startsWith('/admin')) {
-    const allowlistRaw = process.env.ADMIN_IP_ALLOWLIST || '';
-    if (allowlistRaw.trim().length > 0) {
-      const allowedIps = allowlistRaw.split(',').map((s) => s.trim());
-      const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
-      if (!allowedIps.includes(clientIp) && clientIp !== '127.0.0.1') {
-        return applySecurityHeaders(
-          new NextResponse('Access denied: IP not in ADMIN_IP_ALLOWLIST', { status: 403 })
-        );
-      }
-    }
-  }
-
-  // 4. Protect /api/admin/users/* (Requires ADMIN or STAFF role badge or admin passcode)
-  if (pathname.startsWith('/api/admin/users')) {
-    const passcode =
-      req.nextUrl.searchParams.get('passcode') || req.headers.get('x-admin-passcode');
-    const badge = decodeEdgeBadgePayload(req.cookies.get(EDGE_BADGE_COOKIE_NAME)?.value);
-    const isAdminOrStaff =
-      badge && (badge.role === 'ADMIN' || badge.role === 'STAFF') && badge.tfa;
-
-    if (!isAdminOrStaff && passcode !== (process.env.ADMIN_PASSCODE || 'horizon2026admin')) {
+  // 3. Admin, Counter, and Agent portals are removed on this user-only site
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/api/admin') ||
+    pathname.startsWith('/counter') ||
+    pathname.startsWith('/api/counter') ||
+    pathname.startsWith('/agent') ||
+    pathname.startsWith('/api/agent')
+  ) {
+    if (pathname.startsWith('/api/')) {
       return applySecurityHeaders(
-        NextResponse.json(
-          { success: false, error: 'Forbidden: ADMIN or STAFF role with 2FA required' },
-          { status: 403 }
-        )
+        NextResponse.json({ success: false, error: 'Not Found' }, { status: 404 }),
+        pathname
       );
     }
+    return applySecurityHeaders(NextResponse.redirect(new URL('/', req.url)), pathname);
   }
 
-  // 5. Protect /counter and /api/counter/* (Requires STAFF or ADMIN role)
-  if (pathname.startsWith('/counter') || pathname.startsWith('/api/counter/')) {
-    const badge = decodeEdgeBadgePayload(req.cookies.get(EDGE_BADGE_COOKIE_NAME)?.value);
-    const hasSession = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-    if (!hasSession) {
-      if (pathname.startsWith('/api/')) {
-        return applySecurityHeaders(
-          NextResponse.json({ success: false, error: 'Unauthorized: Session required' }, { status: 401 })
-        );
-      }
-      const loginUrl = new URL('/admin/login', req.url);
-      loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-
-    if (badge && !['STAFF', 'ADMIN'].includes(badge.role)) {
-      if (pathname.startsWith('/api/')) {
-        return applySecurityHeaders(
-          NextResponse.json({ success: false, error: 'Forbidden: Staff or Admin role required' }, { status: 403 })
-        );
-      }
-      return NextResponse.redirect(new URL('/account', req.url));
-    }
-  }
-
-  // 6. Protect CRM & Support Routes (/admin/support, /admin/crm, /api/crm/*)
+  // 4. Protect CRM & Support Webhooks/Routes
   if (
-    pathname.startsWith('/admin/support') ||
-    pathname.startsWith('/admin/crm') ||
-    (pathname.startsWith('/api/crm/') &&
-      !pathname.startsWith('/api/crm/inbox/webhook/') &&
-      !pathname.startsWith('/api/crm/unsubscribe') &&
-      !pathname.startsWith('/api/crm/leads'))
+    pathname.startsWith('/api/crm/') &&
+    !pathname.startsWith('/api/crm/inbox/webhook/') &&
+    !pathname.startsWith('/api/crm/unsubscribe') &&
+    !pathname.startsWith('/api/crm/leads')
   ) {
-    const badge = decodeEdgeBadgePayload(req.cookies.get(EDGE_BADGE_COOKIE_NAME)?.value);
-    const hasSession = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const passcode =
-      req.nextUrl.searchParams.get('passcode') || req.headers.get('x-admin-passcode');
-
-    const isAdminOrStaff =
-      (hasSession && badge && ['STAFF', 'ADMIN'].includes(badge.role)) ||
-      passcode === (process.env.ADMIN_PASSCODE || 'horizon2026admin');
-
-    if (!isAdminOrStaff) {
-      if (pathname.startsWith('/api/')) {
-        return applySecurityHeaders(
-          NextResponse.json({ success: false, error: 'Forbidden: Staff or Admin role required' }, { status: 403 })
-        );
-      }
-      const loginUrl = new URL('/admin/login', req.url);
-      loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
-    }
+    return applySecurityHeaders(
+      NextResponse.json({ success: false, error: 'Not Found' }, { status: 404 }),
+      pathname
+    );
   }
 
   const res = NextResponse.next();

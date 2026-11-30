@@ -108,7 +108,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         
         // If current window is on a protected route, redirect to login
         const path = window.location.pathname;
-        if (path.startsWith('/account') || path.startsWith('/admin') || path.startsWith('/counter') || path.startsWith('/booking')) {
+        if (path.startsWith('/account') || path.startsWith('/booking')) {
           window.location.href = '/login?notice=logged_out_other_tab';
         }
       } else if (eventData.type === 'LOGIN' && eventData.user) {

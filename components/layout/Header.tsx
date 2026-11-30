@@ -101,10 +101,6 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             <Link href="/manage-booking" prefetch={false} className="hover:text-brand-orange transition-colors">
               {t('nav.manageBooking')}
             </Link>
-            <span className="text-slate-400">|</span>
-            <Link href="/admin" prefetch={false} className="hover:text-brand-orange transition-colors flex items-center gap-1">
-              <span>{t('nav.admin')}</span>
-            </Link>
           </div>
         </div>
       </div>
@@ -294,16 +290,6 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                       <span>{locale === 'bn' ? 'প্রোফাইল ও নিরাপত্তা' : 'Profile & Security'}</span>
                     </Link>
-                    {(user.role === 'ADMIN' || user.role === 'STAFF') && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-brand-orange hover:bg-slate-50"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        <span>Admin Portal</span>
-                      </Link>
-                    )}
                     <div className="border-t border-slate-100 mt-1 pt-1">
                       <button
                         type="button"
