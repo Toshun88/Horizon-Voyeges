@@ -28,6 +28,8 @@ export const ROUTE_CLASSES = {
     '/help/status',
     '/login',
     '/signup',
+    '/register',
+    '/forgot-password',
     '/planner',
     '/offline',
   ],
