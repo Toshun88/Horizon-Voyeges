@@ -30,6 +30,16 @@ export async function GET(req: NextRequest) {
           take: 1,
         },
         items: true,
+        passengers: {
+          select: {
+            title: true,
+            firstName: true,
+            lastName: true,
+            idNumberMasked: true,
+            seatNumber: true,
+            ticketNumber: true,
+          },
+        },
         tickets: true,
         receipts: true,
       },

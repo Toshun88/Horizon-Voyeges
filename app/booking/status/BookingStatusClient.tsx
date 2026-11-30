@@ -21,14 +21,28 @@ import {
 import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
 import { APP_CONFIG } from '@/lib/constants';
+import { ETicketModal } from '@/components/booking/ETicketModal';
 
 export interface InitialBookingStatusData {
   bookingReference: string;
+  bookingType?: string;
+  guestName?: string;
+  guestEmail?: string;
+  guestPhone?: string;
+  ticketingStatus?: string;
   totalAmount: number;
   totalAmountPaisa?: number;
+  taxAmount?: number;
+  convenienceFee?: number;
+  discountAmount?: number;
   currency?: string;
   status?: string;
   paymentStatus?: string;
+  createdAt?: string;
+  items?: any[];
+  passengers?: any[];
+  tickets?: any[];
+  payments?: any[];
 }
 
 function mapServerStatusToUi(status?: string | null): string | null {
@@ -67,6 +81,7 @@ export function BookingStatusClient({
   const [bookingData, setBookingData] = useState<any | null>(initialBooking);
   const [polling, setPolling] = useState<boolean>(isInitiallyPending);
   const [pollCount, setPollCount] = useState(0);
+  const [ticketModalOpen, setTicketModalOpen] = useState(false);
   const pollCountRef = useRef(0);
 
   // Fetch status once if bookingData wasn't hydrated by SSR, and poll only while pending
@@ -203,23 +218,38 @@ export function BookingStatusClient({
 
             {/* Action Buttons */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <Link
-                href={`/manage-booking?ref=${encodeURIComponent(pnr)}`}
-                className="py-3 px-4 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all min-h-[44px]"
+              <button
+                type="button"
+                onClick={() => setTicketModalOpen(true)}
+                className="py-3 px-4 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all min-h-[44px] cursor-pointer"
               >
                 <Download className="w-4 h-4 text-brand-orange" />
-                <span>{isBn ? 'ই-টিকেট ডাউনলোড' : 'Download E-Ticket'}</span>
-              </Link>
+                <span>{isBn ? 'ই-টিকেট দেখুন ও ডাউনলোড' : 'Download E-Ticket'}</span>
+              </button>
 
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition-all min-h-[44px]"
+                className="py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 transition-all min-h-[44px] cursor-pointer"
               >
                 <Printer className="w-4 h-4 text-slate-500" />
                 <span>{isBn ? 'রসিদ প্রিন্ট করুন' : 'Print Receipt'}</span>
               </button>
             </div>
+
+            <ETicketModal
+              isOpen={ticketModalOpen}
+              onClose={() => setTicketModalOpen(false)}
+              booking={
+                bookingData || {
+                  bookingReference: pnr,
+                  bookingType: 'TRAVEL',
+                  status: 'CONFIRMED',
+                  totalAmount: resolvedAmount || 0,
+                  payments: tranIdParam ? [{ transactionId: tranIdParam, method: 'SSLCOMMERZ' }] : [],
+                }
+              }
+            />
 
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <Link

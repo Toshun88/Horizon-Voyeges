@@ -852,14 +852,14 @@ export function TrainSeatSelectorModal({
                       )}
                     </div>
 
-                    {passengers.map((p, idx) => (
+                    {passengers.slice(0, 1).map((p, idx) => (
                       <div
                         key={idx}
                         className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
                       >
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Passenger #{idx + 1} Name (Optional • Seat {selectedSeats[idx]?.coachCode}-{selectedSeats[idx]?.seatNumber})
+                            Lead Passenger Name (Optional • Covers {selectedSeats.length} {selectedSeats.length === 1 ? 'Seat' : 'Seats'})
                           </label>
                           <input
                             type="text"
@@ -876,7 +876,7 @@ export function TrainSeatSelectorModal({
 
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            National ID / Birth Certificate (Optional)
+                            Single NID / Birth Certificate (Optional • Max 4 Tickets)
                           </label>
                           <input
                             type="text"

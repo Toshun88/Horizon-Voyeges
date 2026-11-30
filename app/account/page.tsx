@@ -23,6 +23,16 @@ export default async function AccountPage() {
     include: {
       items: true,
       payments: true,
+      passengers: {
+        select: {
+          title: true,
+          firstName: true,
+          lastName: true,
+          idNumberMasked: true,
+          seatNumber: true,
+          ticketNumber: true,
+        },
+      },
       invoices: true,
       receipts: true,
       tickets: { include: { documents: { where: { isCurrent: true } } } },

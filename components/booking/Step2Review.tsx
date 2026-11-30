@@ -22,7 +22,7 @@ import {
 import { useBookingStore, ProductBookingType } from '@/store/bookingStore';
 import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
-import { GATEWAY_FEE_RATES } from '@/services/payments/feeCalculator';
+import { GATEWAY_FEE_RATES, calculateBookingPricing } from '@/services/payments/feeCalculator';
 
 export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
   const {
@@ -64,37 +64,17 @@ export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: ()
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  // Compute Base and Taxes based on product
-  let baseAmount = 0;
-  let taxAmount = 0;
-
-  if (bookingType === 'FLIGHT' && item) {
-    baseAmount = (item.basePrice || 3500) * travelers.length;
-    taxAmount = (item.taxPrice || 725) * travelers.length;
-  } else if (bookingType === 'HOTEL' && item) {
-    baseAmount = Math.round((item.totalPrice || 8500) * 0.85);
-    taxAmount = Math.round((item.totalPrice || 8500) * 0.15);
-  } else if (bookingType === 'PACKAGE' && item) {
-    baseAmount = Math.round((item.totalPrice || 15000) * 0.9);
-    taxAmount = Math.round((item.totalPrice || 15000) * 0.1);
-  } else if ((bookingType === 'BUS' || bookingType === 'LAUNCH') && item) {
-    baseAmount = item.totalPrice || item.fareBDT || 2200;
-    taxAmount = Math.round(baseAmount * 0.05);
-  } else if (bookingType === 'TRAIN' && item) {
-    baseAmount = item.totalPrice || (item.fareBDT ? item.fareBDT * (item.seats?.length || 1) : 1850);
-    taxAmount = Math.round(baseAmount * 0.05); // Railway 5% service fee/VAT
-  } else if (bookingType === 'VISA' && item) {
-    baseAmount = item.embassyFee || 5500;
-    taxAmount = item.serviceFee || 1500;
-  } else {
-    baseAmount = item?.totalPrice || 4500;
-    taxAmount = Math.round(baseAmount * 0.075);
-  }
-
-  const subtotal = baseAmount + taxAmount;
+  const {
+    baseAmount,
+    taxAmount,
+    subtotal,
+    ticketCount,
+    surchargeLabel,
+    waiveGatewayFee,
+  } = calculateBookingPricing(bookingType, item, travelers.length);
   const currentInsurance = insuranceSelected ? insuranceAmount * travelers.length : 0;
   const feeRule = GATEWAY_FEE_RATES[paymentMethod] || GATEWAY_FEE_RATES.BKASH;
-  const calculatedGatewayFee = Math.round((subtotal * feeRule.ratePercent) / 100);
+  const calculatedGatewayFee = waiveGatewayFee ? 0 : Math.round((subtotal * feeRule.ratePercent) / 100);
   const finalTotal = Math.max(0, subtotal + calculatedGatewayFee + currentInsurance - discountAmount);
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
@@ -204,10 +184,10 @@ export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: ()
           <p className="text-xs text-slate-600">
             {item?.flightNumber && `Flight: ${item.flightNumber} (${item.fromCity} to ${item.toCity})`}
             {item?.room && `Room: ${item.room.name} (${item.checkIn} to ${item.checkOut}, ${item.nights} nights)`}
-            {item?.trainNumber && `Train: ${item.trainName} (#${item.trainNumber}) &bull; ${item.fromStation} &rarr; ${item.toStation}`}
+            {item?.trainNumber && `Train: ${item.trainName} (#${item.trainNumber}) • ${item.fromStation} → ${item.toStation}`}
             {item?.selectedDate && `Departure: ${item.selectedDate}`}
-            {(item?.seats || item?.selectedSeats) && ` &bull; Seats: ${(item.seats || item.selectedSeats).join(', ')}`}
-            {item?.coachClass && ` &bull; Class: ${item.coachClass}`}
+            {(item?.seats || item?.selectedSeats) && ` • Seats: ${(item.seats || item.selectedSeats).join(', ')}`}
+            {item?.coachClass && ` • Class: ${item.coachClass}`}
           </p>
           <p className="text-xs text-slate-500">
             Primary Contact: {contact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`} &bull; {contact.email} &bull; {contact.phone}
@@ -309,19 +289,21 @@ export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: ()
 
         <div className="space-y-2 text-xs text-slate-600">
           <div className="flex justify-between">
-            <span>Base Fare ({travelers.length} Passenger{travelers.length > 1 ? 's' : ''}):</span>
+            <span>Base Fare ({ticketCount} {bookingType === 'TRAIN' ? (ticketCount > 1 ? 'Tickets' : 'Ticket') : `Passenger${ticketCount > 1 ? 's' : ''}`}):</span>
             <span className="font-semibold text-slate-800">{formatPrice(baseAmount, currency, locale)}</span>
           </div>
 
           <div className="flex justify-between">
-            <span>Taxes & Service Surcharges:</span>
+            <span>{surchargeLabel}:</span>
             <span className="font-semibold text-slate-800">{formatPrice(taxAmount, currency, locale)}</span>
           </div>
 
-          <div className="flex justify-between">
-            <span>Payment Gateway & Convenience ({feeRule.displayName.split('(')[0].trim()} - {feeRule.ratePercent}%):</span>
-            <span className="font-semibold text-slate-800">{formatPrice(calculatedGatewayFee, currency, locale)}</span>
-          </div>
+          {!waiveGatewayFee && (
+            <div className="flex justify-between">
+              <span>Payment Gateway & Convenience ({feeRule.displayName.split('(')[0].trim()} - {feeRule.ratePercent}%):</span>
+              <span className="font-semibold text-slate-800">{formatPrice(calculatedGatewayFee, currency, locale)}</span>
+            </div>
+          )}
 
           {insuranceSelected && (
             <div className="flex justify-between text-brand-teal font-semibold">

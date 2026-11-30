@@ -141,26 +141,27 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
       newErrors['contactPhone'] = 'Valid contact mobile number is required';
     }
 
-    travelers.forEach((tr, idx) => {
+    const tr = travelers[0];
+    if (tr) {
       if (bookingType !== 'TRAIN') {
         if (!tr.firstName || tr.firstName.trim().length < 2) {
-          newErrors[`traveler_${idx}_firstName`] = 'First name as on passport/NID is required';
+          newErrors['traveler_0_firstName'] = 'First name as on passport/NID is required';
         }
         if (!tr.lastName || tr.lastName.trim().length < 2) {
-          newErrors[`traveler_${idx}_lastName`] = 'Last name is required';
+          newErrors['traveler_0_lastName'] = 'Last name is required';
         }
       }
-      if (!tr.dateOfBirth) {
-        newErrors[`traveler_${idx}_dob`] = 'Date of birth is required';
+      if (!tr.dateOfBirth && bookingType !== 'TRAIN') {
+        newErrors['traveler_0_dob'] = 'Date of birth is required';
       }
 
       // Product-specific validation
       if (bookingType === 'FLIGHT') {
         if (tr.passportNumber && tr.passportNumber.length < 5) {
-          newErrors[`traveler_${idx}_passport`] = 'Enter valid passport number';
+          newErrors['traveler_0_passport'] = 'Enter valid passport number';
         }
       }
-    });
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -424,25 +425,19 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
         </div>
       </div>
 
-      {/* Traveler Cards */}
+      {/* Primary Traveler Card */}
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-brand-navy text-base">
-              Passenger / Guest Details ({travelers.length})
+              Primary Passenger / Traveler Details
             </h3>
             <p className="text-xs text-slate-500">
-              Each passenger will receive an immutable snapshot on ticket issuance
+              {travelers.length > 1
+                ? `Booking for ${travelers.length} travelers — only primary passenger details are needed`
+                : 'Primary traveler snapshot included on your ticket & receipt'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleAddTraveler}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5 text-brand-orange" />
-            <span>Add Passenger</span>
-          </button>
         </div>
 
         {revealError && (
@@ -452,7 +447,7 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
           </div>
         )}
 
-        {travelers.map((traveler, index) => {
+        {travelers.slice(0, 1).map((traveler, index) => {
           const currentMode = travelerModes[index] || (index === 0 ? 'MYSELF' : 'OTHER');
 
           return (
@@ -722,56 +717,6 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
                         onChange={(e) => updateTraveler(index, { issuingCountry: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-orange"
                       />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {bookingType === 'TRAIN' && (
-                <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
-                    <Train className="w-4 h-4 text-emerald-600" />
-                    <span>Bangladesh Railway NID / Birth Registration (Optional • Max 4 tickets per NID)</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-slate-700">NID / Birth Certificate (Optional)</label>
-                        {traveler.nidNumber?.includes('*') && (
-                          <button
-                            type="button"
-                            onClick={() => handleRevealId(index, (savedTravelers.find(st => st.idNumberMasked === traveler.nidNumber) || {}).id)}
-                            className="text-[10px] font-bold text-brand-orange hover:underline flex items-center gap-1"
-                          >
-                            <Eye className="w-3 h-3" />
-                            <span>Reveal</span>
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        type="text"
-                        value={traveler.nidNumber || ''}
-                        onChange={(e) => updateTraveler(index, { nidNumber: e.target.value })}
-                        placeholder="Optional — e.g. 1992456789123"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-orange"
-                      />
-                      {errors[`traveler_${index}_nid`] && (
-                        <p className="text-[11px] text-rose-600 mt-1">{errors[`traveler_${index}_nid`]}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Berth / Seat Preference</label>
-                      <select
-                        value={traveler.seatPreference || 'ANY'}
-                        onChange={(e) => updateTraveler(index, { seatPreference: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-orange"
-                      >
-                        <option value="ANY">No Preference</option>
-                        <option value="WINDOW">Window Seat</option>
-                        <option value="AISLE">Aisle Seat</option>
-                        <option value="LOWER">Lower Berth</option>
-                      </select>
                     </div>
                   </div>
                 </div>

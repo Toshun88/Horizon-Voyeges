@@ -240,7 +240,7 @@ export class TrainService {
           for (const slab of matchedFareSlabs) {
             if (seenClasses.has(slab.classCode)) continue;
             seenClasses.add(slab.classCode);
-            const vat = Math.round(slab.baseFareBDT * (slab.vatPercent / 100));
+            const serviceFeePerTicket = 20;
             classes.push({
               className:
                 slab.classCode === 'SHOVAN_CHAIR'
@@ -252,20 +252,21 @@ export class TrainService {
                   : slab.classCode,
               classCode: slab.classCode,
               fareBDT: slab.baseFareBDT,
-              vatBDT: vat,
-              serviceChargeBDT: slab.serviceChargeBDT,
-              totalPriceBDT: slab.baseFareBDT + vat + slab.serviceChargeBDT,
+              vatBDT: 0,
+              serviceChargeBDT: serviceFeePerTicket,
+              totalPriceBDT: slab.baseFareBDT + serviceFeePerTicket,
               availableSeats: isRunningOnDate ? undefined : 0,
             });
           }
         } else {
           classes = Object.entries(fares).map(([cls, baseFare]) => {
-            const vat = Math.round(baseFare * 0.05); // 5% VAT
+            const serviceFeePerTicket = 20;
             return {
               className: cls,
               fareBDT: baseFare,
-              vatBDT: vat,
-              totalPriceBDT: baseFare + vat,
+              vatBDT: 0,
+              serviceChargeBDT: serviceFeePerTicket,
+              totalPriceBDT: baseFare + serviceFeePerTicket,
               availableSeats: isRunningOnDate ? undefined : 0,
             };
           });

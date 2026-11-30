@@ -20,6 +20,17 @@ export async function GET(request: Request) {
       include: {
         items: true,
         payments: true,
+        tickets: true,
+        passengers: {
+          select: {
+            title: true,
+            firstName: true,
+            lastName: true,
+            idNumberMasked: true,
+            seatNumber: true,
+            ticketNumber: true,
+          },
+        },
       },
     });
 

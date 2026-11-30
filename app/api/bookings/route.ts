@@ -288,7 +288,9 @@ export async function POST(request: Request) {
               passengerNids: JSON.stringify(travelers.map((t: any) => t.nidNumber || t.idNumber || '')),
               contactPhone: contact.phone || user!.phone || '01819123456',
               contactEmail: contact.email || user!.email || 'traveler@horizonvoyages.com',
-              serviceFeeBDT: item.serviceFeeBDT || (100 * (item.passengerCount || travelers.length || 1)),
+              serviceFeeBDT:
+                item.serviceFeeBDT ??
+                20 * (item.seats?.length || item.selectedSeats?.length || item.passengerCount || travelers.length || 1),
               ticketFareBDT: (item.fareBDT || 500) * (item.passengerCount || travelers.length || 1),
               totalAmountBDT: totalAmount,
               paymentStatus,

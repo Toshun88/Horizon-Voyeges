@@ -28,6 +28,7 @@ import {
   PaymentChannelConfig,
   PaymentChannelGroup,
 } from '@/lib/payments/channelsConfig';
+import { calculateBookingPricing } from '@/services/payments/feeCalculator';
 import { OFFICE_PAYMENT_CONFIG } from '@/lib/payments/officeConfig';
 
 export function Step3Payment({
@@ -70,42 +71,21 @@ export function Step3Payment({
     return channels.find((c) => c.id === selectedChannelId) || channels[0];
   }, [channels, selectedChannelId]);
 
-  // Pricing calculation
-  let baseAmount = 0;
-  let taxAmount = 0;
-
-  if (bookingType === 'FLIGHT' && item) {
-    baseAmount = (item.basePrice || 3500) * travelers.length;
-    taxAmount = (item.taxPrice || 725) * travelers.length;
-  } else if (bookingType === 'HOTEL' && item) {
-    baseAmount = Math.round((item.totalPrice || 8500) * 0.85);
-    taxAmount = Math.round((item.totalPrice || 8500) * 0.15);
-  } else if (bookingType === 'PACKAGE' && item) {
-    baseAmount = Math.round((item.totalPrice || 15000) * 0.9);
-    taxAmount = Math.round((item.totalPrice || 15000) * 0.1);
-  } else if ((bookingType === 'BUS' || bookingType === 'LAUNCH') && item) {
-    baseAmount = item.totalPrice || item.fareBDT || 2200;
-    taxAmount = Math.round(baseAmount * 0.05);
-  } else if (bookingType === 'TRAIN' && item) {
-    baseAmount = item.totalPrice || (item.fareBDT ? item.fareBDT * (item.seats?.length || 1) : 1850);
-    taxAmount = Math.round(baseAmount * 0.05);
-  } else if (bookingType === 'VISA' && item) {
-    baseAmount = item.embassyFee || 5500;
-    taxAmount = item.serviceFee || 1500;
-  } else {
-    baseAmount = item?.totalPrice || 4500;
-    taxAmount = Math.round(baseAmount * 0.075);
-  }
-
-  const subtotal = baseAmount + taxAmount;
+  const {
+    baseAmount,
+    taxAmount,
+    subtotal,
+    waiveGatewayFee,
+  } = calculateBookingPricing(bookingType, item, travelers.length);
   const currentInsurance = insuranceSelected ? insuranceAmount * travelers.length : 0;
   const subtotalPaisa = Math.round(subtotal * 100);
 
-  // Dynamic gateway fee computation
+  // Dynamic gateway fee computation (0 for Offline/Office or Train where only ৳20/ticket applies)
   const isOffice = selectedGroup === 'OFFICE' || selectedChannelId === 'office';
-  const gatewayFeePaisa = isOffice || !currentChannel
-    ? 0
-    : calculateChannelFeePaisa(subtotalPaisa, currentChannel);
+  const gatewayFeePaisa =
+    isOffice || waiveGatewayFee || !currentChannel
+      ? 0
+      : calculateChannelFeePaisa(subtotalPaisa, currentChannel);
   const gatewayFeeBDT = Math.round(gatewayFeePaisa / 100);
 
   const finalTotal = Math.max(0, subtotal + gatewayFeeBDT + currentInsurance - discountAmount);

@@ -13,14 +13,18 @@ import {
   Clock,
   ExternalLink,
   QrCode,
+  Download,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
 import { APP_CONFIG } from '@/lib/constants';
+import { ETicketModal, extractETicketInfo } from '@/components/booking/ETicketModal';
 
 export function Step4Confirmation({ booking }: { booking: any }) {
   const { currency, locale } = useTranslation();
   const [isThermal, setIsThermal] = useState(false);
+  const [ticketModalOpen, setTicketModalOpen] = useState(false);
+  const ticketInfo = extractETicketInfo(booking);
 
   // Trigger celebration confetti on mount dynamically without bloating initial bundle
   useEffect(() => {
@@ -123,6 +127,15 @@ export function Step4Confirmation({ booking }: { booking: any }) {
       {/* Action Buttons Bar */}
       <div className="flex flex-wrap items-center justify-center gap-3 no-print">
         <button
+          type="button"
+          onClick={() => setTicketModalOpen(true)}
+          className="px-5 py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
+        >
+          <Download className="w-4 h-4" />
+          <span>Download E-Ticket</span>
+        </button>
+
+        <button
           onClick={handlePrintA4}
           className="px-5 py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold transition-all shadow-md flex items-center gap-2"
         >
@@ -218,6 +231,24 @@ export function Step4Confirmation({ booking }: { booking: any }) {
             </div>
           </div>
 
+          {/* Full Itinerary Details */}
+          {ticketInfo.detailRows.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-b border-slate-100 pb-6 text-xs">
+              <div className="col-span-2 sm:col-span-3">
+                <strong className="text-brand-navy text-sm">{ticketInfo.mainTitle}</strong>
+                {ticketInfo.subtitle && (
+                  <p className="text-xs text-slate-500">{ticketInfo.subtitle}</p>
+                )}
+              </div>
+              {ticketInfo.detailRows.map((row) => (
+                <div key={row.label} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">{row.label}</span>
+                  <strong className="text-slate-800">{row.value}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Issuer Statement Banner */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
             <p className="font-bold text-slate-900">Issuer Statement & Validity</p>
@@ -259,6 +290,12 @@ export function Step4Confirmation({ booking }: { booking: any }) {
           <span>Return to Homepage</span>
         </Link>
       </div>
+
+      <ETicketModal
+        isOpen={ticketModalOpen}
+        onClose={() => setTicketModalOpen(false)}
+        booking={booking}
+      />
     </div>
   );
 }

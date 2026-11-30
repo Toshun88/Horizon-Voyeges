@@ -34,6 +34,7 @@ import {
 import { useAuthStore, UserProfile } from '@/store/authStore';
 import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
+import { ETicketModal } from '@/components/booking/ETicketModal';
 
 export function AccountDashboardClient({
   initialBookings,
@@ -43,6 +44,7 @@ export function AccountDashboardClient({
   initialServerUser?: UserProfile | null;
 }) {
   const router = useRouter();
+  const [selectedBookingForTicket, setSelectedBookingForTicket] = useState<any | null>(null);
   const {
     user: storeUser,
     login,
@@ -725,8 +727,17 @@ export function AccountDashboardClient({
 
                             <div className="flex flex-wrap items-center gap-2">
                               <button
-                                onClick={() => window.print()}
-                                className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5"
+                                type="button"
+                                onClick={() => setSelectedBookingForTicket(booking)}
+                                className="px-3.5 py-2 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5 text-brand-orange" />
+                                <span>Download E-Ticket</span>
+                              </button>
+
+                              <button
+                                onClick={() => setSelectedBookingForTicket(booking)}
+                                className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Printer className="w-3.5 h-3.5 text-brand-teal" />
                                 <span>Print Ticket</span>
@@ -1546,6 +1557,12 @@ export function AccountDashboardClient({
           </div>
         </div>
       )}
+
+      <ETicketModal
+        isOpen={!!selectedBookingForTicket}
+        onClose={() => setSelectedBookingForTicket(null)}
+        booking={selectedBookingForTicket}
+      />
     </div>
   );
 }
