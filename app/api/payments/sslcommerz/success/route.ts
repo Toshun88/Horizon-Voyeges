@@ -174,9 +174,17 @@ async function processSuccessCallback(payload: Record<string, string>, baseUrl: 
   }
 }
 
+function resolveCallbackBaseUrl(req: NextRequest, fallbackBaseUrl: string): string {
+  const host = req.nextUrl.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') {
+    return req.nextUrl.origin;
+  }
+  return fallbackBaseUrl;
+}
+
 export async function POST(req: NextRequest) {
   const config = getServerConfig();
-  const baseUrl = req.nextUrl.origin || config.APP_BASE_URL;
+  const baseUrl = resolveCallbackBaseUrl(req, config.APP_BASE_URL);
   try {
     const formData = await req.formData();
     const payload: Record<string, string> = {};
@@ -195,7 +203,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   const config = getServerConfig();
-  const baseUrl = req.nextUrl.origin || config.APP_BASE_URL;
+  const baseUrl = resolveCallbackBaseUrl(req, config.APP_BASE_URL);
   const payload: Record<string, string> = {};
   req.nextUrl.searchParams.forEach((value, key) => {
     payload[key] = value;

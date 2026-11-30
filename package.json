@@ -7,6 +7,7 @@
     "dev:webpack": "next dev",
     "build": "next build",
     "start": "next start",
+    "deploy": "npx netlify-cli deploy --build --prod",
     "lint": "next lint",
     "test": "node tests/run-tests.js",
     "verify": "node tests/run-tests.js && node scripts/db-integrity-check.js && node scripts/security-audit.js && node scripts/check-bundle-budgets.js",
