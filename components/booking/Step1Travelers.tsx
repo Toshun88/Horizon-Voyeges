@@ -142,11 +142,13 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
     }
 
     travelers.forEach((tr, idx) => {
-      if (!tr.firstName || tr.firstName.trim().length < 2) {
-        newErrors[`traveler_${idx}_firstName`] = 'First name as on passport/NID is required';
-      }
-      if (!tr.lastName || tr.lastName.trim().length < 2) {
-        newErrors[`traveler_${idx}_lastName`] = 'Last name is required';
+      if (bookingType !== 'TRAIN') {
+        if (!tr.firstName || tr.firstName.trim().length < 2) {
+          newErrors[`traveler_${idx}_firstName`] = 'First name as on passport/NID is required';
+        }
+        if (!tr.lastName || tr.lastName.trim().length < 2) {
+          newErrors[`traveler_${idx}_lastName`] = 'Last name is required';
+        }
       }
       if (!tr.dateOfBirth) {
         newErrors[`traveler_${idx}_dob`] = 'Date of birth is required';
@@ -156,10 +158,6 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
       if (bookingType === 'FLIGHT') {
         if (tr.passportNumber && tr.passportNumber.length < 5) {
           newErrors[`traveler_${idx}_passport`] = 'Enter valid passport number';
-        }
-      } else if (bookingType === 'TRAIN') {
-        if (!tr.nidNumber && !tr.passportNumber) {
-          newErrors[`traveler_${idx}_nid`] = 'NID or Birth Registration is required by Bangladesh Railway';
         }
       }
     });
@@ -599,14 +597,14 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
 
                 <div className="sm:col-span-5">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    First / Given Name (as on Passport/NID) *
+                    First / Given Name {bookingType === 'TRAIN' ? '(Optional)' : '(as on Passport/NID) *'}
                   </label>
                   <input
                     type="text"
-                    required
+                    required={bookingType !== 'TRAIN'}
                     value={traveler.firstName}
                     onChange={(e) => updateTraveler(index, { firstName: e.target.value })}
-                    placeholder="e.g. Tanvir"
+                    placeholder={bookingType === 'TRAIN' ? 'Optional — e.g. Tanvir' : 'e.g. Tanvir'}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
                   />
                   {errors[`traveler_${index}_firstName`] && (
@@ -616,14 +614,14 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
 
                 <div className="sm:col-span-5">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Last / Surname *
+                    Last / Surname {bookingType === 'TRAIN' ? '(Optional)' : '*'}
                   </label>
                   <input
                     type="text"
-                    required
+                    required={bookingType !== 'TRAIN'}
                     value={traveler.lastName}
                     onChange={(e) => updateTraveler(index, { lastName: e.target.value })}
-                    placeholder="e.g. Ahmed"
+                    placeholder={bookingType === 'TRAIN' ? 'Optional — e.g. Ahmed' : 'e.g. Ahmed'}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange"
                   />
                   {errors[`traveler_${index}_lastName`] && (
@@ -733,12 +731,12 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
                 <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100 space-y-3">
                   <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
                     <Train className="w-4 h-4 text-emerald-600" />
-                    <span>Bangladesh Railway NID / Birth Registration (Mandatory)</span>
+                    <span>Bangladesh Railway NID / Birth Registration (Optional • Max 4 tickets per NID)</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-slate-700">NID / Birth Certificate *</label>
+                        <label className="block text-xs font-semibold text-slate-700">NID / Birth Certificate (Optional)</label>
                         {traveler.nidNumber?.includes('*') && (
                           <button
                             type="button"
@@ -752,10 +750,9 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
                       </div>
                       <input
                         type="text"
-                        required
                         value={traveler.nidNumber || ''}
                         onChange={(e) => updateTraveler(index, { nidNumber: e.target.value })}
-                        placeholder="e.g. 1992456789123"
+                        placeholder="Optional — e.g. 1992456789123"
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-orange"
                       />
                       {errors[`traveler_${index}_nid`] && (

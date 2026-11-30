@@ -198,6 +198,44 @@ export function TrainSeatSelectorModal({
 
   const currentCoach = coaches[activeCoachIndex];
 
+  // Bangladesh Railway coach geometry:
+  // Broad Gauge (West / Rajshahi / Khulna / Rangpur / Dinajpur / Benapole) => 3 seats | Aisle | 2 seats per row (3+2)
+  // Meter Gauge (East / Chattogram / Cox's Bazar / Sylhet / Mymensingh) => 2 seats | Aisle | 2 seats per row (2+2)
+  const BROAD_GAUGE_STATIONS = new Set([
+    'RAJ', 'KHL', 'RNG', 'DNP', 'PNC', 'PNR', 'BNP', 'JSR', 'ISD', 'PBN', 'SRJ', 'BGL', 'NTR', 'CHU', 'RJS', 'FRD',
+  ]);
+  const BROAD_GAUGE_TRAINS = /banalata|silkcity|padma|dhumketu|madhumati|sundarban|chitra|jahanabad|ruposhi|benapole|sagordari|kapotaksha|panchagarh|ekota|drutojan|nilsagar|rangpur|kurigram|lalmoni|burimari|chilahati|simanta|rupsha|barendra|titumir|tungipara/i;
+
+  const isBroadGauge = (() => {
+    const fromCode = (fromStationCode || train?.fromStationCode || '').toUpperCase();
+    const toCode = (toStationCode || train?.toStationCode || '').toUpperCase();
+    const zone = (train?.zone || '').toUpperCase();
+    const descriptor = `${train?.name || ''} ${train?.fromStation || ''} ${train?.toStation || ''}`;
+
+    if (
+      zone === 'WEST' ||
+      BROAD_GAUGE_STATIONS.has(fromCode) ||
+      BROAD_GAUGE_STATIONS.has(toCode) ||
+      BROAD_GAUGE_TRAINS.test(descriptor) ||
+      /rajshahi|khulna|rangpur|dinajpur|benapole|jashore|ishwardi|sirajganj|bogura/i.test(descriptor)
+    ) {
+      return true;
+    }
+    return false;
+  })();
+
+  const leftRowSize = isBroadGauge ? 3 : 2;
+  const rightRowSize = 2;
+  const seatsPerRow = leftRowSize + rightRowSize;
+
+  // Group flat coach seats into authentic coach rows (3+2 Broad Gauge or 2+2 Meter Gauge)
+  const seatRows: any[][] = [];
+  if (currentCoach?.seats?.length) {
+    for (let i = 0; i < currentCoach.seats.length; i += seatsPerRow) {
+      seatRows.push(currentCoach.seats.slice(i, i + seatsPerRow));
+    }
+  }
+
   // Handle seat click
   const handleSeatClick = async (seat: any) => {
     if (!seat.canBookForJourney) return;
@@ -214,7 +252,7 @@ export function TrainSeatSelectorModal({
       );
     } else {
       if (selectedSeats.length >= 4) {
-        setError('Bangladesh Railway quota permits a maximum of 4 seats per booking transaction.');
+        setError('Bangladesh Railway quota permits a maximum of 4 tickets with a single NID.');
         return;
       }
       nextSelected = [
@@ -357,6 +395,25 @@ export function TrainSeatSelectorModal({
       return;
     }
 
+    if (selectedSeats.length > 4) {
+      setError('Maximum 4 train tickets can be booked with a single NID.');
+      return;
+    }
+
+    // Optional NID validation: if an NID is entered, verify max 4 tickets per NID
+    const nidUsageCount = new Map<string, number>();
+    for (const p of passengers) {
+      const cleanNid = p.nidNumber.trim();
+      if (cleanNid) {
+        const nextCount = (nidUsageCount.get(cleanNid) || 0) + 1;
+        if (nextCount > 4) {
+          setError(`Single NID (${cleanNid}) cannot book more than 4 train tickets.`);
+          return;
+        }
+        nidUsageCount.set(cleanNid, nextCount);
+      }
+    }
+
     if (!isAuthenticated) {
       setPendingProceed(true);
       setAuthModalOpen(true);
@@ -375,31 +432,37 @@ export function TrainSeatSelectorModal({
     const farePerSeat = fareClass?.fareBDT || fareClass?.totalPriceBDT || 750;
     const totalPrice = farePerSeat * selectedSeats.length;
 
-    // Build passenger snapshots if entered
-    const passengerSnapshots = passengers
-      .filter((p) => p.name.trim())
-      .map((p, idx) => ({
-        name: p.name.trim(),
-        nidNumber: p.nidNumber.trim(),
-        coachCode: selectedSeats[idx]?.coachCode || currentCoach?.coachCode,
-        seatNumber: selectedSeats[idx]?.seatNumber,
-      }));
+    const primaryEnteredName = passengers.find((p) => p.name.trim())?.name.trim() || user?.name || '';
+    const primaryEnteredNid = passengers.find((p) => p.nidNumber.trim())?.nidNumber.trim() || '';
 
-    const validTravelers = passengers
-      .filter((p) => p.name.trim())
-      .map((p) => {
-        const nameParts = p.name.trim().split(/\s+/);
-        return {
-          title: 'MR' as const,
-          firstName: nameParts[0] || 'Traveler',
-          lastName: nameParts.slice(1).join(' ') || '',
-          dateOfBirth: '1995-01-01',
-          gender: 'MALE' as const,
-          nationality: 'Bangladeshi',
-          idType: 'NID' as const,
-          nidNumber: p.nidNumber.trim(),
-        };
-      });
+    // Build passenger snapshots cleanly (name and NID are optional per user selection)
+    const passengerSnapshots = selectedSeats.map((seat, idx) => {
+      const pass = passengers[idx];
+      return {
+        name: pass?.name?.trim() || '',
+        nidNumber: pass?.nidNumber?.trim() || '',
+        coachCode: seat.coachCode || currentCoach?.coachCode,
+        seatNumber: seat.seatNumber,
+      };
+    });
+
+    const mappedTravelers = selectedSeats.map((_, idx) => {
+      const rawName = passengers[idx]?.name?.trim() || '';
+      const rawNid = passengers[idx]?.nidNumber?.trim() || '';
+      const nameParts = rawName ? rawName.split(/\s+/) : [];
+      return {
+        title: 'MR' as const,
+        firstName: nameParts[0] || (idx === 0 && primaryEnteredName ? primaryEnteredName.split(/\s+/)[0] : `Passenger`),
+        lastName:
+          nameParts.slice(1).join(' ') ||
+          (idx === 0 && primaryEnteredName ? primaryEnteredName.split(/\s+/).slice(1).join(' ') : `#${idx + 1}`),
+        dateOfBirth: '1995-01-01',
+        gender: 'MALE' as const,
+        nationality: 'Bangladeshi',
+        idType: 'NID' as const,
+        nidNumber: rawNid || (idx === 0 ? primaryEnteredNid : ''),
+      };
+    });
 
     setBookingItem('TRAIN', {
       trainNumber: train.trainNumber,
@@ -421,13 +484,13 @@ export function TrainSeatSelectorModal({
 
     setBookingSeats(selectedCoachSeats);
 
-    if (validTravelers.length > 0) {
-      setTravelers(validTravelers);
+    if (mappedTravelers.length > 0) {
+      setTravelers(mappedTravelers);
     }
 
     if (contactPhone || contactEmail) {
       setContact({
-        name: passengers[0]?.name.trim() || user?.name || '',
+        name: primaryEnteredName || 'Traveler',
         email: contactEmail || user?.email || '',
         phone: contactPhone || user?.phone || '',
       });
@@ -631,10 +694,15 @@ export function TrainSeatSelectorModal({
               </div>
 
               {/* Interactive Physical Seat Grid */}
-              <div className="bg-slate-100/80 rounded-2xl p-5 border border-slate-200">
-                <div className="flex items-center justify-between text-xs text-slate-600 mb-4 flex-wrap gap-2">
-                  <div className="font-bold text-slate-800">
-                    Coach {currentCoach.coachCode} ({currentCoach.classCode}) • {currentCoach.totalSeats} Total Physical Capacity
+              <div className="bg-slate-100/80 rounded-2xl p-4 sm:p-5 border border-slate-200">
+                <div className="flex items-center justify-between text-xs text-slate-600 mb-3 flex-wrap gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-slate-800">
+                      Coach {currentCoach.coachCode} ({currentCoach.classCode}) • {currentCoach.totalSeats} Total Physical Capacity
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      {isBroadGauge ? 'Broad Gauge • 3 + 2 Row Layout' : 'Meter Gauge • 2 + 2 Row Layout'}
+                    </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[11px]">
                     <div className="flex items-center gap-1.5">
@@ -643,7 +711,7 @@ export function TrainSeatSelectorModal({
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-3.5 h-3.5 rounded bg-emerald-600 text-white shadow-xs" />
-                      <span>Selected</span>
+                      <span>Selected (Max 4)</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-3.5 h-3.5 rounded bg-slate-300 border border-slate-400" />
@@ -652,38 +720,75 @@ export function TrainSeatSelectorModal({
                   </div>
                 </div>
 
-                {/* Seat Matrix */}
-                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-64 overflow-y-auto p-2 bg-white rounded-xl border border-slate-200">
-                  {currentCoach.seats?.map((st: any) => {
-                    const isSelected = selectedSeats.some(
-                      (s) => s.coachCode === currentCoach.coachCode && s.seatNumber === st.seatNumber
-                    );
-                    const isAvailable = st.canBookForJourney;
+                {/* Authentic Coach Seat Matrix (Broad Gauge 3+2 or Meter Gauge 2+2 with Center Aisle) */}
+                <div className="max-h-72 overflow-y-auto p-3 sm:p-4 bg-white rounded-xl border border-slate-200 space-y-2.5">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 pb-2 border-b border-slate-100">
+                    <span>Window Side ({leftRowSize} Seats)</span>
+                    <span className="text-emerald-700">Center Aisle</span>
+                    <span>Window Side ({rightRowSize} Seats)</span>
+                  </div>
+
+                  {seatRows.map((rowSeats, rowIndex) => {
+                    const leftSeats = rowSeats.slice(0, leftRowSize);
+                    const rightSeats = rowSeats.slice(leftRowSize);
+
+                    const renderSeatButton = (st: any, posInRow: number) => {
+                      const isSelected = selectedSeats.some(
+                        (s) => s.coachCode === currentCoach.coachCode && s.seatNumber === st.seatNumber
+                      );
+                      const isAvailable = st.canBookForJourney;
+                      const isWindowSeat = posInRow === 0 || posInRow === seatsPerRow - 1;
+                      const isMiddleSeat = isBroadGauge && posInRow === 1;
+                      const seatPosLabel = isWindowSeat ? 'Win' : isMiddleSeat ? 'Mid' : 'Aisle';
+
+                      return (
+                        <button
+                          key={st.seatNumber}
+                          type="button"
+                          disabled={!isAvailable}
+                          onClick={() => handleSeatClick(st)}
+                          title={
+                            !isAvailable
+                              ? `Seat ${st.seatNumber} is reserved on this segment`
+                              : `Seat ${st.seatNumber} (${seatPosLabel})`
+                          }
+                          className={`h-11 rounded-lg flex flex-col items-center justify-center text-xs font-bold transition-all ${
+                            isSelected
+                              ? 'bg-emerald-700 text-white border-2 border-emerald-900 shadow-sm scale-105'
+                              : isAvailable
+                              ? 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 cursor-pointer'
+                              : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed opacity-60'
+                          }`}
+                        >
+                          <span className="font-mono text-xs">{st.seatNumber}</span>
+                          <span className="text-[9px] uppercase font-normal opacity-80">
+                            {seatPosLabel}
+                          </span>
+                        </button>
+                      );
+                    };
 
                     return (
-                      <button
-                        key={st.seatNumber}
-                        type="button"
-                        disabled={!isAvailable}
-                        onClick={() => handleSeatClick(st)}
-                        title={
-                          !isAvailable
-                            ? `Seat ${st.seatNumber} is reserved on this segment`
-                            : `Seat ${st.seatNumber} (${st.seatType})`
-                        }
-                        className={`h-11 rounded-lg flex flex-col items-center justify-center text-xs font-bold transition-all ${
-                          isSelected
-                            ? 'bg-emerald-700 text-white border-2 border-emerald-900 shadow-sm scale-105'
-                            : isAvailable
-                            ? 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 hover:scale-102 cursor-pointer'
-                            : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed opacity-60'
-                        }`}
+                      <div
+                        key={`row-${rowIndex}`}
+                        className="flex items-center justify-center gap-2 sm:gap-4"
                       >
-                        <span className="font-mono text-xs">{st.seatNumber}</span>
-                        <span className="text-[9px] uppercase font-normal opacity-80">
-                          {st.seatType === 'WINDOW' ? 'Win' : 'Seat'}
-                        </span>
-                      </button>
+                        <div
+                          className={`grid ${
+                            isBroadGauge ? 'grid-cols-3' : 'grid-cols-2'
+                          } gap-1.5 sm:gap-2 flex-1 max-w-[230px]`}
+                        >
+                          {leftSeats.map((st, idx) => renderSeatButton(st, idx))}
+                        </div>
+
+                        <div className="w-10 sm:w-14 shrink-0 flex flex-col items-center justify-center text-[10px] font-mono text-slate-400 border-x border-dashed border-slate-200 py-1">
+                          <span>R{rowIndex + 1}</span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 flex-1 max-w-[160px]">
+                          {rightSeats.map((st, idx) => renderSeatButton(st, leftRowSize + idx))}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -723,9 +828,9 @@ export function TrainSeatSelectorModal({
                   {/* Passenger Information */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Passenger National ID & Details
+                          Passenger Details & NID (Optional • Max 4 Tickets per NID)
                         </h5>
                         {autofilledBadge && (
                           <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
@@ -754,36 +859,34 @@ export function TrainSeatSelectorModal({
                       >
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Passenger #{idx + 1} Name (Seat {selectedSeats[idx]?.coachCode}-{selectedSeats[idx]?.seatNumber})
+                            Passenger #{idx + 1} Name (Optional • Seat {selectedSeats[idx]?.coachCode}-{selectedSeats[idx]?.seatNumber})
                           </label>
                           <input
                             type="text"
-                            required
                             value={p.name}
                             onChange={(e) => {
                               const updated = [...passengers];
                               updated[idx].name = e.target.value;
                               setPassengers(updated);
                             }}
-                            placeholder="e.g. Mahbubur Rahman"
+                            placeholder="Optional — e.g. Mahbubur Rahman"
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
                           />
                         </div>
 
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            National ID / 17-digit Birth Certificate
+                            National ID / Birth Certificate (Optional)
                           </label>
                           <input
                             type="text"
-                            required
                             value={p.nidNumber}
                             onChange={(e) => {
                               const updated = [...passengers];
                               updated[idx].nidNumber = e.target.value;
                               setPassengers(updated);
                             }}
-                            placeholder="10 or 17 digit NID"
+                            placeholder="Optional — 10 or 17 digit NID"
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono font-semibold"
                           />
                         </div>

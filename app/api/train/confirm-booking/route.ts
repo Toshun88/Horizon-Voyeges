@@ -37,9 +37,20 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Validate each passenger ID and track NID counts
+    // 1. Normalize optional passenger details & validate any provided IDs (max 4 tickets per single NID)
     const nidCounts = new Map<string, number>();
-    for (const p of passengers) {
+    const normalizedPassengers = passengers.map((p: any, idx: number) => ({
+      ...p,
+      name: (p.name || '').trim() || `Passenger ${idx + 1}`,
+      nidNumber: (p.nidNumber || '').trim(),
+    }));
+
+    for (const p of normalizedPassengers) {
+      if (!p.nidNumber) {
+        // Traveler NID is optional to fill
+        continue;
+      }
+
       const validation = TrainTicketSecurity.validatePassengerId(p.nidNumber, p.documentType);
       if (!validation.isValid) {
         return NextResponse.json(
@@ -94,11 +105,11 @@ export async function POST(request: Request) {
     await TrainInventoryEngine.confirmBooking({
       holdSessionId,
       bookingRef: finalBookingRef,
-      passengers,
+      passengers: normalizedPassengers,
     });
 
     // 4. Generate digital QR e-tickets
-    const primaryPassenger = passengers[0];
+    const primaryPassenger = normalizedPassengers[0];
     const seatNumbers = heldRecords.map((h) => `${h.coachCode}-${h.seatNumber}`);
 
     const digitalTicket = TrainTicketSecurity.generateDigitalTicketQR({
@@ -111,7 +122,7 @@ export async function POST(request: Request) {
       coachCode: heldRecords[0].coachCode,
       seatNumbers,
       passengerName: primaryPassenger.name,
-      passengerNid: primaryPassenger.nidNumber,
+      passengerNid: primaryPassenger.nidNumber || 'OPTIONAL',
     });
 
     // 5. Ensure master Booking and Passenger snapshots exist in DB linked to user
@@ -143,7 +154,7 @@ export async function POST(request: Request) {
                   trainNumber,
                   trainName: train?.name,
                   seats: seatNumbers,
-                  passengers,
+                  passengers: normalizedPassengers,
                 }),
               },
             ],
@@ -151,8 +162,8 @@ export async function POST(request: Request) {
         },
       });
 
-      for (let i = 0; i < passengers.length; i++) {
-        const p = passengers[i];
+      for (let i = 0; i < normalizedPassengers.length; i++) {
+        const p = normalizedPassengers[i];
         const plainId = p.nidNumber || '';
         await prisma.passenger.create({
           data: {

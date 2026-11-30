@@ -312,9 +312,6 @@ export function BookingStatusClient({
               <p className="text-slate-500">
                 {isBn ? 'পরামর্শ:' : 'Recommendation:'} {isBn ? 'অন্য কোনো পেমেন্ট মাধ্যম (বিকাশ, নগদ বা অন্য কার্ড) দিয়ে পুনরায় চেষ্টা করুন।' : 'Try another payment method such as bKash, Nagad, or another card.'}
               </p>
-              <p className="text-amber-700 bg-amber-50 p-2 rounded-lg text-[11px] border border-amber-200/60 font-medium">
-                🧪 <strong>Sandbox Testing Tip:</strong> Real cards are rejected in SSLCommerz testbox. Use official test card <code className="font-mono bg-white px-1 py-0.5 rounded border border-amber-300">4111 1111 1111 1111</code> (Exp: 12/28, CVV: 111) or bKash OTP <code className="font-mono bg-white px-1 py-0.5 rounded border border-amber-300">123456</code>.
-              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">

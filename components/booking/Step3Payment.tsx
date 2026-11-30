@@ -18,7 +18,6 @@ import {
   Smartphone,
   ExternalLink,
   Percent,
-  Copy,
 } from 'lucide-react';
 import { useBookingStore } from '@/store/bookingStore';
 import { useTranslation } from '@/lib/translations';
@@ -65,15 +64,6 @@ export function Step3Payment({
   const [emiTenure, setEmiTenure] = useState<number>(6);
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  const copyToClipboard = (text: string, fieldId: string) => {
-    if (typeof window !== 'undefined' && navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(text);
-      setCopiedField(fieldId);
-      setTimeout(() => setCopiedField(null), 2000);
-    }
-  };
 
   // Selected channel object
   const currentChannel: PaymentChannelConfig | undefined = useMemo(() => {
@@ -250,115 +240,6 @@ export function Step3Payment({
         <span className="font-mono text-[11px] text-emerald-800 font-semibold uppercase tracking-wider">
           PCI-DSS Level 1
         </span>
-      </div>
-
-      {/* SSLCommerz Sandbox Test Mode Helper & Guide */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-950 text-xs space-y-3.5 shadow-sm animate-in fade-in">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 font-bold text-amber-900">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
-            </span>
-            <span className="text-xs uppercase tracking-wider font-extrabold">
-              {isBn ? 'এসএসএলকমার্স টেস্টবক্স স্যান্ডবক্স গাইড ও টেস্ট কার্ড' : 'SSLCommerz Sandbox Test Credentials Guide'}
-            </span>
-          </div>
-          <span className="text-[10px] font-bold bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full uppercase tracking-wider">
-            Testbox Active
-          </span>
-        </div>
-
-        <p className="text-[11px] text-amber-900 leading-relaxed">
-          {isBn
-            ? 'এসএসএলকমার্স স্যান্ডবক্স টেস্টবক্সে আসল ব্যাংক কার্ড গ্রহণ করা হয় না (কার্ড নম্বরে লাল বর্ডার আসে এবং সেভ কার্ড বা পে বাটন নিষ্ক্রিয় থাকে)। টেস্ট পেমেন্ট সফল করতে নিচের অফিসিয়াল টেস্ট তথ্য গেটওয়েতে কপি করে ব্যবহার করুন:'
-            : 'In SSLCommerz Sandbox Testbox, real bank cards are rejected by the gateway (marked with a red outline, automatically disabling "Save card & remember me" and the "PAY" button). Use these official test credentials on the gateway:'}
-        </p>
-
-        {/* Quick One-Click Copy Chips */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-          {/* Visa Card */}
-          <div className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-amber-200/90 shadow-xs">
-            <div>
-              <span className="text-[10px] font-bold text-slate-500 block">VISA TEST CARD</span>
-              <span className="font-mono font-bold text-slate-900 text-xs">4111 1111 1111 1111</span>
-              <span className="text-[10px] text-slate-400 block">Exp: any future date (e.g. 12/28) &bull; CVV: 111</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyToClipboard('4111111111111111', 'visa')}
-              className="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] transition-all flex items-center gap-1 shrink-0 active:scale-95"
-            >
-              {copiedField === 'visa' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-amber-700" />}
-              <span>{copiedField === 'visa' ? 'Copied!' : 'Copy Card'}</span>
-            </button>
-          </div>
-
-          {/* Mastercard */}
-          <div className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-amber-200/90 shadow-xs">
-            <div>
-              <span className="text-[10px] font-bold text-slate-500 block">MASTERCARD TEST</span>
-              <span className="font-mono font-bold text-slate-900 text-xs">5111 1111 1111 1111</span>
-              <span className="text-[10px] text-slate-400 block">Exp: any future date (e.g. 12/28) &bull; CVV: 111</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyToClipboard('5111111111111111', 'mc')}
-              className="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] transition-all flex items-center gap-1 shrink-0 active:scale-95"
-            >
-              {copiedField === 'mc' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-amber-700" />}
-              <span>{copiedField === 'mc' ? 'Copied!' : 'Copy Card'}</span>
-            </button>
-          </div>
-
-          {/* bKash / Nagad MFS */}
-          <div className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-amber-200/90 shadow-xs">
-            <div>
-              <span className="text-[10px] font-bold text-slate-500 block">MFS (BKASH / NAGAD)</span>
-              <span className="font-mono font-bold text-slate-900 text-xs">OTP: 123456 or 111111</span>
-              <span className="text-[10px] text-slate-400 block">PIN: 12345 &bull; Mobile: any 11 digits</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyToClipboard('123456', 'otp')}
-              className="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] transition-all flex items-center gap-1 shrink-0 active:scale-95"
-            >
-              {copiedField === 'otp' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-amber-700" />}
-              <span>{copiedField === 'otp' ? 'Copied!' : 'Copy OTP'}</span>
-            </button>
-          </div>
-
-          {/* Cardholder Name */}
-          <div className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-amber-200/90 shadow-xs">
-            <div>
-              <span className="text-[10px] font-bold text-slate-500 block">CARDHOLDER NAME</span>
-              <span className="font-bold text-slate-900 text-xs truncate max-w-[140px] block">
-                {travelers[0]?.firstName ? `${travelers[0].firstName} ${travelers[0].lastName}` : 'MD MOSHFIKUR RAHMAN'}
-              </span>
-              <span className="text-[10px] text-slate-400 block">Any name accepted in testbox</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyToClipboard(travelers[0]?.firstName ? `${travelers[0].firstName} ${travelers[0].lastName}` : 'MD MOSHFIKUR RAHMAN', 'name')}
-              className="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] transition-all flex items-center gap-1 shrink-0 active:scale-95"
-            >
-              {copiedField === 'name' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-amber-700" />}
-              <span>{copiedField === 'name' ? 'Copied!' : 'Copy Name'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Explanation regarding "Save card & remember me" */}
-        <div className="pt-2 border-t border-amber-200/70 text-[11px] text-amber-900/90 space-y-1">
-          <p className="flex items-start gap-1.5 font-medium">
-            <span className="font-bold text-amber-950 shrink-0">💡 {isBn ? 'সেভ কার্ড বাটন সম্পর্কিত তথ্য:' : 'Why is "Save card & remember me" disabled?'}</span>
-            <span>
-              {isBn
-                ? 'এসএসএলকমার্স টেস্টবক্স গেটওয়েতে কার্ড সেভ করা স্থায়ীভাবে বন্ধ রাখা হয় (পিসিআই-ডিএসএস সুরক্ষা নীতি অনুযায়ী)। পাশাপাশি কার্ড নম্বরে কোনো ভুল বা লাল দাগ থাকলে গেটওয়ে নিজে থেকেই পে এবং সেভ বাটন লক করে রাখে। আসল লাইভ মোডে এসএসএলকমার্স গ্রাহক অ্যাকাউন্টে লগইন থাকলে এটি স্বয়ংক্রিয়ভাবে কাজ করে।'
-                : 'SSLCommerz Testbox explicitly disables card saving (vaulting) for PCI-DSS security compliance. In addition, whenever a card is flagged red, SSLCommerz locks both the PAY button and the "Save card" checkbox. In live production, it activates when logged into an SSLCommerz consumer account.'}
-            </span>
-          </p>
-        </div>
       </div>
 
       {/* Main Payment Selection Card */}

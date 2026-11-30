@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   FileCheck,
@@ -22,7 +22,8 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { currency, locale } = useTranslation();
-  const { setBookingItem } = useBookingStore();
+  const { setBookingItem, setContact, setTravelers } = useBookingStore();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const countryQuery = searchParams.get('country') || '';
 
@@ -54,10 +55,71 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
     ? JSON.parse(currentService.documentsList || '[]')
     : [];
 
+  const validateApplicantFields = (): string | null => {
+    const cleanName = applicantName.trim();
+    const cleanEmail = applicantEmail.trim();
+    const cleanPhone = applicantPhone.trim();
+    const phoneDigits = cleanPhone.replace(/\D/g, '');
+
+    if (cleanName.length < 2) {
+      return 'Please enter Applicant Full Name before proceeding.';
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return 'Please enter a valid Email Address before proceeding.';
+    }
+    if (phoneDigits.length < 10) {
+      return 'Please enter a valid Phone / WhatsApp Number (at least 10 digits) before proceeding.';
+    }
+    if (!travelDate) {
+      return 'Please select your Intended Travel Date before proceeding.';
+    }
+    return null;
+  };
+
   const handleBookAndPayOnline = () => {
+    setSubmitError('');
+
+    // Trigger native HTML5 validity check + custom field validation
+    if (formRef.current && !formRef.current.reportValidity()) {
+      setSubmitError('Please fill in all required applicant information (Name, Email, and Phone) before proceeding to payment.');
+      return;
+    }
+
+    const validationError = validateApplicantFields();
+    if (validationError) {
+      setSubmitError(validationError);
+      return;
+    }
+
+    const cleanName = applicantName.trim();
+    const cleanEmail = applicantEmail.trim();
+    const cleanPhone = applicantPhone.trim();
     const count = parseInt(applicantCount, 10) || 1;
     const feePerPerson = currentService?.feeBDT || 4500;
     const totalPrice = feePerPerson * count;
+
+    const nameParts = cleanName.split(/\s+/);
+    const firstName = nameParts[0] || cleanName;
+    const lastName = nameParts.slice(1).join(' ') || firstName;
+
+    setContact({
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+    });
+
+    setTravelers(
+      Array.from({ length: count }, (_, idx) => ({
+        title: 'MR' as const,
+        firstName: idx === 0 ? firstName : '',
+        lastName: idx === 0 ? lastName : '',
+        dateOfBirth: '1995-01-01',
+        gender: 'MALE' as const,
+        nationality: 'Bangladeshi',
+        email: idx === 0 ? cleanEmail : undefined,
+        phone: idx === 0 ? cleanPhone : undefined,
+      }))
+    );
 
     setBookingItem('VISA', {
       country: currentService.country,
@@ -68,6 +130,9 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
       feeBDT: feePerPerson,
       applicantCount: count,
       travelDate,
+      applicantName: cleanName,
+      applicantEmail: cleanEmail,
+      applicantPhone: cleanPhone,
       totalPrice,
     });
 
@@ -248,7 +313,7 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleEnquirySubmit} className="space-y-4">
+                <form ref={formRef} onSubmit={handleEnquirySubmit} className="space-y-4">
                   {submitError && (
                     <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs flex items-center gap-1.5">
                       <AlertCircle className="w-4 h-4 shrink-0" />
@@ -264,7 +329,10 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
                       type="text"
                       required
                       value={applicantName}
-                      onChange={(e) => setApplicantName(e.target.value)}
+                      onChange={(e) => {
+                        setApplicantName(e.target.value);
+                        if (submitError) setSubmitError('');
+                      }}
                       placeholder="e.g. Tanvir Ahmed"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-orange"
                     />
@@ -278,7 +346,10 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
                       type="email"
                       required
                       value={applicantEmail}
-                      onChange={(e) => setApplicantEmail(e.target.value)}
+                      onChange={(e) => {
+                        setApplicantEmail(e.target.value);
+                        if (submitError) setSubmitError('');
+                      }}
                       placeholder="e.g. name@example.com"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-orange"
                     />
@@ -292,7 +363,10 @@ export function VisaPageClient({ visaServices }: { visaServices: any[] }) {
                       type="tel"
                       required
                       value={applicantPhone}
-                      onChange={(e) => setApplicantPhone(e.target.value)}
+                      onChange={(e) => {
+                        setApplicantPhone(e.target.value);
+                        if (submitError) setSubmitError('');
+                      }}
                       placeholder="+8801819123456"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-orange"
                     />
