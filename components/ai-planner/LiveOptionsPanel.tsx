@@ -61,13 +61,13 @@ export function LiveOptionsPanel({
           <h3 className="font-extrabold text-base text-brand-navy flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
             <span>
-              {isBn ? 'সরাসরি বুকিং যোগ্য ফ্লাইট ও হোটেল' : 'Available Flights, Hotels & Transport'}
+              {isBn ? 'গ্রুপ পরিবহন ও হোটেল অপশন' : 'Group Transport & Hotel Options'}
             </span>
           </h3>
           <p className="text-xs text-slate-500">
             {isBn
               ? 'পছন্দের অপশনে "বুক করুন" ক্লিক করে সরাসরি চেকআউটে যান।'
-              : 'Click "Book Now" on any option below to go straight to checkout with autofill.'}
+              : 'Select a bus, train, vessel, or hotel option to proceed to group booking.'}
           </p>
         </div>
 

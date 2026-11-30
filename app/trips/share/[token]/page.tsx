@@ -50,11 +50,11 @@ export default async function SharedTripPage({
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-brand-orange">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Shared Private Travel Plan</span>
+              <span>Shared Group &amp; Rag Tour Plan</span>
             </span>
             <h1 className="text-2xl font-black">{trip.title}</h1>
             <p className="text-xs text-slate-200">
-              Shared by a fellow traveler using Horizon Voyages AI Trip Planner.
+              Shared by a batch / tour organizer using Horizon Voyages AI Group Tour Planner.
             </p>
           </div>
 
@@ -63,7 +63,7 @@ export default async function SharedTripPage({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-orange hover:bg-amber-500 text-brand-navy font-bold text-xs shadow-sm transition-all whitespace-nowrap"
           >
             <Sparkles className="w-4 h-4 fill-current" />
-            <span>Plan My Own Trip</span>
+            <span>Plan a Group / Rag Tour</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -73,6 +73,7 @@ export default async function SharedTripPage({
         <BudgetPanel
           budget={plan.budget}
           travelers={plan.travelers}
+          groupSummary={plan.groupSummary}
           currency="BDT"
         />
       </div>

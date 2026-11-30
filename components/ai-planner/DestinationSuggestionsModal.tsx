@@ -46,7 +46,7 @@ export function DestinationSuggestionsModal({
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-brand-orange" />
             <h3 className="font-extrabold text-lg text-brand-navy">
-              {isBn ? 'আপনার জন্য উপযুক্ত গন্তব্যের প্রস্তাবনা' : 'Ranked Destination Suggestions'}
+              {isBn ? 'সেরা র‍্যাগ ও গ্রুপ ট্যুর গন্তব্য' : 'Top Group & University Rag Tour Destinations'}
             </h3>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-700">
@@ -57,7 +57,7 @@ export function DestinationSuggestionsModal({
         <div className="flex-1 overflow-y-auto space-y-3 pr-1">
           {loading ? (
             <div className="py-16 text-center text-xs text-slate-500 animate-pulse">
-              Analyzing seasons, fares & tourist seasons...
+              Finding best group & campus tour destinations...
             </div>
           ) : (
             suggestions.map((dest) => (

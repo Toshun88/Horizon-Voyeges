@@ -240,7 +240,22 @@ function buildDestinationMatchedFallbackHotels(
 ): RealOption[] {
   const norm = destination.toLowerCase();
   const presets: Array<{ name: string; location: string; stars: number; rating: number; reviews: number; priceBDT: number }> =
-    norm.includes('sajek')
+    norm.includes("cox")
+      ? [
+          { name: 'Kolatoli Sea View Group Inn', location: 'Kolatoli Beach Road, Cox\'s Bazar', stars: 3, rating: 4.3, reviews: 480, priceBDT: 3200 },
+          { name: 'Ocean Breeze Student & Family Wing', location: 'Laboni Point, Cox\'s Bazar', stars: 3, rating: 4.4, reviews: 365, priceBDT: 3800 },
+        ]
+      : norm.includes('saint martin')
+      ? [
+          { name: 'Coral View Beach Cottage (Group)', location: 'West Beach, Saint Martin\'s Island', stars: 3, rating: 4.5, reviews: 290, priceBDT: 3400 },
+          { name: 'Blue Marine Island Resort', location: 'Jetty Ghat Road, Saint Martin\'s Island', stars: 3, rating: 4.3, reviews: 210, priceBDT: 4200 },
+        ]
+      : norm.includes('sundarban')
+      ? [
+          { name: 'MV Sundarban Explorer Group Cabin', location: 'Khulna / Mongla Cruise Route', stars: 3, rating: 4.6, reviews: 310, priceBDT: 3600 },
+          { name: 'Mangrove Cruiser Charter Deck & Cabin', location: 'Jailkhana Ghat, Khulna', stars: 3, rating: 4.5, reviews: 240, priceBDT: 3000 },
+        ]
+      : norm.includes('sajek')
       ? [
           { name: 'Meghpunji Hilltop Eco Resort', location: 'Ruilui Para, Sajek Valley', stars: 4, rating: 4.7, reviews: 312, priceBDT: 5500 },
           { name: 'Runmoy Valley View Cottage', location: 'Helipad Road, Sajek Valley', stars: 3, rating: 4.5, reviews: 218, priceBDT: 3200 },
@@ -396,8 +411,8 @@ export async function searchHotelsTool(input: z.infer<typeof SearchHotelsSchema>
       },
     }));
 
-    // Add destination-matched partner options if DB has fewer than 2 properties for this city
-    if (options.length < 2) {
+    // Ensure both group-budget stays and higher-tier options are available for the destination
+    if (options.length < 2 || !options.some((o) => o.priceBDT <= 5500)) {
       const partnerOpts = buildDestinationMatchedFallbackHotels(
         input.destination,
         input.checkIn,

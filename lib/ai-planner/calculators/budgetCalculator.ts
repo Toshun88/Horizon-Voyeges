@@ -1,27 +1,33 @@
-import { BudgetCategoryBreakdown, DayPlan, RealOption, TravelerParty } from '../schemas';
+import { BudgetCategoryBreakdown, DayPlan, RealOption, RoomSharing, TravelerParty } from '../schemas';
 
 /**
- * Deterministic Budget Calculator
- * Performs exact integer math (in paisa and BDT) to compute travel category breakdowns,
- * per-person figures, and dual-currency (BDT / USD) conversions.
+ * Deterministic Group Tour Budget Calculator
+ * Calculates exact integer totals in BDT for University Rag Tours, Batch Excursions,
+ * Study Tours, and Group Retreats with Quad/Triple/Twin room-sharing math.
  */
 export function calculateTripBudget(params: {
   days: DayPlan[];
   selectedOptions?: RealOption[];
   travelers: TravelerParty;
+  roomSharing?: RoomSharing;
   targetBudgetMinBDT?: number;
   targetBudgetMaxBDT?: number;
   exchangeRateBDTPerUSD?: number;
 }): BudgetCategoryBreakdown {
-  const totalTravelers = Math.max(1, params.travelers.adults + params.travelers.children);
+  const totalTravelers = Math.max(2, params.travelers.adults + params.travelers.children);
   const usdRate = params.exchangeRateBDTPerUSD || 122.5;
+
+  const sharing: RoomSharing = params.roomSharing || (totalTravelers >= 8 ? 'quad' : 'twin');
+  const bedsPerRoom = sharing === 'quad' ? 4 : sharing === 'triple' ? 3 : 2;
+  const roomsNeeded = Math.max(1, Math.ceil(totalTravelers / bedsPerRoom));
+  const nights = Math.max(1, params.days.length - 1);
 
   let activitiesBDT = 0;
   let transportBDT = 0;
   let accommodationBDT = 0;
   let mealsBDT = 0;
 
-  // 1. Calculate costs from structured days
+  // 1. Sum day-by-day activities & meals scaled by group headcount
   for (const day of params.days) {
     for (const activity of day.activities) {
       if (activity.category === 'meal') {
@@ -38,30 +44,33 @@ export function calculateTripBudget(params: {
     }
   }
 
-  // 2. Anchor transport & accommodation to the primary verified real inventory option
-  // (avoid letting a bundled PACKAGE option wipe out day-by-day activity edits or refinements)
+  // 2. Anchor main transport & group hotel stay to live options
   if (params.selectedOptions && params.selectedOptions.length > 0) {
     const transportOpts = params.selectedOptions.filter((o) =>
-      ['FLIGHT', 'BUS', 'TRAIN', 'LAUNCH'].includes(o.productType)
+      ['BUS', 'TRAIN', 'LAUNCH', 'FLIGHT'].includes(o.productType)
     );
     const hotelOpts = params.selectedOptions.filter((o) => o.productType === 'HOTEL');
     const packageOpts = params.selectedOptions.filter((o) => o.productType === 'PACKAGE');
 
     if (transportOpts.length > 0) {
-      // Use the primary (first) recommended transport option per person (round-trip factor if >1 day)
       const primaryTransport = transportOpts[0];
       const legMultiplier = params.days.length >= 2 ? 2 : 1;
-      transportBDT = Math.max(transportBDT, primaryTransport.priceBDT * totalTravelers * legMultiplier);
+      // Group discount (~10%) applies automatically for 15+ members on buses
+      const groupDiscount =
+        primaryTransport.productType === 'BUS' && totalTravelers >= 15 ? 0.9 : 1;
+      const mainTransportTotal = Math.round(
+        primaryTransport.priceBDT * totalTravelers * legMultiplier * groupDiscount
+      );
+      transportBDT = Math.max(transportBDT, mainTransportTotal);
     }
 
     if (hotelOpts.length > 0) {
       const primaryHotel = hotelOpts[0];
-      const roomsNeeded = Math.ceil(totalTravelers / 2);
-      const nights = Math.max(1, params.days.length - 1);
-      accommodationBDT = primaryHotel.priceBDT * roomsNeeded * nights;
+      // For quad/triple student group rooms, scale room rate responsibly if extra mattresses needed
+      const sharingSurcharge = sharing === 'quad' ? 1.15 : sharing === 'triple' ? 1.08 : 1;
+      accommodationBDT = Math.round(primaryHotel.priceBDT * sharingSurcharge) * roomsNeeded * nights;
     }
 
-    // Only derive from package when no separate transport/hotel options exist
     if (transportOpts.length === 0 && hotelOpts.length === 0 && packageOpts.length > 0) {
       const totalPackage = packageOpts[0].priceBDT * totalTravelers;
       transportBDT = Math.round(totalPackage * 0.4);
@@ -72,22 +81,19 @@ export function calculateTripBudget(params: {
     }
   }
 
-  // 3. Fallback accommodation if none selected
+  // 3. Fallback group hotel / resort cost if no option present
   if (accommodationBDT === 0) {
-    const nights = Math.max(1, params.days.length - 1);
-    const rooms = Math.ceil(totalTravelers / 2);
-    // Reasonable default for Bangladesh boutique / 3-4 star (BDT 3,500/night/room)
-    accommodationBDT = 3500 * rooms * nights;
+    const fallbackPerRoomNight = sharing === 'quad' ? 2800 : sharing === 'triple' ? 2500 : 2200;
+    accommodationBDT = fallbackPerRoomNight * roomsNeeded * nights;
   }
 
-  // 4. Fallback meals if not populated
+  // 4. Fallback group catering meals if missing
   if (mealsBDT === 0) {
-    // Approx BDT 800 per person per day for quality dining
-    mealsBDT = 800 * totalTravelers * params.days.length;
+    mealsBDT = 600 * totalTravelers * params.days.length;
   }
 
   const subtotalBDT = transportBDT + accommodationBDT + activitiesBDT + mealsBDT;
-  // 5% contingency buffer and official service fees
+  // 5% Organizer emergency fund (first-aid, water, coordinator reserve)
   const contingencyAndFeesBDT = Math.round(subtotalBDT * 0.05);
   const totalBDT = subtotalBDT + contingencyAndFeesBDT;
   const perPersonBDT = Math.round(totalBDT / totalTravelers);

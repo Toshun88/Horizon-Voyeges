@@ -30,17 +30,17 @@ export function CompactPlannerWidget({
         <div className="space-y-1.5 max-w-xl">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-orange/20 border border-brand-orange/30 text-[11px] font-bold text-brand-orange uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{isBn ? 'এআই ট্রাভেল প্ল্যানার' : 'AI Travel Planner'}</span>
+            <span>{isBn ? 'এআই গ্রুপ ট্যুর প্ল্যানার' : 'AI Group & Rag Tour Planner'}</span>
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold leading-snug">
             {isBn
-              ? `${destinationName}-এ আপনার মনের মতো ভ্রমণ পরিকল্পনা করুন`
-              : `Customize your dream ${destinationName} trip with AI`}
+              ? `${destinationName}-এ আপনার বিশ্ববিদ্যালয়ের র‍্যাগ বা গ্রুপ ট্যুর সাজান`
+              : `Organizing a Rag Tour or Group Trip to ${destinationName}?`}
           </h3>
           <p className="text-xs sm:text-sm text-slate-200">
             {isBn
-              ? 'বাস্তব ফ্লাইট, হোটেল ও পরিবহন ভাড়ার সাথে সম্পূর্ণ নিজস্ব ডে-বাই-ডে রুটিন পান চোখের পলকে।'
-              : 'Get a simple day-by-day schedule with real flights, hotels, and a clear budget in seconds.'}
+              ? 'ব্যাচ বা গ্রুপের সদস্য সংখ্যা, রুম শেয়ারিং ও জনপ্রতি চাঁদার হিসাবসহ পূর্ণাঙ্গ রুটিন তৈরি করুন।'
+              : 'Plan a day-by-day group schedule, room-sharing allocation, and per-person budget in seconds.'}
           </p>
         </div>
 
@@ -50,7 +50,7 @@ export function CompactPlannerWidget({
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-brand-orange to-amber-500 hover:from-amber-500 hover:to-brand-orange text-brand-navy font-bold text-xs sm:text-sm shadow-md transition-all transform active:scale-95 whitespace-nowrap min-h-[44px]"
           >
             <Sparkles className="w-4 h-4 fill-current" />
-            <span>{isBn ? 'এআই দিয়ে ট্রিপ সাজান' : `Plan ${destinationName} Trip`}</span>
+            <span>{isBn ? 'গ্রুপ ট্যুর সাজান' : `Plan ${destinationName} Group`}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -59,12 +59,12 @@ export function CompactPlannerWidget({
       <div className="mt-3 pt-3 border-t border-white/10 flex items-center gap-4 text-[11px] text-slate-300">
         <span className="flex items-center gap-1">
           <ShieldCheck className="w-3.5 h-3.5 text-brand-teal" />
-          <span>{isBn ? 'বাস্তব ও যাচাইকৃত ভাড়া' : 'Real Live Prices'}</span>
+          <span>{isBn ? 'জনপ্রতি চাঁদা হিসাব' : 'Per-Person Cost Breakdown'}</span>
         </span>
         <span>•</span>
         <span className="flex items-center gap-1">
           <Calendar className="w-3.5 h-3.5 text-amber-300" />
-          <span>{isBn ? 'ফ্রি ও তাৎক্ষণিক' : 'Free & Instant'}</span>
+          <span>{isBn ? 'ব্যাচ প্রোপোজাল PDF' : 'Shareable Group Proposal'}</span>
         </span>
       </div>
     </div>

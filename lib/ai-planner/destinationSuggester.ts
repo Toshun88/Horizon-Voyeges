@@ -1,9 +1,8 @@
-import prisma from '@/lib/prisma';
 import { DestinationSuggestion } from './schemas';
 
 /**
- * Deterministic Destination Ranking Engine
- * Ranks destinations based on budget range, season/month, trip length, and interests.
+ * Deterministic Group & University Rag Tour Destination Ranking Engine
+ * Ranks top group-friendly destinations by per-person affordability, coach access, and batch capacity.
  */
 export async function suggestDestinations(params: {
   budgetMaxBDT?: number;
@@ -12,103 +11,81 @@ export async function suggestDestinations(params: {
   interests?: string[];
   isDomesticOnly?: boolean;
 }): Promise<DestinationSuggestion[]> {
-  const budget = params.budgetMaxBDT || 40000;
   const duration = params.durationDays || 3;
-  const month = (params.month || new Date().toLocaleString('en-US', { month: 'long' })).toLowerCase();
-  const interests = (params.interests || []).map((i) => i.toLowerCase());
+  const perPersonBudget = params.budgetMaxBDT || 5500;
 
-  try {
-    const destinations = await prisma.destination.findMany({
-      where: params.isDomesticOnly ? { country: 'Bangladesh' } : undefined,
-      take: 12,
-    });
+  const groupSpots: DestinationSuggestion[] = [
+    {
+      id: 'grp-cxb',
+      name: "Cox's Bazar",
+      country: 'Bangladesh',
+      image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=75',
+      tagline: '#1 University Rag Tour Choice • 40–150+ Students',
+      matchScore: perPersonBudget >= 4500 ? 98 : 88,
+      reasonForSuggestion:
+        'Easy highway access for 40-seat chartered buses, high-capacity student hotels in Kolatoli, beach cricket/football tournaments, and bonfire acoustic nights.',
+      estimatedCostPerPersonBDT: Math.round(4800 + Math.max(0, duration - 3) * 1400),
+      visaRequirement: 'No Visa Required (Student ID / NID for hotel check-in)',
+      bestMonth: 'October to March',
+      isDomestic: true,
+    },
+    {
+      id: 'grp-sajek',
+      name: 'Sajek Valley',
+      country: 'Bangladesh',
+      image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=75',
+      tagline: 'Most Iconic Batch Excursion • Cloud Valley & Convoy',
+      matchScore: perPersonBudget >= 5000 ? 96 : 85,
+      reasonForSuggestion:
+        'Unforgettable Chander Gari 4x4 group convoy ride, hilltop wooden resorts with shared rooms, Bamboo Chicken BBQ feast, and acoustic nights under the stars.',
+      estimatedCostPerPersonBDT: Math.round(5200 + Math.max(0, duration - 3) * 1500),
+      visaRequirement: 'No Visa Required (Original NID / Student ID mandatory at checkpoints)',
+      bestMonth: 'September to February',
+      isDomestic: true,
+    },
+    {
+      id: 'grp-syl',
+      name: 'Sylhet & Sreemangal',
+      country: 'Bangladesh',
+      image: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=75',
+      tagline: 'Best for Dept. Study Tours & Train Groups • Eco & Tea Trails',
+      matchScore: perPersonBudget >= 3800 ? 94 : 90,
+      reasonForSuggestion:
+        'Direct group train (Parabat/Kalni) or coach from Dhaka, wooden boat fleet across Ratargul Swamp Forest, Sada Pathor picnics, and Sreemangal tea garden study walks.',
+      estimatedCostPerPersonBDT: Math.round(4200 + Math.max(0, duration - 3) * 1200),
+      visaRequirement: 'No Visa Required (NID required for BR group train tickets)',
+      bestMonth: 'October to April',
+      isDomestic: true,
+    },
+    {
+      id: 'grp-bandarban',
+      name: 'Bandarban',
+      country: 'Bangladesh',
+      image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=75',
+      tagline: 'Adventure Batch Tour • Nilgiri, Chimbuk & Boga Lake',
+      matchScore: perPersonBudget >= 4800 ? 92 : 84,
+      reasonForSuggestion:
+        'Thrilling hill-tract jeep safaris to Nilgiri clouds, Shoilo Propat waterfall, Meghla Lake group boating, and budget hill cottages.',
+      estimatedCostPerPersonBDT: Math.round(4900 + Math.max(0, duration - 3) * 1400),
+      visaRequirement: 'No Visa Required (Carry NID copies for hill-tract registration)',
+      bestMonth: 'October to March',
+      isDomestic: true,
+    },
+    {
+      id: 'grp-sundarbans',
+      name: 'Sundarbans',
+      country: 'Bangladesh',
+      image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=800&q=75',
+      tagline: 'Chartered Tourist Vessel • 3-Day All-Meals Ship Excursion',
+      matchScore: perPersonBudget >= 7000 ? 91 : 78,
+      reasonForSuggestion:
+        'Entire tourist ship stays anchored with bunk cabins, 3-day onboard chef meals, forest watchtower treks, and acoustic deck nights for 30–60 members.',
+      estimatedCostPerPersonBDT: Math.round(7500 + Math.max(0, duration - 3) * 2000),
+      visaRequirement: 'No Visa Required (Forest dept. manifest requires Student ID / NID)',
+      bestMonth: 'November to February',
+      isDomestic: true,
+    },
+  ];
 
-    const suggestions: DestinationSuggestion[] = destinations.map((d) => {
-      let score = 70;
-      const isDomestic = d.country.toLowerCase() === 'bangladesh';
-
-      // Domestic vs International budget fit
-      const estimatedCost = isDomestic ? Math.min(25000, 4500 * duration) : Math.max(55000, 12000 * duration);
-
-      if (budget >= estimatedCost) {
-        score += 15;
-      } else {
-        score -= 25;
-      }
-
-      // Best time match
-      const bestTime = (d.topSeason || 'November to March').toLowerCase();
-      if (bestTime.includes(month) || bestTime.includes('year-round') || month.includes('nov') || month.includes('dec') || month.includes('jan') || month.includes('feb')) {
-        score += 10;
-      }
-
-      // Interest match
-      const desc = (d.description + ' ' + d.tagline + ' ' + d.name).toLowerCase();
-      for (const interest of interests) {
-        if (desc.includes(interest)) {
-          score += 5;
-        }
-      }
-
-      const visaRequirement = isDomestic
-        ? 'No Visa Required (Domestic BD - NID / Passport check-in)'
-        : 'Visa on Arrival / E-Visa required for Bangladeshi Passport Holders';
-
-      let reason = `Ideal ${duration}-day getaway with scenic spots matching your preferred pace.`;
-      if (isDomestic && desc.includes('beach')) {
-        reason = `World's longest natural sea beach with coastal seafood and scenic Marine Drive within your budget.`;
-      } else if (desc.includes('tea') || desc.includes('hills')) {
-        reason = `Serene tea garden estates and refreshing nature trails with excellent connectivity from Dhaka.`;
-      } else if (desc.includes('heritage') || desc.includes('mosque')) {
-        reason = `Rich cultural landmarks and historical architecture suitable for memorable photography.`;
-      }
-
-      return {
-        id: d.id,
-        name: d.name,
-        country: d.country,
-        image: d.image || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=75',
-        tagline: d.tagline,
-        matchScore: Math.min(99, Math.max(50, score)),
-        reasonForSuggestion: reason,
-        estimatedCostPerPersonBDT: estimatedCost,
-        visaRequirement,
-        bestMonth: d.topSeason || 'November to March',
-        isDomestic,
-      };
-    });
-
-    return suggestions.sort((a, b) => b.matchScore - a.matchScore).slice(0, 5);
-  } catch (err) {
-    console.error('[suggestDestinations] Error querying destinations:', err);
-    // Reliable static suggestions fallback
-    return [
-      {
-        id: 'dest-cxb',
-        name: "Cox's Bazar",
-        country: 'Bangladesh',
-        image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=75',
-        tagline: "The World's Longest Natural Sea Beach",
-        matchScore: 96,
-        reasonForSuggestion: 'Iconic coastal destination with luxury resorts, fresh seafood, and scenic Marine Drive.',
-        estimatedCostPerPersonBDT: 18500,
-        visaRequirement: 'No Visa Required (Domestic)',
-        bestMonth: 'November to March',
-        isDomestic: true,
-      },
-      {
-        id: 'dest-syl',
-        name: 'Sylhet & Sreemangal',
-        country: 'Bangladesh',
-        image: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=75',
-        tagline: 'Land of Two Leaves and a Bud',
-        matchScore: 92,
-        reasonForSuggestion: 'Lush green tea gardens, Ratargul swamp forest, and crisp weather.',
-        estimatedCostPerPersonBDT: 14000,
-        visaRequirement: 'No Visa Required (Domestic)',
-        bestMonth: 'October to April',
-        isDomestic: true,
-      },
-    ];
-  }
+  return groupSpots.sort((a, b) => b.matchScore - a.matchScore);
 }

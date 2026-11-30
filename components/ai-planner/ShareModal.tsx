@@ -115,7 +115,7 @@ export function ShareModal({
           <div className="flex items-center gap-2">
             <Share2 className="w-5 h-5 text-brand-teal" />
             <h3 className="font-extrabold text-base text-brand-navy">
-              {isBn ? 'ট্রিপ শেয়ার করুন' : 'Share Your Trip Plan'}
+              {isBn ? 'গ্রুপ প্ল্যান শেয়ার করুন' : 'Share Group Tour Plan'}
             </h3>
           </div>
           <button

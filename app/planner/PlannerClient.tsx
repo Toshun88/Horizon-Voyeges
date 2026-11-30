@@ -69,8 +69,8 @@ export function PlannerClient({
       id: 'msg-welcome',
       role: 'assistant',
       content: isBn
-        ? 'হ্যালো! আপনি কোথায় যেতে চান, কত দিন এবং বাজেট কত? নিচে লিখুন বা একটি উদাহরণ ক্লিক করুন — আমি সাথে সাথেই সম্পূর্ণ ট্রিপ প্ল্যান ও লাইভ ভাড়া তৈরি করে দেব।'
-        : 'Hi! Tell me where you want to go, how many days, and your budget — or tap an example below. I will create a complete day-by-day trip plan with real bookable flights and hotels.',
+        ? 'হ্যালো! এটি শুধুমাত্র গ্রুপ ও ইউনিভার্সিটি র‍্যাগ ট্যুর প্ল্যানার। কত জন যাচ্ছেন, কোথায়, কত দিন ও জনপ্রতি বাজেট কত লিখুন বা নিচের উদাহরণে ক্লিক করুন।'
+        : 'Hi! Welcome to the Group & University Rag Tour Planner. Tell me your group size, destination, days, and per-person budget — or tap a quick example below.',
     },
   ]);
 
@@ -182,13 +182,13 @@ export function PlannerClient({
         setMobileShowPlanner(false);
 
         const summaryMsg = isBn
-          ? `আপনার "${newPlan.title}" প্রস্তুত! মোট আনুমানিক খরচ ৳${newPlan.budget.totalBDT.toLocaleString()} (জনপ্রতি ৳${newPlan.budget.perPersonBDT.toLocaleString()}) এবং ${newPlan.realOptions.length}টি বুকিং অপশন পাওয়া গেছে। চাইলে নিচের বাটন বা চ্যাট দিয়ে যেকোনো পরিবর্তন করুন।`
-          : `Your "${newPlan.title}" is ready!\n• Estimated total: ৳${newPlan.budget.totalBDT.toLocaleString()} (৳${newPlan.budget.perPersonBDT.toLocaleString()} per person)\n• Found ${newPlan.realOptions.length} live flight, hotel & transport options.\n\nUse the tabs to review your day-by-day schedule and book options, or tell me any changes you want!`;
+          ? `আপনার "${newPlan.title}" প্রস্তুত! মোট গ্রুপ ফান্ড ৳${newPlan.budget.totalBDT.toLocaleString()} (জনপ্রতি চাঁদা ৳${newPlan.budget.perPersonBDT.toLocaleString()}) এবং ${newPlan.realOptions.length}টি পরিবহন ও হোটেল অপশন পাওয়া গেছে।`
+          : `Your "${newPlan.title}" is ready!\n• Per-Person Fee: ৳${newPlan.budget.perPersonBDT.toLocaleString()} / member\n• Total Group Pool: ৳${newPlan.budget.totalBDT.toLocaleString()}\n• Found ${newPlan.realOptions.length} coach, train, and group stay options.\n\nReview each day or ask me to add bonfire nights, games, or lower per-person costs!`;
 
         if (fromChatPrompt || activeInputMode === 'chat') {
           appendChatMessage('assistant', summaryMsg);
         } else {
-          showNotice('success', `Trip plan for ${newPlan.practicalInfo.destinationName} is ready!`);
+          showNotice('success', `Group tour plan for ${newPlan.practicalInfo.destinationName} is ready!`);
         }
       } else {
         const errText = json.error || 'Could not generate itinerary. Please check your inputs and try again.';
@@ -334,6 +334,7 @@ export function PlannerClient({
       days: updatedDays,
       selectedOptions: plan.realOptions,
       travelers: plan.travelers,
+      roomSharing: plan.groupSummary?.roomSharing,
       exchangeRateBDTPerUSD: plan.budget.exchangeRateBDTPerUSD,
     });
 
@@ -500,21 +501,21 @@ export function PlannerClient({
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-brand-navy flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-brand-orange" />
-              <span>{isBn ? 'এআই ট্রিপ প্ল্যানার' : 'AI Travel Planner'}</span>
+              <span>{isBn ? 'এআই গ্রুপ ও র‍্যাগ ট্যুর প্ল্যানার' : 'AI Group & Rag Tour Planner'}</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               {isBn
-                ? '৩টি সহজ ধাপে আপনার সম্পূর্ণ ভ্রমণ পরিকল্পনা, খরচ ও বুকিং প্রস্তুত করুন।'
-                : 'Build a complete day-by-day trip with real prices in 3 simple steps.'}
+                ? 'বিশ্ববিদ্যালয়ের র‍্যাগ ট্যুর, স্টাডি ট্যুর বা গ্রুপ ভ্রমণের সম্পূর্ণ রুটিন ও জনপ্রতি চাঁদার হিসাব তৈরি করুন ৩টি সহজ ধাপে।'
+                : 'Plan University Rag Tours, Batch Excursions, and Group Trips with per-person contribution math in 3 simple steps.'}
             </p>
           </div>
 
           {/* 3-Step Visual Progress */}
           <div className="flex items-center gap-2 text-xs overflow-x-auto no-scrollbar">
             {[
-              { step: 1, label: isBn ? '১. তথ্য দিন' : '1. Enter Trip' },
-              { step: 2, label: isBn ? '২. প্ল্যান দেখুন' : '2. Review Plan' },
-              { step: 3, label: isBn ? '৩. সেভ বা বুক' : '3. Save or Book' },
+              { step: 1, label: isBn ? '১. গ্রুপের তথ্য' : '1. Group Details' },
+              { step: 2, label: isBn ? '২. প্ল্যান ও চাঁদা' : '2. Schedule & Fee' },
+              { step: 3, label: isBn ? '৩. সেভ / শেয়ার' : '3. Save or Share' },
             ].map((s, idx) => {
               const isActive = currentStep === s.step;
               const isDone = currentStep > s.step;
@@ -682,26 +683,26 @@ export function PlannerClient({
                 </div>
                 <div className="space-y-1.5">
                   <h2 className="text-xl font-black text-brand-navy">
-                    {isBn ? 'আপনার ট্রিপ প্ল্যান এখানে দেখা যাবে' : 'Your Trip Plan Will Appear Here'}
+                    {isBn ? 'আপনার গ্রুপ ও র‍্যাগ ট্যুর প্ল্যান এখানে দেখা যাবে' : 'Your Group Tour Plan Will Appear Here'}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
                     {isBn
-                      ? 'বাম পাশ থেকে গন্তব্য, দিনসংখ্যা ও বাজেট দিয়ে "আমার ট্রিপ প্ল্যান তৈরি করুন" ক্লিক করুন — অথবা নিচের যেকোনো একটি জনপ্রিয় ট্রিপ দিয়ে শুরু করুন।'
-                      : 'Fill out the quick form on the left (or switch to AI Chat), and we will generate your full schedule, live bookable flights/hotels, and cost breakdown.'}
+                      ? 'বাম পাশ থেকে সদস্য সংখ্যা, গন্তব্য ও জনপ্রতি বাজেট দিয়ে প্ল্যান তৈরি করুন — অথবা নিচের যেকোনো একটি জনপ্রিয় ইউনিভার্সিটি র‍্যাগ/গ্রুপ ট্যুর দিয়ে শুরু করুন।'
+                      : 'Enter your batch/group size, destination, and per-person fee on the left (or use AI Chat), and get a complete schedule, coach & room options, and per-head budget.'}
                   </p>
                 </div>
 
-                {/* Instant 1-Click Popular Trip Starters */}
+                {/* Instant 1-Click University Rag & Group Tour Starters */}
                 <div className="pt-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2.5">
-                    {isBn ? 'অথবা ১ ক্লিকে শুরু করুন:' : 'Or Try a Popular Trip in 1 Click:'}
+                    {isBn ? 'অথবা ১ ক্লিকে জনপ্রিয় র‍্যাগ / গ্রুপ ট্যুর শুরু করুন:' : 'Or Try a Group / Rag Tour Template in 1 Click:'}
                   </span>
                   <div className="flex flex-wrap justify-center gap-2">
                     {[
-                      { label: "🏖️ Cox's Bazar (3 Days)", prompt: "Plan a 3-day trip to Cox's Bazar under 25,000 BDT for 2 people" },
-                      { label: '🌿 Sylhet Tea Gardens (3 Days)', prompt: 'Plan a 3-day family trip to Sylhet under 25,000 BDT' },
-                      { label: '☁️ Sajek Valley (3 Days)', prompt: 'Plan a 3-day couple trip to Sajek Valley by bus' },
-                      { label: '🕌 Umrah Makkah & Madinah (10 Days)', prompt: 'Plan a 10-day Umrah journey to Makkah and Madinah' },
+                      { label: "🎓 Cox's Bazar Rag Tour (40 Students)", prompt: "40 students University Rag Tour to Cox's Bazar for 3 days under 5,500 per person from Dhaka" },
+                      { label: '⛰️ Sajek Batch Excursion (30 Friends)', prompt: '30 friends batch tour to Sajek Valley for 3 days by bus from Dhaka' },
+                      { label: '📚 Sylhet Dept. Study Tour (45 Students)', prompt: '45 students Dept Study Tour to Sylhet & Sreemangal for 3 days by train' },
+                      { label: '🚢 Sundarbans Ship Cruise (30 Members)', prompt: '30 members Sundarbans group cruise for 3 days from Khulna' },
                     ].map((starter) => (
                       <button
                         key={starter.label}
@@ -742,13 +743,13 @@ export function PlannerClient({
 
                     <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-right shrink-0">
                       <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                        {isBn ? 'আনুমানিক মোট খরচ' : 'Est. Total Cost'}
+                        {isBn ? 'জনপ্রতি চাঁদা (Est.)' : 'Est. Per Person'}
                       </span>
                       <span className="text-lg font-black text-brand-orange">
-                        ৳{plan.budget.totalBDT.toLocaleString()}
+                        ৳{plan.budget.perPersonBDT.toLocaleString()}
                       </span>
                       <span className="text-[10px] text-slate-500 block">
-                        ৳{plan.budget.perPersonBDT.toLocaleString()} / {isBn ? 'জন' : 'person'}
+                        Total Pool: ৳{plan.budget.totalBDT.toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -870,12 +871,12 @@ export function PlannerClient({
                     },
                     {
                       id: 'budget' as const,
-                      label: isBn ? 'খরচের হিসাব' : 'Cost Breakdown',
+                      label: isBn ? 'গ্রুপ বাজেট ও চাঁদা' : 'Group Budget',
                       icon: Wallet,
                     },
                     {
                       id: 'tips' as const,
-                      label: isBn ? 'টিপস ও ভিসা' : 'Tips & Visa',
+                      label: isBn ? 'টিপস ও চেকলিস্ট' : 'Organizer Tips',
                       icon: Info,
                     },
                   ].map((tab) => {
@@ -924,6 +925,7 @@ export function PlannerClient({
                   <BudgetPanel
                     budget={plan.budget}
                     travelers={plan.travelers}
+                    groupSummary={plan.groupSummary}
                     currency={currency}
                     onToggleCurrency={() => setCurrency((c) => (c === 'BDT' ? 'USD' : 'BDT'))}
                   />
@@ -954,7 +956,10 @@ export function PlannerClient({
         onClose={() => setIsSuggestOpen(false)}
         onSelectDestination={(destName) => {
           handleFormSubmit(
-            parseNaturalPromptToFormInput(`Plan a 3-day trip to ${destName}`, isBn ? 'bn' : 'en')
+            parseNaturalPromptToFormInput(
+              `40 students University Rag Tour to ${destName} for 3 days`,
+              isBn ? 'bn' : 'en'
+            )
           );
         }}
       />

@@ -592,7 +592,7 @@ export function AccountDashboardClient({
           <aside className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-2 sm:p-3 shadow-sm flex lg:flex-col overflow-x-auto no-scrollbar gap-1.5 lg:gap-0 lg:space-y-1">
             {[
               { id: 'bookings', label: isBn ? 'আমার বুকিংসমূহ' : 'My Bookings', icon: Briefcase, count: bookingsList.length },
-              { id: 'trips', label: isBn ? 'আমার এআই ট্রিপসমূহ' : 'My AI Trips', icon: Sparkles, count: savedTrips.length },
+              { id: 'trips', label: isBn ? 'আমার গ্রুপ ট্যুরসমূহ' : 'My Group Tours', icon: Sparkles, count: savedTrips.length },
               { id: 'travelers', label: isBn ? 'সংরক্ষিত যাত্রীগণ' : 'Saved Travelers', icon: Users, count: travelers.length },
               { id: 'wishlist', label: isBn ? 'উইশলিস্ট ও অ্যালার্ট' : 'Wishlist & Alerts', icon: Heart, count: wishlist.length },
               { id: 'invoices', label: isBn ? 'ইনভয়েস ও পেমেন্ট' : 'Invoices & Receipts', icon: CreditCard, count: bookingsList.length },
@@ -766,10 +766,10 @@ export function AccountDashboardClient({
                   <div>
                     <h2 className="text-lg font-extrabold text-brand-navy flex items-center gap-2">
                       <Sparkles className="w-5 h-5 text-brand-orange" />
-                      <span>{isBn ? 'আমার এআই ভ্রমণ পরিকল্পনাসমূহ' : 'My AI Trip Plans'}</span>
+                      <span>{isBn ? 'আমার সংরক্ষিত গ্রুপ ট্যুরসমূহ' : 'My Group & Rag Tour Plans'}</span>
                     </h2>
                     <p className="text-xs text-slate-500">
-                      {isBn ? 'আপনার সংরক্ষিত রুটিন, বাজেট ও লাইভ ইনভেন্টরি বুকিং অপশন' : 'Saved personalized itineraries, version snapshots, and bookable drafts'}
+                      {isBn ? 'আপনার সংরক্ষিত গ্রুপ রুটিন ও জনপ্রতি চাঁদার হিসাব' : 'Saved University Rag Tour & group itineraries, cost breakdowns, and printable proposals'}
                     </p>
                   </div>
                   <Link
@@ -777,20 +777,20 @@ export function AccountDashboardClient({
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-navy hover:bg-brand-navy-light text-white text-xs font-bold shadow-xs whitespace-nowrap self-start sm:self-auto cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>{isBn ? 'নতুন ট্রিপ প্ল্যান করুন' : 'Plan New Trip'}</span>
+                    <span>{isBn ? 'নতুন গ্রুপ ট্যুর সাজান' : 'Plan Group Tour'}</span>
                   </Link>
                 </div>
 
                 {loadingTrips ? (
                   <div className="py-12 text-center text-xs text-slate-500 animate-pulse">
-                    Loading your saved trips...
+                    Loading your saved group tours...
                   </div>
                 ) : savedTrips.length === 0 ? (
                   <div className="py-12 text-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-2xl space-y-3">
                     <Sparkles className="w-8 h-8 text-brand-orange mx-auto opacity-60" />
-                    <p className="font-semibold text-slate-700">No saved AI trips yet.</p>
+                    <p className="font-semibold text-slate-700">No saved group tour plans yet.</p>
                     <p className="text-slate-400 max-w-sm mx-auto text-[11px]">
-                      Use the Horizon AI Travel Architect to plan, customize and save your next holiday with live flights and hotels!
+                      Use the AI Group &amp; Rag Tour Planner to organize university batch excursions, calculate per-person fees, and share proposals!
                     </p>
                     <Link
                       href="/planner"

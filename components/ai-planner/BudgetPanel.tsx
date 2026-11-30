@@ -1,13 +1,14 @@
 'use client';
 
 import React from 'react';
-import { BudgetCategoryBreakdown, TravelerParty } from '@/lib/ai-planner/schemas';
-import { Coins, Users, ShieldAlert, PieChart } from 'lucide-react';
+import { BudgetCategoryBreakdown, GroupSummary, TravelerParty } from '@/lib/ai-planner/schemas';
+import { Coins, Users, ShieldAlert, PieChart, BedDouble, Bus } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
 
 interface BudgetPanelProps {
   budget: BudgetCategoryBreakdown;
   travelers: TravelerParty;
+  groupSummary?: GroupSummary;
   currency?: 'BDT' | 'USD';
   onToggleCurrency?: () => void;
 }
@@ -15,13 +16,14 @@ interface BudgetPanelProps {
 export function BudgetPanel({
   budget,
   travelers,
+  groupSummary,
   currency,
   onToggleCurrency,
 }: BudgetPanelProps) {
   const { locale } = useTranslation();
   const isBn = locale === 'bn';
   const [localCurrency, setLocalCurrency] = React.useState<'BDT' | 'USD'>(currency || 'BDT');
-  const activeCurrency = onToggleCurrency ? (currency || 'BDT') : localCurrency;
+  const activeCurrency = onToggleCurrency ? currency || 'BDT' : localCurrency;
   const handleToggle = () => {
     if (onToggleCurrency) {
       onToggleCurrency();
@@ -29,7 +31,14 @@ export function BudgetPanel({
       setLocalCurrency((prev) => (prev === 'BDT' ? 'USD' : 'BDT'));
     }
   };
-  const totalTravelers = Math.max(1, travelers.adults + travelers.children);
+  const totalMembers = Math.max(2, travelers.adults + travelers.children);
+  const roomsNeeded = groupSummary?.roomsNeeded || Math.ceil(totalMembers / 4);
+  const sharingLabel =
+    groupSummary?.roomSharing === 'twin'
+      ? 'Twin (2/room)'
+      : groupSummary?.roomSharing === 'triple'
+      ? 'Triple (3/room)'
+      : 'Quad (4/room)';
 
   const isUSD = activeCurrency === 'USD';
   const rate = budget.exchangeRateBDTPerUSD || 122.5;
@@ -44,27 +53,29 @@ export function BudgetPanel({
 
   const rows = [
     {
-      label: isBn ? 'যাতায়াত ও পরিবহন' : 'Transport & Flights',
+      label: isBn ? 'গ্রুপ পরিবহন (বাস / ট্রেন / লঞ্চ)' : 'Group Transport (Bus / Train / Ship)',
       amount: budget.transportBDT,
       barColor: 'bg-blue-500',
     },
     {
-      label: isBn ? 'হোটেল ও রিসোর্ট' : 'Hotel & Stay',
+      label: isBn
+        ? `গ্রুপ আবাসন (${roomsNeeded}টি রুম)`
+        : `Group Accommodation (${roomsNeeded} rooms • ${sharingLabel})`,
       amount: budget.accommodationBDT,
       barColor: 'bg-amber-500',
     },
     {
-      label: isBn ? 'ঘোরাঘুরি ও অ্যাক্টিভিটি' : 'Activities & Sightseeing',
+      label: isBn ? 'বনফায়ার, সাইটসিয়িং ও অ্যাক্টিভিটি' : 'Bonfire, Sightseeing & Group Games',
       amount: budget.activitiesBDT,
       barColor: 'bg-emerald-500',
     },
     {
-      label: isBn ? 'খাবার ও রেস্তোরাঁ' : 'Food & Dining',
+      label: isBn ? 'গ্রুপ ক্যাটারিং ও খাবার' : 'Group Meals & Catering',
       amount: budget.mealsBDT,
       barColor: 'bg-rose-500',
     },
     {
-      label: isBn ? 'জরুরি ফান্ড ও ফি (৫%)' : 'Buffer & Service Fees (5%)',
+      label: isBn ? 'জরুরি রিজার্ভ ফান্ড (৫%)' : 'Organizer Emergency Reserve (5%)',
       amount: budget.contingencyAndFeesBDT,
       barColor: 'bg-purple-500',
     },
@@ -76,7 +87,7 @@ export function BudgetPanel({
         <div className="flex items-center gap-2">
           <PieChart className="w-5 h-5 text-brand-navy" />
           <h3 className="font-extrabold text-base text-brand-navy">
-            {isBn ? 'আনুমানিক খরচের হিসাব' : 'Estimated Cost Breakdown'}
+            {isBn ? 'গ্রুপ বাজেট ও জনপ্রতি চাঁদা হিসাব' : 'Group Budget & Per-Person Contribution'}
           </h3>
         </div>
         <button
@@ -90,46 +101,72 @@ export function BudgetPanel({
         </button>
       </div>
 
-      {/* Main Totals Card */}
+      {/* Main Group Totals Card */}
       <div className="bg-gradient-to-br from-[#0B2545] to-[#134074] rounded-2xl p-5 text-white shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-300 font-medium">
-            {isBn ? 'সর্বমোট আনুমানিক খরচ' : 'Estimated Total Trip Cost'}
+            {isBn ? 'জনপ্রতি সম্ভাব্য চাঁদা (Per Member Fee)' : 'Estimated Per-Person Contribution'}
           </span>
           <span className="inline-flex items-center gap-1 text-[11px] text-brand-orange font-bold bg-white/10 px-2.5 py-0.5 rounded-full">
             <Users className="w-3 h-3" />
             <span>
-              {totalTravelers} {isBn ? 'জন' : `Traveler${totalTravelers > 1 ? 's' : ''}`}
+              {totalMembers} {isBn ? 'জন সদস্য' : 'Members'}
             </span>
           </span>
         </div>
         <div className="text-3xl font-black tracking-tight text-white">
-          {formatCost(budget.totalBDT, budget.totalUSD)}
+          {formatCost(budget.perPersonBDT, budget.perPersonUSD)}
+          <span className="text-sm font-semibold text-slate-300 ml-1.5">/ {isBn ? 'জন' : 'person'}</span>
         </div>
-        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-200">
-          <span>{isBn ? 'জনপ্রতি আনুমানিক:' : 'Per Person Estimate:'}</span>
-          <strong className="text-brand-teal text-sm font-black">
-            {formatCost(budget.perPersonBDT, budget.perPersonUSD)}
+        <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
+          <span>{isBn ? `মোট গ্রুপ বাজেট (${totalMembers} জন):` : `Total Group Pool (${totalMembers} members):`}</span>
+          <strong className="text-brand-orange text-base font-black">
+            {formatCost(budget.totalBDT, budget.totalUSD)}
           </strong>
         </div>
       </div>
 
+      {/* Group Logistics Quick Badges */}
+      {groupSummary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-2.5">
+            <Bus className="w-4 h-4 text-brand-orange shrink-0" />
+            <div>
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">Transport Plan</span>
+              <span className="font-bold text-slate-800">{groupSummary.transportPlanLabel}</span>
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-2.5">
+            <BedDouble className="w-4 h-4 text-brand-teal shrink-0" />
+            <div>
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">Hotel Room Allocation</span>
+              <span className="font-bold text-slate-800">
+                {roomsNeeded} Rooms • {sharingLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Visual Breakdown Bars */}
       <div className="space-y-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          {isBn ? 'খাতভিত্তিক খরচ' : 'Where Your Budget Goes'}
+          {isBn ? 'খাতভিত্তিক গ্রুপ খরচ' : 'Where Your Group Pool Goes'}
         </h4>
 
         <div className="space-y-2.5 text-xs">
           {rows.map((row) => {
             const pct = budget.totalBDT > 0 ? Math.min(100, Math.round((row.amount / budget.totalBDT) * 100)) : 0;
+            const perMemberRow = Math.round(row.amount / totalMembers);
             return (
               <div key={row.label} className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-700 font-semibold">{row.label}</span>
-                  <span className="font-bold text-slate-900">
+                  <span className="font-bold text-slate-900 shrink-0">
                     {formatCost(row.amount)}{' '}
-                    <span className="text-[10px] font-medium text-slate-400">({pct}%)</span>
+                    <span className="text-[10px] font-medium text-slate-500">
+                      ({formatCost(perMemberRow)}/p • {pct}%)
+                    </span>
                   </span>
                 </div>
                 <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
@@ -145,8 +182,8 @@ export function BudgetPanel({
         <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {isBn
-            ? 'এটি একটি আনুমানিক বাজেট। আসল ভাড়া বুকিংয়ের সময় নিশ্চিত করা হবে।'
-            : 'Estimated budget based on current Horizon prices. Final fare is confirmed at checkout.'}
+            ? 'এটি একটি আনুমানিক গ্রুপ বাজেট। কোচ ভাড়া ও হোটেলের আসল গ্রুপ ডিসকাউন্ট বুকিংয়ের সময় চূড়ান্ত হবে।'
+            : 'Estimated group budget with quad/triple sharing math. Final coach charter & group hotel discounts are locked at booking.'}
         </p>
       </div>
     </div>

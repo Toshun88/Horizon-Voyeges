@@ -52,7 +52,7 @@ export function HeroSection() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-xs sm:text-sm shadow-lg hover:shadow-orange-500/20 transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
             >
               <Sparkles className="w-4 h-4 fill-current text-brand-navy animate-pulse" />
-              <span>{t('home.planWithAi') || 'Plan My Trip with AI'}</span>
+              <span>Plan University Rag / Group Tour with AI</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
