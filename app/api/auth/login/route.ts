@@ -4,7 +4,7 @@ import { loginSchema, normalizeEmail, normalizePhone, validateSafeRedirect } fro
 import { verifyPassword } from '@/lib/auth/password';
 import { verifyOtpCode } from '@/lib/auth/otp';
 import { verifyTotpCode, hashRecoveryCode } from '@/lib/auth/totp';
-import { decryptData } from '@/lib/crypto';
+import { decryptData, resolveTravelerPlainId } from '@/lib/crypto';
 import { checkRateLimit, resetRateLimit } from '@/lib/auth/rateLimiter';
 import { createAuthSession, attachSessionCookies, parseUserAgent } from '@/lib/auth/session';
 import { dispatchAuthNotification } from '@/services/notifications/authTemplates';
@@ -356,6 +356,30 @@ export async function POST(req: NextRequest) {
 
     const safeRedirect = validateSafeRedirect(redirectTo, defaultDest);
 
+    // Hydrate primary traveler for instant checkout autofill after login
+    const primaryTravelerRecord =
+      (await prisma.traveler.findFirst({ where: { userId: user.id, isPrimary: true } })) ||
+      (await prisma.traveler.findFirst({ where: { userId: user.id }, orderBy: { createdAt: 'asc' } }));
+
+    let primaryTraveler: any = null;
+    if (primaryTravelerRecord) {
+      const { plainId, nidNumber, passportNumber } = resolveTravelerPlainId(primaryTravelerRecord);
+      primaryTraveler = {
+        id: primaryTravelerRecord.id,
+        title: primaryTravelerRecord.title,
+        firstName: primaryTravelerRecord.firstName,
+        lastName: primaryTravelerRecord.lastName,
+        dateOfBirth: primaryTravelerRecord.dateOfBirth,
+        gender: primaryTravelerRecord.gender,
+        nationality: primaryTravelerRecord.nationality,
+        idType: primaryTravelerRecord.idType,
+        idNumber: plainId,
+        nidNumber,
+        passportNumber,
+        idNumberMasked: primaryTravelerRecord.idNumberMasked,
+      };
+    }
+
     const res = NextResponse.json({
       success: true,
       user: {
@@ -364,10 +388,11 @@ export async function POST(req: NextRequest) {
         email: user.email,
         phone: user.phone,
         role: user.role,
-        gender: user.gender || null,
-        dateOfBirth: user.dateOfBirth || null,
-        nationality: user.nationality || 'Bangladeshi',
+        gender: user.gender || primaryTraveler?.gender || null,
+        dateOfBirth: user.dateOfBirth || primaryTraveler?.dateOfBirth || null,
+        nationality: user.nationality || primaryTraveler?.nationality || 'Bangladeshi',
         address: user.address || null,
+        primaryTraveler,
         emailVerified: !!user.emailVerifiedAt,
         phoneVerified: !!user.phoneVerifiedAt,
         totpEnabled: user.totpEnabled,

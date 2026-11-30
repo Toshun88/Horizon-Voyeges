@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Normalize optional passenger details & validate any provided IDs (max 4 tickets per single NID)
+    // 1. Require booking holder NID on lead passenger; co-travelers remain optional (max 4 tickets per single NID)
     const nidCounts = new Map<string, number>();
     const normalizedPassengers = passengers.map((p: any, idx: number) => ({
       ...p,
@@ -45,9 +45,19 @@ export async function POST(request: Request) {
       nidNumber: (p.nidNumber || '').trim(),
     }));
 
+    if (!normalizedPassengers[0]?.nidNumber) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Booking holder National ID / Birth Certificate number is required.',
+        },
+        { status: 400 }
+      );
+    }
+
     for (const p of normalizedPassengers) {
       if (!p.nidNumber) {
-        // Traveler NID is optional to fill
+        // Co-traveler NIDs remain optional
         continue;
       }
 

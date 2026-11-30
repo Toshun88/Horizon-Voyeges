@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { getCurrentSession } from '@/lib/auth/session';
 import { travelerSchema } from '@/lib/auth/validators';
-import { encryptData, decryptData, maskIdNumber } from '@/lib/crypto';
+import { encryptData, decryptData, maskIdNumber, resolveTravelerPlainId } from '@/lib/crypto';
 import { logSecurityEvent } from '@/lib/auth/audit';
 
 function checkPassportExpiryWarning(passportExpiry: string | null | undefined): {
@@ -36,14 +36,7 @@ export async function GET(req: NextRequest) {
 
     const sanitized = travelers.map((t) => {
       const expiryCheck = checkPassportExpiryWarning(t.passportExpiry);
-      let plainId = '';
-      if (t.idNumberEncrypted) {
-        try {
-          plainId = decryptData(t.idNumberEncrypted);
-        } catch {
-          plainId = '';
-        }
-      }
+      const { plainId, nidNumber, passportNumber } = resolveTravelerPlainId(t);
       return {
         id: t.id,
         title: t.title,
@@ -54,9 +47,9 @@ export async function GET(req: NextRequest) {
         gender: t.gender,
         nationality: t.nationality,
         idType: t.idType,
-        idNumber: plainId || '',
-        nidNumber: (t.idType === 'NID' ? plainId : '') || (t.nidNumber && !t.nidNumber.includes('*') ? t.nidNumber : plainId) || '',
-        passportNumber: (t.idType === 'PASSPORT' ? plainId : '') || (t.passportNumber && !t.passportNumber.includes('*') ? t.passportNumber : plainId) || '',
+        idNumber: plainId,
+        nidNumber,
+        passportNumber,
         idNumberMasked: t.idNumberMasked || maskIdNumber(plainId || t.nidNumber || t.passportNumber || '0000'),
         passportIssueDate: t.passportIssueDate,
         passportExpiry: t.passportExpiry,

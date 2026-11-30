@@ -74,54 +74,115 @@ export function TrainSeatSelectorModal({
   const [pendingProceed, setPendingProceed] = useState(false);
 
   const [autofilledBadge, setAutofilledBadge] = useState(false);
+  const [autofilling, setAutofilling] = useState(false);
+  const [autofillNote, setAutofillNote] = useState<string | null>(null);
 
-  // Centralized autofill function for train ticket passenger & contact details
-  const autofillTrainUser = async (targetIndex = 0) => {
+  const isCleanId = (val: any): string => {
+    const str = typeof val === 'string' ? val.trim() : '';
+    if (!str || str === '[ENCRYPTED]' || str.includes('*')) return '';
+    return str;
+  };
+
+  // Centralized autofill function for train ticket lead passenger, NID & contact details
+  const autofillTrainUser = async (targetIndex = 0, isManualClick = false) => {
     if (!user) return;
-    if (!contactEmail && user.email) setContactEmail(user.email);
-    if (!contactPhone && user.phone) setContactPhone(user.phone);
+    setAutofilling(true);
+    setAutofillNote(null);
 
-    let nid =
-      (user as any).primaryTraveler?.nidNumber ||
-      (user as any).primaryTraveler?.idNumber ||
-      (user as any).nidNumber ||
-      (user as any).idNumber ||
-      '';
+    try {
+      if (!contactEmail && user.email) setContactEmail(user.email);
+      if (!contactPhone && user.phone) setContactPhone(user.phone);
 
-    if (!nid) {
-      try {
-        const res = await fetch('/api/account/travelers');
-        const data = await res.json();
-        if (data.success && Array.isArray(data.travelers)) {
-          const primary =
-            data.travelers.find((t: any) => t.isPrimary || t.relationship === 'SELF') ||
-            data.travelers[0];
-          if (primary) {
-            nid =
-              primary.nidNumber ||
-              (primary.idType === 'NID' ? primary.idNumber : '') ||
-              primary.idNumber ||
-              '';
+      let resolvedName = user.name || '';
+      let resolvedEmail = user.email || '';
+      let resolvedPhone = user.phone || '';
+      let nid =
+        isCleanId((user as any).primaryTraveler?.nidNumber) ||
+        isCleanId((user as any).primaryTraveler?.idNumber) ||
+        isCleanId((user as any).nidNumber) ||
+        isCleanId((user as any).idNumber) ||
+        '';
+
+      // Fetch from /api/account/travelers if NID not yet resolved on cached user object
+      if (!nid) {
+        try {
+          const res = await fetch('/api/account/travelers');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && Array.isArray(data.travelers)) {
+              const primaryWithId =
+                data.travelers.find(
+                  (t: any) =>
+                    (t.isPrimary || t.isDefault || t.relationship === 'SELF') &&
+                    (isCleanId(t.nidNumber) || isCleanId(t.idNumber) || isCleanId(t.passportNumber))
+                ) ||
+                data.travelers.find(
+                  (t: any) => isCleanId(t.nidNumber) || isCleanId(t.idNumber) || isCleanId(t.passportNumber)
+                );
+              if (primaryWithId) {
+                nid =
+                  isCleanId(primaryWithId.nidNumber) ||
+                  isCleanId(primaryWithId.idNumber) ||
+                  isCleanId(primaryWithId.passportNumber);
+                if (!resolvedName && (primaryWithId.firstName || primaryWithId.lastName)) {
+                  resolvedName = `${primaryWithId.firstName || ''} ${primaryWithId.lastName || ''}`.trim();
+                }
+                if (!resolvedEmail && primaryWithId.email) resolvedEmail = primaryWithId.email;
+                if (!resolvedPhone && primaryWithId.phone) resolvedPhone = primaryWithId.phone;
+              }
+            }
           }
-        }
-      } catch {}
-    }
-
-    setPassengers((prev) => {
-      const next = [...prev];
-      if (next.length === 0) {
-        next.push({ name: user.name || '', nidNumber: nid });
-      } else {
-        next[targetIndex] = {
-          name: user.name || next[targetIndex]?.name || '',
-          nidNumber: nid || next[targetIndex]?.nidNumber || '',
-        };
+        } catch {}
       }
-      return next;
-    });
 
-    setAutofilledBadge(true);
-    setTimeout(() => setAutofilledBadge(false), 4000);
+      // Fallback 1: query /api/auth/me in case login response lacked primaryTraveler
+      if (!nid) {
+        try {
+          const meRes = await fetch('/api/auth/me');
+          if (meRes.ok) {
+            const meData = await meRes.json();
+            const p = meData?.user?.primaryTraveler;
+            if (p) {
+              nid = isCleanId(p.nidNumber) || isCleanId(p.idNumber) || isCleanId(p.passportNumber);
+            }
+          }
+        } catch {}
+      }
+
+      // Fallback 2: check user-scoped cached NID in browser localStorage
+      if (!nid && typeof window !== 'undefined' && user.id) {
+        try {
+          nid = isCleanId(window.localStorage.getItem(`hv_saved_nid_${user.id}`));
+        } catch {}
+      }
+
+      if (resolvedEmail) setContactEmail(resolvedEmail);
+      if (resolvedPhone) setContactPhone(resolvedPhone);
+
+      setPassengers((prev) => {
+        const next = [...prev];
+        if (next.length === 0) {
+          next.push({ name: resolvedName, nidNumber: nid });
+        } else {
+          next[targetIndex] = {
+            name: resolvedName || next[targetIndex]?.name || '',
+            nidNumber: nid || next[targetIndex]?.nidNumber || '',
+          };
+        }
+        return next;
+      });
+
+      if (nid) {
+        setAutofilledBadge(true);
+        setTimeout(() => setAutofilledBadge(false), 4000);
+      } else if (isManualClick) {
+        setAutofillNote(
+          'Your name & contact were filled. Please enter your 10 or 17-digit NID once — it will be saved for future autofill.'
+        );
+      }
+    } finally {
+      setAutofilling(false);
+    }
   };
 
   // Autofill passenger and contact details when user is authenticated
@@ -276,14 +337,22 @@ export function TrainSeatSelectorModal({
           updated.push({ name: '', nidNumber: '' });
         }
         const sliced = updated.slice(0, nextSelected.length);
-        if (user && sliced.length > 0 && !sliced[0].name) {
-          sliced[0].name = user.name || '';
-          sliced[0].nidNumber =
-            (user as any).primaryTraveler?.nidNumber ||
-            (user as any).primaryTraveler?.idNumber ||
-            (user as any).nidNumber ||
-            sliced[0].nidNumber ||
-            '';
+        if (user && sliced.length > 0) {
+          if (!sliced[0].name) sliced[0].name = user.name || '';
+          if (!sliced[0].nidNumber) {
+            let cachedNid = '';
+            if (typeof window !== 'undefined' && user.id) {
+              try {
+                cachedNid = isCleanId(window.localStorage.getItem(`hv_saved_nid_${user.id}`));
+              } catch {}
+            }
+            sliced[0].nidNumber =
+              isCleanId((user as any).primaryTraveler?.nidNumber) ||
+              isCleanId((user as any).primaryTraveler?.idNumber) ||
+              isCleanId((user as any).nidNumber) ||
+              cachedNid ||
+              '';
+          }
         }
         return sliced;
       });
@@ -400,18 +469,21 @@ export function TrainSeatSelectorModal({
       return;
     }
 
-    // Optional NID validation: if an NID is entered, verify max 4 tickets per NID
-    const nidUsageCount = new Map<string, number>();
-    for (const p of passengers) {
-      const cleanNid = p.nidNumber.trim();
-      if (cleanNid) {
-        const nextCount = (nidUsageCount.get(cleanNid) || 0) + 1;
-        if (nextCount > 4) {
-          setError(`Single NID (${cleanNid}) cannot book more than 4 train tickets.`);
-          return;
-        }
-        nidUsageCount.set(cleanNid, nextCount);
-      }
+    // Lead passenger (the person booking the ticket) MUST provide a valid NID / Birth Certificate
+    const leadNid = (passengers[0]?.nidNumber || '').trim().replace(/[-\s]/g, '');
+    if (!leadNid) {
+      setError('Please enter your National ID / Birth Certificate number (required for the person booking the ticket).');
+      return;
+    }
+
+    const isValidNidOrPassport =
+      /^\d{10}$/.test(leadNid) ||
+      /^\d{13}$/.test(leadNid) ||
+      /^\d{17}$/.test(leadNid) ||
+      /^[A-Za-z][0-9A-Za-z]{6,8}$/.test(leadNid);
+    if (!isValidNidOrPassport) {
+      setError('Please enter a valid 10, 13, or 17-digit NID / Birth Certificate (or Passport) number.');
+      return;
     }
 
     if (!isAuthenticated) {
@@ -433,7 +505,34 @@ export function TrainSeatSelectorModal({
     const totalPrice = farePerSeat * selectedSeats.length;
 
     const primaryEnteredName = passengers.find((p) => p.name.trim())?.name.trim() || user?.name || '';
-    const primaryEnteredNid = passengers.find((p) => p.nidNumber.trim())?.nidNumber.trim() || '';
+    const primaryEnteredNid = (passengers[0]?.nidNumber || '').trim();
+
+    // Persist entered NID for future seamless autofill on this account
+    if (user?.id && primaryEnteredNid && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(`hv_saved_nid_${user.id}`, primaryEnteredNid);
+      } catch {}
+    }
+    if (isAuthenticated && user && primaryEnteredNid && !isCleanId((user as any).primaryTraveler?.nidNumber)) {
+      const nameParts = (primaryEnteredName || 'Primary Traveler').split(/\s+/);
+      fetch('/api/account/travelers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: 'MR',
+          firstName: nameParts[0] || 'Primary',
+          lastName: nameParts.slice(1).join(' ') || 'Traveler',
+          dateOfBirth: (user as any).dateOfBirth || '1995-01-01',
+          gender: (user as any).gender || 'MALE',
+          nationality: 'Bangladeshi',
+          idType: /^[A-Za-z]/.test(primaryEnteredNid) ? 'PASSPORT' : 'NID',
+          idNumber: primaryEnteredNid,
+          relationship: 'SELF',
+          isDefault: true,
+          isPrimary: true,
+        }),
+      }).catch(() => {});
+    }
 
     // Build passenger snapshots cleanly (name and NID are optional per user selection)
     const passengerSnapshots = selectedSeats.map((seat, idx) => {
@@ -830,7 +929,7 @@ export function TrainSeatSelectorModal({
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                          Passenger Details & NID (Optional • Max 4 Tickets per NID)
+                          Lead Passenger &amp; NID (NID Required • Max 4 Tickets per NID)
                         </h5>
                         {autofilledBadge && (
                           <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
@@ -842,15 +941,22 @@ export function TrainSeatSelectorModal({
                       {isAuthenticated && user && (
                         <button
                           type="button"
-                          onClick={() => autofillTrainUser(0)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
-                          title="Autofill Passenger 1 with your profile information"
+                          disabled={autofilling}
+                          onClick={() => autofillTrainUser(0, true)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-60"
+                          title="Autofill Passenger Name, NID & Contact from your profile"
                         >
                           <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Autofill My Info</span>
+                          <span>{autofilling ? 'Autofilling...' : 'Autofill My Info'}</span>
                         </button>
                       )}
                     </div>
+
+                    {autofillNote && (
+                      <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-medium text-amber-900">
+                        {autofillNote}
+                      </div>
+                    )}
 
                     {passengers.slice(0, 1).map((p, idx) => (
                       <div
@@ -859,7 +965,7 @@ export function TrainSeatSelectorModal({
                       >
                         <div>
                           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Lead Passenger Name (Optional • Covers {selectedSeats.length} {selectedSeats.length === 1 ? 'Seat' : 'Seats'})
+                            Lead Passenger Name (Covers {selectedSeats.length} {selectedSeats.length === 1 ? 'Seat' : 'Seats'})
                           </label>
                           <input
                             type="text"
@@ -869,25 +975,28 @@ export function TrainSeatSelectorModal({
                               updated[idx].name = e.target.value;
                               setPassengers(updated);
                             }}
-                            placeholder="Optional — e.g. Mahbubur Rahman"
+                            placeholder="e.g. Mahbubur Rahman"
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                            Single NID / Birth Certificate (Optional • Max 4 Tickets)
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                            Booking Holder NID / Birth Certificate * <span className="text-rose-600">(Required)</span>
                           </label>
                           <input
                             type="text"
+                            required
                             value={p.nidNumber}
                             onChange={(e) => {
                               const updated = [...passengers];
                               updated[idx].nidNumber = e.target.value;
                               setPassengers(updated);
+                              if (error) setError(null);
+                              if (autofillNote) setAutofillNote(null);
                             }}
-                            placeholder="Optional — 10 or 17 digit NID"
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono font-semibold"
+                            placeholder="Enter 10 or 17 digit NID"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
                           />
                         </div>
                       </div>

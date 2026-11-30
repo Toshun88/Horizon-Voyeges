@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/auth/session';
 import prisma from '@/lib/prisma';
-import { decryptData } from '@/lib/crypto';
+import { resolveTravelerPlainId } from '@/lib/crypto';
 
 const NO_CACHE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, private, max-age=0',
@@ -30,14 +30,7 @@ export async function GET(req: NextRequest) {
 
     let primaryTraveler: any = null;
     if (primaryTravelerRecord) {
-      let plainId = '';
-      if (primaryTravelerRecord.idNumberEncrypted) {
-        try {
-          plainId = decryptData(primaryTravelerRecord.idNumberEncrypted);
-        } catch {
-          plainId = '';
-        }
-      }
+      const { plainId, nidNumber, passportNumber } = resolveTravelerPlainId(primaryTravelerRecord);
       primaryTraveler = {
         id: primaryTravelerRecord.id,
         title: primaryTravelerRecord.title,
@@ -47,19 +40,9 @@ export async function GET(req: NextRequest) {
         gender: primaryTravelerRecord.gender,
         nationality: primaryTravelerRecord.nationality,
         idType: primaryTravelerRecord.idType,
-        idNumber: plainId || '',
-        nidNumber:
-          (primaryTravelerRecord.idType === 'NID' ? plainId : '') ||
-          (primaryTravelerRecord.nidNumber && !primaryTravelerRecord.nidNumber.includes('*')
-            ? primaryTravelerRecord.nidNumber
-            : plainId) ||
-          '',
-        passportNumber:
-          (primaryTravelerRecord.idType === 'PASSPORT' ? plainId : '') ||
-          (primaryTravelerRecord.passportNumber && !primaryTravelerRecord.passportNumber.includes('*')
-            ? primaryTravelerRecord.passportNumber
-            : plainId) ||
-          '',
+        idNumber: plainId,
+        nidNumber,
+        passportNumber,
         idNumberMasked: primaryTravelerRecord.idNumberMasked,
         passportExpiry: primaryTravelerRecord.passportExpiry,
         email: primaryTravelerRecord.email || user.email,

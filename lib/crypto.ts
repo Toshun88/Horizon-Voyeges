@@ -221,3 +221,45 @@ export function md5(data: string): string {
 export function hmacSha256(data: string, secret: string): string {
   return crypto.createHmac('sha256', secret).update(data).digest('hex');
 }
+
+/**
+ * Safely resolves plaintext document ID (NID / Birth Cert / Passport) from a Traveler record.
+ */
+export function resolveTravelerPlainId(t: any): {
+  plainId: string;
+  nidNumber: string;
+  passportNumber: string;
+} {
+  let plainId = '';
+  if (t?.idNumberEncrypted) {
+    const dec = decryptData(t.idNumberEncrypted);
+    if (dec && dec !== '[ENCRYPTED]' && !dec.includes('*')) {
+      plainId = dec;
+    }
+  }
+  if (!plainId && t?.encryptedData) {
+    const decBlob = decryptData(t.encryptedData);
+    if (decBlob && decBlob !== '[ENCRYPTED]') {
+      try {
+        const parsed = JSON.parse(decBlob);
+        if (parsed?.idNumber && !String(parsed.idNumber).includes('*')) {
+          plainId = String(parsed.idNumber);
+        }
+      } catch {}
+    }
+  }
+
+  const rawNid = t?.nidNumber && !String(t.nidNumber).includes('*') ? String(t.nidNumber) : '';
+  const rawPassport =
+    t?.passportNumber && !String(t.passportNumber).includes('*') ? String(t.passportNumber) : '';
+
+  const isPassport = t?.idType === 'PASSPORT';
+  const resolvedNid = (!isPassport ? plainId : '') || rawNid || (!isPassport ? '' : '');
+  const resolvedPassport = (isPassport ? plainId : '') || rawPassport;
+
+  return {
+    plainId: plainId || rawNid || rawPassport || '',
+    nidNumber: resolvedNid || '',
+    passportNumber: resolvedPassport || '',
+  };
+}
