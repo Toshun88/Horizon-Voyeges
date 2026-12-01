@@ -153,15 +153,15 @@ export function LiveOptionsPanel({
               {expenseItems.map((line) => (
                 <div
                   key={line.id}
-                  className="p-3.5 flex items-start justify-between gap-4 text-xs"
+                  className="p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 sm:gap-4 text-xs"
                 >
-                  <div className="space-y-0.5">
-                    <p className="font-bold text-brand-navy">{line.title}</p>
-                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="font-bold text-brand-navy break-words">{line.title}</p>
+                    <p className="text-[11px] text-slate-500 leading-relaxed break-words">
                       {line.description}
                     </p>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="sm:text-right shrink-0 flex sm:block items-baseline justify-between gap-2 pt-1 sm:pt-0">
                     <p className="font-extrabold text-slate-900">
                       ৳{line.amountBDT.toLocaleString()}
                     </p>

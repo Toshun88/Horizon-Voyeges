@@ -14,13 +14,13 @@ export function Logo({ variant = 'dark', size = 'md', showTagline = false }: Log
 
   const iconSizes = {
     sm: 'w-7 h-7',
-    md: 'w-9 h-9',
-    lg: 'w-12 h-12',
+    md: 'w-8 h-8 sm:w-9 sm:h-9',
+    lg: 'w-11 h-11 sm:w-12 sm:h-12',
   };
 
   const textSizes = {
     sm: 'text-xs sm:text-base',
-    md: 'text-sm sm:text-base md:text-xl',
+    md: 'text-[13px] min-[420px]:text-sm sm:text-base md:text-xl',
     lg: 'text-lg sm:text-2xl',
   };
 

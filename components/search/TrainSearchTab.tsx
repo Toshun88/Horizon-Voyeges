@@ -79,9 +79,9 @@ export function TrainSearchTab() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
         {/* From Station */}
-        <div className="md:col-span-4">
+        <div className="lg:col-span-4">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             From Station (স্টেশন)
           </label>
@@ -101,8 +101,8 @@ export function TrainSearchTab() {
           </div>
         </div>
 
-        {/* Mobile Swap */}
-        <div className="flex md:hidden justify-center -my-2 z-10 relative">
+        {/* Mobile & Tablet Swap */}
+        <div className="flex lg:hidden sm:col-span-2 justify-center -my-1.5 z-10 relative">
           <button
             type="button"
             onClick={handleSwap}
@@ -114,7 +114,7 @@ export function TrainSearchTab() {
         </div>
 
         {/* Desktop Swap */}
-        <div className="hidden md:flex md:col-span-1 justify-center pt-5">
+        <div className="hidden lg:flex lg:col-span-1 justify-center pt-5">
           <button
             type="button"
             onClick={handleSwap}
@@ -125,7 +125,7 @@ export function TrainSearchTab() {
         </div>
 
         {/* To Station */}
-        <div className="md:col-span-4">
+        <div className="lg:col-span-4">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             To Station (গন্তব্য)
           </label>
@@ -146,7 +146,7 @@ export function TrainSearchTab() {
         </div>
 
         {/* Date */}
-        <div className="md:col-span-3">
+        <div className="sm:col-span-2 lg:col-span-3">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             Journey Date (ভ্রমণের তারিখ)
           </label>

@@ -293,9 +293,9 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
       {/* 1. Modify Search Bar Sticky Header */}
       <div className="bg-brand-navy text-white py-4 px-4 sm:px-6 lg:px-8 shadow-md">
         <div className="max-w-7xl mx-auto space-y-3">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <h1 className="flex items-center gap-2 font-bold text-lg text-white">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 lg:gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
+              <h1 className="flex items-center gap-2 font-bold text-base sm:text-lg text-white flex-wrap">
                 {tripType === 'multiCity' && parsedLegs.length > 0 ? (
                   <>
                     <span>
@@ -339,22 +339,22 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
               </div>
             </div>
 
-            <div className="flex items-center gap-2 w-full md:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
               <button
                 type="button"
                 onClick={() => setDateEditorOpen((prev) => !prev)}
-                className="flex-1 md:flex-none px-4 py-2 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
               >
-                <Calendar className="w-3.5 h-3.5" />
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
                 <span>{dateEditorOpen ? 'Hide Dates' : 'Change Dates'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleModifySearch}
-                className="flex-1 md:flex-none px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/20 transition-all text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/20 transition-all text-white flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('common.modifySearch')}</span>
               </button>
             </div>
@@ -362,13 +362,13 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
 
           {/* Inline Functional Date Editor for One Way, Round Trip & Multi-City */}
           {dateEditorOpen && (
-            <div className="bg-white/10 border border-white/15 rounded-xl p-3 flex flex-wrap items-end gap-3 animate-in fade-in">
+            <div className="bg-white/10 border border-white/15 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-2.5 sm:gap-3 animate-in fade-in">
               {tripType === 'multiCity' && parsedLegs.length > 0 ? (
                 parsedLegs.map((leg, idx) => (
                   <div
                     key={idx}
                     onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
-                    className="bg-white text-slate-900 rounded-lg px-3 py-2 min-w-[170px] cursor-pointer"
+                    className="bg-white text-slate-900 rounded-lg px-3 py-2 w-full lg:w-auto lg:min-w-[170px] cursor-pointer"
                   >
                     <span className="block text-[10px] font-bold uppercase text-slate-500">
                       Flight {idx + 1}: {leg.from} → {leg.to}
@@ -438,7 +438,7 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
                   pushUpdatedFlightQuery(draftDepartureDate, draftReturnDate, draftLegDates);
                   setDateEditorOpen(false);
                 }}
-                className="px-4 py-2.5 rounded-lg bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-bold shadow-sm cursor-pointer"
+                className="sm:col-span-2 lg:w-auto px-4 py-2.5 rounded-lg bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-bold shadow-sm cursor-pointer"
               >
                 Update Dates
               </button>

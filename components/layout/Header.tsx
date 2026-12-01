@@ -84,7 +84,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all duration-200">
+    <header className="sticky top-0 z-50 w-full max-w-full overflow-x-clip bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all duration-200">
       {/* Top micro-bar for hotline & credentials */}
       <div className="hidden lg:block bg-brand-navy text-slate-200 text-xs py-1.5 px-4">
         <div className="max-w-[1440px] mx-auto flex items-center justify-between">
@@ -211,12 +211,13 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             {/* Group Trip Planner Action Button */}
             <Link
               href="/planner"
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-xs shadow-sm transition-all whitespace-nowrap min-h-[36px] sm:min-h-[38px] group"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-[11px] sm:text-xs shadow-sm transition-all whitespace-nowrap min-h-[36px] sm:min-h-[38px] shrink-0 group"
               title="Group Trip Planner"
             >
-              <Sparkles className="w-3.5 h-3.5 fill-current text-brand-navy group-hover:rotate-12 transition-transform" />
+              <Sparkles className="w-3.5 h-3.5 fill-current text-brand-navy group-hover:rotate-12 transition-transform shrink-0" />
               <span className="hidden 2xl:inline">{locale === 'bn' ? 'গ্রুপ ট্রিপ প্ল্যানার' : 'Group Trip Planner'}</span>
-              <span className="hidden min-[360px]:inline 2xl:hidden">Group Planner</span>
+              <span className="hidden sm:inline 2xl:hidden">Group Planner</span>
+              <span className="hidden min-[340px]:inline sm:hidden">Planner</span>
             </Link>
 
             {/* User / Sign In Button */}
@@ -311,11 +312,11 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light text-xs sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap min-h-[36px] sm:min-h-[40px] shrink-0"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light text-[11px] sm:text-sm font-semibold shadow-sm transition-all whitespace-nowrap min-h-[36px] sm:min-h-[40px] shrink-0"
               >
-                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span className="hidden 2xl:inline">{locale === 'bn' ? 'লগ ইন / সাইন আপ' : 'Log in / Sign up'}</span>
-                <span className="hidden min-[360px]:inline 2xl:hidden">{locale === 'bn' ? 'লগ ইন' : 'Log in'}</span>
+                <span className="hidden min-[350px]:inline 2xl:hidden">{locale === 'bn' ? 'লগ ইন' : 'Log in'}</span>
               </Link>
             )}
           </div>

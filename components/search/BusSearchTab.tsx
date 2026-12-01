@@ -67,9 +67,9 @@ export function BusSearchTab() {
 
   return (
     <form onSubmit={handleSearch} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
         {/* From */}
-        <div className="md:col-span-4">
+        <div className="lg:col-span-4">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             {t('search.from')} Terminal / City
           </label>
@@ -89,8 +89,8 @@ export function BusSearchTab() {
           </div>
         </div>
 
-        {/* Mobile Swap Button */}
-        <div className="flex md:hidden justify-center -my-2 z-10 relative">
+        {/* Mobile & Tablet Swap Button */}
+        <div className="flex lg:hidden sm:col-span-2 justify-center -my-1.5 z-10 relative">
           <button
             type="button"
             onClick={handleSwap}
@@ -102,7 +102,7 @@ export function BusSearchTab() {
         </div>
 
         {/* Desktop Swap */}
-        <div className="hidden md:flex md:col-span-1 justify-center pt-5">
+        <div className="hidden lg:flex lg:col-span-1 justify-center pt-5">
           <button
             type="button"
             onClick={handleSwap}
@@ -113,7 +113,7 @@ export function BusSearchTab() {
         </div>
 
         {/* To */}
-        <div className="md:col-span-4">
+        <div className="lg:col-span-4">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             {t('search.to')} Destination
           </label>
@@ -134,7 +134,7 @@ export function BusSearchTab() {
         </div>
 
         {/* Date */}
-        <div className="md:col-span-3">
+        <div className="sm:col-span-2 lg:col-span-3">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             {t('search.journeyDate')}
           </label>

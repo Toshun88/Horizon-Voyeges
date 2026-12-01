@@ -274,7 +274,7 @@ export function QuickIntakeForm({
       </div>
 
       {/* 3. Departure City, Duration & Start Date */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         <div className="space-y-1">
           <label htmlFor="planner-origin" className="text-xs font-bold text-slate-700 block">
             {isBn ? 'যাত্রার শহর / ক্যাম্পাস' : 'From City'}
@@ -315,7 +315,7 @@ export function QuickIntakeForm({
           </div>
         </div>
 
-        <div className="space-y-1">
+        <div className="sm:col-span-2 xl:col-span-1 space-y-1">
           <label htmlFor="planner-start-date" className="text-xs font-bold text-slate-700 block">
             {isBn ? 'যাত্রার তারিখ' : 'Start Date'}
           </label>
@@ -370,7 +370,7 @@ export function QuickIntakeForm({
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {[
             { count: 15, label: '15 Friends' },
             { count: 25, label: '25 Batch' },
@@ -471,7 +471,7 @@ export function QuickIntakeForm({
 
         {showMoreOptions && (
           <div className="pt-4 space-y-4 animate-in fade-in">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label
                   htmlFor="planner-transport"

@@ -371,9 +371,9 @@ export function FlightSearchTab() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3">
                   {/* From */}
-                  <div className="md:col-span-4 relative">
+                  <div className="lg:col-span-4 relative">
                     <button
                       type="button"
                       onClick={() => {
@@ -397,7 +397,7 @@ export function FlightSearchTab() {
                   </div>
 
                   {/* To */}
-                  <div className="md:col-span-4 relative">
+                  <div className="lg:col-span-4 relative">
                     <button
                       type="button"
                       onClick={() => {
@@ -423,7 +423,7 @@ export function FlightSearchTab() {
                   {/* Leg Departure Date (Direct interactive input + showPicker on click) */}
                   <div
                     onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
-                    className="md:col-span-4 p-3 rounded-xl border border-slate-200 bg-white hover:border-brand-orange transition-all min-h-[76px] flex flex-col justify-between cursor-pointer group"
+                    className="sm:col-span-2 lg:col-span-4 p-3 rounded-xl border border-slate-200 bg-white hover:border-brand-orange transition-all min-h-[76px] flex flex-col justify-between cursor-pointer group"
                   >
                     <div className="flex items-center justify-between">
                       <span className="block text-[10px] font-medium text-slate-500 uppercase tracking-wider">
@@ -487,9 +487,9 @@ export function FlightSearchTab() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-3 items-stretch">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
             {/* From Selector */}
-            <div className="md:col-span-3 relative">
+            <div className="lg:col-span-3 relative">
               <button
                 type="button"
                 onClick={() => setModalType('from')}
@@ -515,7 +515,7 @@ export function FlightSearchTab() {
             </div>
 
             {/* Desktop Swap Button */}
-            <div className="hidden md:flex md:col-span-1 items-center justify-center -mx-3 z-10">
+            <div className="hidden lg:flex lg:col-span-1 items-center justify-center -mx-3 z-10">
               <button
                 type="button"
                 onClick={swapFlightAirports}
@@ -526,8 +526,8 @@ export function FlightSearchTab() {
               </button>
             </div>
 
-            {/* Mobile Swap Button */}
-            <div className="flex md:hidden justify-center -my-2 z-10 relative">
+            {/* Mobile & Tablet Swap Button */}
+            <div className="flex lg:hidden sm:col-span-2 justify-center -my-1.5 z-10 relative">
               <button
                 type="button"
                 onClick={swapFlightAirports}
@@ -540,7 +540,7 @@ export function FlightSearchTab() {
             </div>
 
             {/* To Selector */}
-            <div className="md:col-span-3 relative">
+            <div className="lg:col-span-3 relative">
               <button
                 type="button"
                 onClick={() => setModalType('to')}
@@ -569,8 +569,8 @@ export function FlightSearchTab() {
             <div
               className={`${
                 flightSearch.tripType === 'roundTrip'
-                  ? 'md:col-span-3 grid grid-cols-2 gap-2'
-                  : 'md:col-span-2'
+                  ? 'sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2'
+                  : 'lg:col-span-2'
               }`}
             >
               {/* Departure Date */}
@@ -642,7 +642,7 @@ export function FlightSearchTab() {
 
             {/* Travelers and Cabin Class Popover */}
             {renderTravelersPopover(
-              flightSearch.tripType === 'roundTrip' ? 'md:col-span-2' : 'md:col-span-3'
+              flightSearch.tripType === 'roundTrip' ? 'sm:col-span-2 lg:col-span-2' : 'lg:col-span-3'
             )}
           </div>
         )}

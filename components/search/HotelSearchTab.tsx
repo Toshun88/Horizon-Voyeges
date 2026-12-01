@@ -39,9 +39,9 @@ export function HotelSearchTab() {
 
   return (
     <form onSubmit={handleSearch} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
         {/* Destination with quick suggestions */}
-        <div className="md:col-span-5 relative">
+        <div className="sm:col-span-2 lg:col-span-5 relative">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             {t('search.destination')}
           </label>
@@ -76,7 +76,7 @@ export function HotelSearchTab() {
         </div>
 
         {/* Check-In */}
-        <div className="md:col-span-2">
+        <div className="lg:col-span-2">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             {t('search.checkIn')}
           </label>
@@ -94,7 +94,7 @@ export function HotelSearchTab() {
         </div>
 
         {/* Check-Out */}
-        <div className="md:col-span-2">
+        <div className="lg:col-span-2">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             {t('search.checkOut')}
           </label>
@@ -112,7 +112,7 @@ export function HotelSearchTab() {
         </div>
 
         {/* Guests and Rooms */}
-        <div className="md:col-span-3 relative">
+        <div className="sm:col-span-2 lg:col-span-3 relative">
           <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
             {t('search.guestsRooms')}
           </label>
@@ -131,7 +131,7 @@ export function HotelSearchTab() {
 
           {popoverOpen && (
             <div
-              className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-40 animate-in fade-in zoom-in-95"
+              className="absolute left-0 right-0 sm:left-auto sm:right-0 top-full mt-2 w-full sm:w-64 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-40 animate-in fade-in zoom-in-95"
               onMouseLeave={() => setPopoverOpen(false)}
             >
               <div className="space-y-4">
