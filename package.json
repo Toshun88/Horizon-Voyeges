@@ -20,6 +20,7 @@
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
     "db:generate": "prisma generate",
+    "postinstall": "prisma generate",
     "seed:auth": "node scripts/seed-auth-users.js"
   },
   "dependencies": {
