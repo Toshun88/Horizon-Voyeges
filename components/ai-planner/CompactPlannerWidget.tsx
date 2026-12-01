@@ -30,7 +30,7 @@ export function CompactPlannerWidget({
         <div className="space-y-1.5 max-w-xl">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-orange/20 border border-brand-orange/30 text-[11px] font-bold text-brand-orange uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{isBn ? 'এআই ট্রিপ প্ল্যানার' : 'AI Trip Planner'}</span>
+            <span>{isBn ? 'গ্রুপ ট্রিপ প্ল্যানার' : 'Group Trip Planner'}</span>
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold leading-snug">
             {isBn

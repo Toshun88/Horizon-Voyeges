@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import PlannerClient from './PlannerClient';
 
 export const metadata: Metadata = {
-  title: 'AI Trip Planner | Horizon Voyages',
+  title: 'Group Trip Planner | Horizon Voyages',
   description:
     'Plan university rag tours, department study tours, batch reunions, and group excursions in seconds with per-person contribution math, reserved transport, and printable proposals.',
 };

@@ -801,7 +801,7 @@ export function AccountDashboardClient({
                     <Sparkles className="w-8 h-8 text-brand-orange mx-auto opacity-60" />
                     <p className="font-semibold text-slate-700">No saved group tour plans yet.</p>
                     <p className="text-slate-400 max-w-sm mx-auto text-[11px]">
-                      Use the AI Trip Planner to organize university batch excursions, group tours, calculate per-person fees, and share proposals!
+                      Use the Group Trip Planner to organize university batch excursions, group tours, calculate per-person fees, and share proposals!
                     </p>
                     <Link
                       href="/planner"

@@ -427,7 +427,7 @@ export function PlannerClient({
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-brand-navy flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-brand-orange" />
-              <span>{isBn ? 'এআই ট্রিপ প্ল্যানার' : 'AI Trip Planner'}</span>
+              <span>{isBn ? 'গ্রুপ ট্রিপ প্ল্যানার' : 'Group Trip Planner'}</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               {isBn
@@ -571,7 +571,7 @@ export function PlannerClient({
                 </div>
                 <div className="space-y-1.5">
                   <h2 className="text-xl font-black text-brand-navy">
-                    {isBn ? 'আপনার এআই ট্রিপ প্ল্যান এখানে দেখা যাবে' : 'Your AI Trip Plan Will Appear Here'}
+                    {isBn ? 'আপনার গ্রুপ ট্রিপ প্ল্যান এখানে দেখা যাবে' : 'Your Group Trip Plan Will Appear Here'}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
                     {isBn
