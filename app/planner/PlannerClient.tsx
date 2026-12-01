@@ -4,10 +4,9 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TripPlan, PlanDiff, PlannerFormInput, RealOption } from '@/lib/ai-planner/schemas';
-import { parseNaturalPromptToFormInput, KNOWN_DESTINATIONS } from '@/lib/ai-planner/promptParser';
+import { parseNaturalPromptToFormInput } from '@/lib/ai-planner/promptParser';
 import { calculateTripBudget } from '@/lib/ai-planner/calculators/budgetCalculator';
 import QuickIntakeForm from '@/components/ai-planner/QuickIntakeForm';
-import ChatConversationView, { ChatMessageItem } from '@/components/ai-planner/ChatConversationView';
 import ItineraryView, { PracticalInfoPanel } from '@/components/ai-planner/ItineraryView';
 import LiveOptionsPanel from '@/components/ai-planner/LiveOptionsPanel';
 import BudgetPanel from '@/components/ai-planner/BudgetPanel';
@@ -15,8 +14,6 @@ import ShareModal from '@/components/ai-planner/ShareModal';
 import DestinationSuggestionsModal from '@/components/ai-planner/DestinationSuggestionsModal';
 import {
   Sparkles,
-  MessageSquare,
-  FileText,
   RotateCcw,
   CheckCircle2,
   AlertCircle,
@@ -60,19 +57,8 @@ export function PlannerClient({
   const [history, setHistory] = useState<TripPlan[]>([]);
   const [latestDiff, setLatestDiff] = useState<PlanDiff | null>(null);
 
-  const [activeInputMode, setActiveInputMode] = useState<'form' | 'chat'>('form');
   const [resultTab, setResultTab] = useState<'itinerary' | 'options' | 'budget' | 'tips'>('itinerary');
   const [mobileShowPlanner, setMobileShowPlanner] = useState<boolean>(!initialPlan);
-
-  const [chatMessages, setChatMessages] = useState<ChatMessageItem[]>([
-    {
-      id: 'msg-welcome',
-      role: 'assistant',
-      content: isBn
-        ? 'হ্যালো! এটি শুধুমাত্র গ্রুপ ও ইউনিভার্সিটি র‍্যাগ ট্যুর প্ল্যানার। কত জন যাচ্ছেন, কোথায়, কত দিন ও জনপ্রতি বাজেট কত লিখুন বা নিচের উদাহরণে ক্লিক করুন।'
-        : 'Hi! Welcome to the Group & University Rag Tour Planner. Tell me your group size, destination, days, and per-person budget — or tap a quick example below.',
-    },
-  ]);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -143,13 +129,6 @@ export function PlannerClient({
     setNotice({ type, text, showMyTrips });
   };
 
-  const appendChatMessage = (role: 'user' | 'assistant', content: string) => {
-    setChatMessages((prev) => [
-      ...prev,
-      { id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, role, content },
-    ]);
-  };
-
   const redirectToLoginPreservingPlan = () => {
     if (typeof window !== 'undefined' && plan) {
       try {
@@ -159,7 +138,7 @@ export function PlannerClient({
     router.push('/login?redirect=/planner');
   };
 
-  const handleFormSubmit = async (input: PlannerFormInput, fromChatPrompt?: string) => {
+  const handleFormSubmit = async (input: PlannerFormInput) => {
     setIsGenerating(true);
     setLatestDiff(null);
     setNotice(null);
@@ -180,40 +159,21 @@ export function PlannerClient({
         setSavedTripId(null);
         setResultTab('itinerary');
         setMobileShowPlanner(false);
-
-        const summaryMsg = isBn
-          ? `আপনার "${newPlan.title}" প্রস্তুত! মোট গ্রুপ ফান্ড ৳${newPlan.budget.totalBDT.toLocaleString()} (জনপ্রতি চাঁদা ৳${newPlan.budget.perPersonBDT.toLocaleString()}) এবং ${newPlan.realOptions.length}টি পরিবহন ও হোটেল অপশন পাওয়া গেছে।`
-          : `Your "${newPlan.title}" is ready!\n• Per-Person Fee: ৳${newPlan.budget.perPersonBDT.toLocaleString()} / member\n• Total Group Pool: ৳${newPlan.budget.totalBDT.toLocaleString()}\n• Found ${newPlan.realOptions.length} coach, train, and group stay options.\n\nReview each day or ask me to add bonfire nights, games, or lower per-person costs!`;
-
-        if (fromChatPrompt || activeInputMode === 'chat') {
-          appendChatMessage('assistant', summaryMsg);
-        } else {
-          showNotice('success', `Group tour plan for ${newPlan.practicalInfo.destinationName} is ready!`);
-        }
+        showNotice('success', `Trip plan for ${newPlan.practicalInfo.destinationName} is ready!`);
       } else {
         const errText = json.error || 'Could not generate itinerary. Please check your inputs and try again.';
         showNotice('error', errText);
-        if (fromChatPrompt) {
-          appendChatMessage('assistant', `Sorry, I couldn't create that plan: ${errText}`);
-        }
       }
     } catch (err) {
       console.error(err);
-      const errText = 'Network error while generating your trip. Please try again.';
-      showNotice('error', errText);
-      if (fromChatPrompt) {
-        appendChatMessage('assistant', errText);
-      }
+      showNotice('error', 'Network error while generating your trip. Please try again.');
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const handleRefine = async (instruction: string, alreadyLoggedUserMessage = false) => {
+  const handleRefine = async (instruction: string) => {
     if (!plan) return;
-    if (!alreadyLoggedUserMessage) {
-      appendChatMessage('user', instruction);
-    }
     setIsGenerating(true);
     setNotice(null);
 
@@ -233,51 +193,17 @@ export function PlannerClient({
         if (json.diff) {
           setLatestDiff(json.diff);
         }
-
-        const costDelta = json.diff?.costDifferenceBDT || 0;
-        const deltaNote =
-          costDelta < 0
-            ? ` (Saved ৳${Math.abs(costDelta).toLocaleString()} — new total ৳${updated.budget.totalBDT.toLocaleString()})`
-            : costDelta > 0
-            ? ` (+৳${costDelta.toLocaleString()} — new total ৳${updated.budget.totalBDT.toLocaleString()})`
-            : ` (Total: ৳${updated.budget.totalBDT.toLocaleString()})`;
-
-        appendChatMessage('assistant', `${json.assistantReply || 'Plan updated!'}${deltaNote}`);
+        showNotice('success', json.assistantReply || 'Plan updated!');
         setMobileShowPlanner(false);
       } else {
-        const errText = json.error || 'Could not update your trip plan.';
-        showNotice('error', errText);
-        appendChatMessage('assistant', `Sorry, I couldn't apply that change: ${errText}`);
+        showNotice('error', json.error || 'Could not update your trip plan.');
       }
     } catch (err) {
       console.error(err);
       showNotice('error', 'Network error while updating your trip.');
-      appendChatMessage('assistant', 'Network error while updating your trip. Please try again.');
     } finally {
       setIsGenerating(false);
     }
-  };
-
-  const handleSendMessage = async (text: string) => {
-    appendChatMessage('user', text);
-    const lower = text.toLowerCase();
-
-    // Detect if the user is asking for a BRAND NEW destination even when a plan already exists
-    const mentionedNewDestination =
-      plan &&
-      KNOWN_DESTINATIONS.some(
-        (d) =>
-          d.keywords.some((kw) => lower.includes(kw)) &&
-          !plan.practicalInfo.destinationName.toLowerCase().includes(d.canonical.toLowerCase().split(' ')[0])
-      );
-
-    if (!plan || mentionedNewDestination || /\b(?:plan\s+(?:a|me)?\s*\d+\s*day|new\s+trip)\b/i.test(lower)) {
-      const parsed = parseNaturalPromptToFormInput(text, isBn ? 'bn' : 'en');
-      await handleFormSubmit(parsed, text);
-      return;
-    }
-
-    await handleRefine(text, true);
   };
 
   // Direct UI day swap (wired to ItineraryView Swap button)
@@ -501,7 +427,7 @@ export function PlannerClient({
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-brand-navy flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-brand-orange" />
-              <span>{isBn ? 'এআই গ্রুপ ও র‍্যাগ ট্যুর প্ল্যানার' : 'AI Group & Rag Tour Planner'}</span>
+              <span>{isBn ? 'এআই ট্রিপ প্ল্যানার' : 'AI Trip Planner'}</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               {isBn
@@ -573,7 +499,7 @@ export function PlannerClient({
           </div>
         )}
 
-        {/* Mobile Toggle between "Plan / Chat" and "View Result" (Only shown once a plan exists) */}
+        {/* Mobile Toggle between "Edit Trip" and "View Result" (Only shown once a plan exists) */}
         {plan && (
           <div className="lg:hidden flex items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200 shadow-xs">
             <button
@@ -592,64 +518,26 @@ export function PlannerClient({
                 mobileShowPlanner ? 'bg-brand-navy text-white' : 'text-slate-600'
               }`}
             >
-              {isBn ? 'পরিবর্তন / এআই চ্যাট' : 'Edit Form / AI Chat'}
+              {isBn ? 'ট্রিপের তথ্য পরিবর্তন করুন' : 'Edit Trip Details'}
             </button>
           </div>
         )}
 
         {/* Main Two-Column Responsive Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Simple Form or Chat Mode (ALWAYS visible on mobile when no plan exists!) */}
+          {/* Left Column: Trip Intake Form (ALWAYS visible on mobile when no plan exists!) */}
           <div
             className={`lg:col-span-5 space-y-4 ${
               !plan || mobileShowPlanner ? 'block' : 'hidden lg:block'
             }`}
           >
-            {/* Mode Switcher */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-1.5 flex items-center shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setActiveInputMode('form')}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeInputMode === 'form'
-                    ? 'bg-brand-navy text-white shadow-xs'
-                    : 'text-slate-600 hover:text-brand-navy'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>{isBn ? 'সহজ ফর্ম' : 'Quick Form'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveInputMode('chat')}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeInputMode === 'chat'
-                    ? 'bg-brand-navy text-white shadow-xs'
-                    : 'text-slate-600 hover:text-brand-navy'
-                }`}
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>{isBn ? 'এআই চ্যাট' : 'Chat with AI'}</span>
-              </button>
-            </div>
-
-            {activeInputMode === 'form' ? (
-              <QuickIntakeForm
-                onSubmit={(input) => handleFormSubmit(input)}
-                isLoading={isGenerating}
-                initialDestination={initialDestination}
-                initialDurationDays={initialDurationDays}
-                onSuggestDestinationClick={() => setIsSuggestOpen(true)}
-              />
-            ) : (
-              <ChatConversationView
-                messages={chatMessages}
-                onSendMessage={handleSendMessage}
-                onRefinePlan={(instruction) => handleRefine(instruction)}
-                isSending={isGenerating}
-                hasActivePlan={!!plan}
-              />
-            )}
+            <QuickIntakeForm
+              onSubmit={(input) => handleFormSubmit(input)}
+              isLoading={isGenerating}
+              initialDestination={initialDestination}
+              initialDurationDays={initialDurationDays}
+              onSuggestDestinationClick={() => setIsSuggestOpen(true)}
+            />
           </div>
 
           {/* Right Column: Clean Tabbed Results Panel */}
@@ -683,12 +571,12 @@ export function PlannerClient({
                 </div>
                 <div className="space-y-1.5">
                   <h2 className="text-xl font-black text-brand-navy">
-                    {isBn ? 'আপনার গ্রুপ ও র‍্যাগ ট্যুর প্ল্যান এখানে দেখা যাবে' : 'Your Group Tour Plan Will Appear Here'}
+                    {isBn ? 'আপনার এআই ট্রিপ প্ল্যান এখানে দেখা যাবে' : 'Your AI Trip Plan Will Appear Here'}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
                     {isBn
-                      ? 'বাম পাশ থেকে সদস্য সংখ্যা, গন্তব্য ও জনপ্রতি বাজেট দিয়ে প্ল্যান তৈরি করুন — অথবা নিচের যেকোনো একটি জনপ্রিয় ইউনিভার্সিটি র‍্যাগ/গ্রুপ ট্যুর দিয়ে শুরু করুন।'
-                      : 'Enter your batch/group size, destination, and per-person fee on the left (or use AI Chat), and get a complete schedule, coach & room options, and per-head budget.'}
+                      ? 'বাম পাশের ফর্মে সদস্য সংখ্যা, গন্তব্য ও জনপ্রতি বাজেট দিয়ে প্ল্যান তৈরি করুন — অথবা নিচের যেকোনো একটি জনপ্রিয় টেমপ্লেট দিয়ে শুরু করুন।'
+                      : 'Enter your batch/group size, destination, and per-person fee in the form on the left, and get a complete schedule, coach & room options, and per-head budget.'}
                   </p>
                 </div>
 

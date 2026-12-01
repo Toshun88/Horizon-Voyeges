@@ -77,7 +77,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   ];
 
   const secondaryNavItems = [
-    { href: '/planner', label: locale === 'bn' ? 'এআই গ্রুপ / র‍্যাগ ট্যুর' : 'Group & Rag Tour AI', icon: Sparkles },
+    { href: '/planner', label: locale === 'bn' ? 'এআই ট্রিপ প্ল্যানার' : 'AI Trip Planner', icon: Sparkles },
     { href: '/destinations', label: t('nav.destinations'), icon: Compass },
     { href: '/blog', label: t('nav.blog'), icon: BookOpen },
     { href: '/contact', label: t('nav.support'), icon: PhoneCall },
@@ -212,11 +212,11 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             <Link
               href="/planner"
               className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 via-brand-orange to-orange-500 hover:from-orange-500 hover:to-amber-500 text-brand-navy font-black text-xs shadow-sm transition-all whitespace-nowrap min-h-[36px] sm:min-h-[38px] group"
-              title="Plan Group / University Rag Tour with AI"
+              title="AI Trip Planner"
             >
               <Sparkles className="w-3.5 h-3.5 fill-current text-brand-navy group-hover:rotate-12 transition-transform" />
-              <span className="hidden 2xl:inline">{locale === 'bn' ? 'গ্রুপ / র‍্যাগ ট্যুর AI' : 'Group Tour AI'}</span>
-              <span className="hidden min-[360px]:inline 2xl:hidden">Group AI</span>
+              <span className="hidden 2xl:inline">{locale === 'bn' ? 'এআই ট্রিপ প্ল্যানার' : 'AI Trip Planner'}</span>
+              <span className="hidden min-[360px]:inline 2xl:hidden">AI Planner</span>
             </Link>
 
             {/* User / Sign In Button */}
