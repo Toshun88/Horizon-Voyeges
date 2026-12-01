@@ -48,6 +48,10 @@ async function main() {
       prisma.trainService.count(),
     ]);
 
+    const { order, dateFields, bigIntFields, data } = JSON.parse(
+      fs.readFileSync(snapshotPath, 'utf8')
+    );
+
     if (existingUsers > 0 && existingTrains > 0) {
       // Preserve existing users & bookings while syncing any newly added curated Packages
       const pkgRows = normalizeRowTypes(
@@ -71,9 +75,6 @@ async function main() {
       return;
     }
 
-    const { order, dateFields, bigIntFields, data } = JSON.parse(
-      fs.readFileSync(snapshotPath, 'utf8')
-    );
     let insertedTables = 0;
     let insertedRows = 0;
 
