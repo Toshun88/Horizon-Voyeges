@@ -30,6 +30,20 @@ interface TrainSeatSelectorModalProps {
   fromStationCode: string;
   toStationCode: string;
   journeyDate: string;
+  initialClassCode?: string;
+}
+
+function normalizeClassKey(raw?: string): string {
+  const s = (raw || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  if (s === 'SHOVAN_CHAIR' || s === 'SHOVON_CHAIR' || s === 'S_CHAIR') return 'SHOVAN_CHAIR';
+  if (s === 'SHOVAN' || s === 'SHOVON') return 'SHOVAN';
+  if (s === 'SNIGDHA' || s === 'AC_CHAIR') return 'SNIGDHA';
+  if (s === 'AC_BERTH' || s === 'AC_B') return 'AC_B';
+  if (s === 'AC_SEAT' || s === 'AC_S') return 'AC_S';
+  if (s === 'FIRST_SEAT' || s === 'F_SEAT') return 'F_SEAT';
+  if (s === 'FIRST_CHAIR' || s === 'F_CHAIR') return 'F_CHAIR';
+  if (s === 'FIRST_BERTH' || s === 'F_BERTH') return 'F_BERTH';
+  return s;
 }
 
 export function TrainSeatSelectorModal({
@@ -39,6 +53,7 @@ export function TrainSeatSelectorModal({
   fromStationCode,
   toStationCode,
   journeyDate,
+  initialClassCode,
 }: TrainSeatSelectorModalProps) {
   const router = useRouter();
   const { currency, locale } = useTranslation();
@@ -216,7 +231,11 @@ export function TrainSeatSelectorModal({
         if (!isMounted) return;
         if (data.success && data.coaches) {
           setCoaches(data.coaches);
-          setActiveCoachIndex(0);
+          const targetKey = normalizeClassKey(initialClassCode);
+          const matchedCoachIdx = targetKey
+            ? data.coaches.findIndex((c: any) => normalizeClassKey(c.classCode) === targetKey)
+            : 0;
+          setActiveCoachIndex(matchedCoachIdx >= 0 ? matchedCoachIdx : 0);
           setLoading(false);
         } else {
           setError(data.error || 'Failed to load coach availability for this segment.');
@@ -233,7 +252,7 @@ export function TrainSeatSelectorModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, train, fromStationCode, toStationCode, journeyDate]);
+  }, [isOpen, train, fromStationCode, toStationCode, journeyDate, initialClassCode]);
 
   // Countdown timer for 10-minute hold
   useEffect(() => {
@@ -518,14 +537,51 @@ export function TrainSeatSelectorModal({
     executeProceedToCheckout();
   };
 
+  const resolveSeatPricing = (seatClassCode?: string) => {
+    const key = normalizeClassKey(seatClassCode || currentCoach?.classCode || initialClassCode);
+    const classes: any[] = Array.isArray(train?.classes) ? train.classes : [];
+    const matchedClass =
+      classes.find(
+        (c) =>
+          normalizeClassKey(c.classCode) === key ||
+          normalizeClassKey(c.className) === key
+      ) ||
+      classes.find(
+        (c) =>
+          normalizeClassKey(c.classCode) === normalizeClassKey(currentCoach?.classCode) ||
+          normalizeClassKey(c.className) === normalizeClassKey(currentCoach?.classCode)
+      ) ||
+      classes[0];
+
+    const baseFare =
+      matchedClass?.fareBDT ??
+      (matchedClass?.totalPriceBDT ? Math.max(0, matchedClass.totalPriceBDT - 20) : 350);
+    return {
+      className: matchedClass?.className || seatClassCode || 'Seat',
+      baseFare,
+      perTicketTotal: matchedClass?.totalPriceBDT ?? baseFare + 20,
+    };
+  };
+
+  const totalSelectedBaseFare = selectedSeats.reduce(
+    (sum, s) => sum + resolveSeatPricing(s.classCode).baseFare,
+    0
+  );
+  const totalSelectedWithFee = totalSelectedBaseFare + selectedSeats.length * 20;
+
   const executeProceedToCheckout = () => {
     const selectedCoachSeats = selectedSeats.map((s) => `${s.coachCode}-${s.seatNumber}`);
-    const targetClass = currentCoach?.classCode || train.classes[0]?.classCode || 'SNIGDHA';
-    const fareClass = train.classes.find(
-      (c: any) => c.classCode === targetClass || c.className === targetClass
-    );
-    const farePerSeat = fareClass?.fareBDT || fareClass?.totalPriceBDT || 750;
-    const totalPrice = farePerSeat * selectedSeats.length;
+    const targetClass =
+      selectedSeats[0]?.classCode ||
+      currentCoach?.classCode ||
+      initialClassCode ||
+      train.classes[0]?.classCode ||
+      'SNIGDHA';
+    const avgBaseFare =
+      selectedSeats.length > 0
+        ? Math.round(totalSelectedBaseFare / selectedSeats.length)
+        : resolveSeatPricing(targetClass).baseFare;
+    const totalPrice = totalSelectedBaseFare;
 
     const primaryEnteredName = passengers.find((p) => p.name.trim())?.name.trim() || user?.name || '';
     const primaryEnteredNid = (passengers[0]?.nidNumber || '').trim();
@@ -594,10 +650,10 @@ export function TrainSeatSelectorModal({
       journeyDate,
       seats: selectedCoachSeats,
       selectedSeats: selectedCoachSeats,
-      coachCode: currentCoach?.coachCode || selectedSeats[0]?.coachCode,
+      coachCode: selectedSeats[0]?.coachCode || currentCoach?.coachCode,
       classCode: targetClass,
       holdSessionId,
-      fareBDT: farePerSeat,
+      fareBDT: avgBaseFare,
       totalPrice,
       passengers: passengerSnapshots,
       contactPhone,
@@ -791,27 +847,37 @@ export function TrainSeatSelectorModal({
               <div>
                 <span className="text-xs font-bold text-slate-600 block mb-2">Select Train Coach</span>
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
-                  {coaches.map((c, idx) => (
-                    <button
-                      key={c.coachCode}
-                      type="button"
-                      onClick={() => setActiveCoachIndex(idx)}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all whitespace-nowrap flex items-center gap-2 ${
-                        activeCoachIndex === idx
-                          ? 'bg-emerald-800 text-white border-emerald-900 shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span>Coach {c.coachCode}</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded ${
-                          activeCoachIndex === idx ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'
+                  {coaches.map((c, idx) => {
+                    const coachPricing = resolveSeatPricing(c.classCode);
+                    return (
+                      <button
+                        key={c.coachCode}
+                        type="button"
+                        onClick={() => setActiveCoachIndex(idx)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all whitespace-nowrap flex items-center gap-2 ${
+                          activeCoachIndex === idx
+                            ? 'bg-emerald-800 text-white border-emerald-900 shadow-sm'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                         }`}
                       >
-                        {c.availableSeatsCount} free
-                      </span>
-                    </button>
-                  ))}
+                        <span>Coach {c.coachCode}</span>
+                        <span
+                          className={`text-[10px] font-semibold ${
+                            activeCoachIndex === idx ? 'text-emerald-100' : 'text-slate-500'
+                          }`}
+                        >
+                          {coachPricing.className} ({formatPrice(coachPricing.perTicketTotal, currency, locale)})
+                        </span>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded ${
+                            activeCoachIndex === idx ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {c.availableSeatsCount} free
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -820,7 +886,7 @@ export function TrainSeatSelectorModal({
                 <div className="flex items-center justify-between text-xs text-slate-600 mb-3 flex-wrap gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-slate-800">
-                      Coach {currentCoach.coachCode} ({currentCoach.classCode}) • {currentCoach.totalSeats} Total Physical Capacity
+                      Coach {currentCoach.coachCode} ({currentCoach.classCode}) • {formatPrice(resolveSeatPricing(currentCoach.classCode).perTicketTotal, currency, locale)}/seat • {currentCoach.totalSeats} Total Physical Capacity
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                       {isBroadGauge ? 'Broad Gauge • 3 + 2 Row Layout' : 'Meter Gauge • 2 + 2 Row Layout'}
@@ -948,13 +1014,11 @@ export function TrainSeatSelectorModal({
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="text-[11px] text-slate-500 block">Total Fare (incl. VAT & Service Fee)</span>
+                      <span className="text-[11px] text-slate-500 block">
+                        Total Fare (incl. ৳20/ticket Service Fee)
+                      </span>
                       <strong className="text-base font-extrabold text-emerald-950">
-                        {formatPrice(
-                          (train.classes[0]?.totalPriceBDT || 450) * selectedSeats.length,
-                          currency,
-                          locale
-                        )}
+                        {formatPrice(totalSelectedWithFee, currency, locale)}
                       </strong>
                     </div>
                   </div>

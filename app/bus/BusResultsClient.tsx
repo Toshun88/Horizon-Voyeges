@@ -211,16 +211,18 @@ export function BusResultsClient({ initialTrips = [] }: BusResultsClientProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             productType: 'BUS',
-            productTitle: `${activeTrip?.operatorName || 'Bus'} (${fromParam} -> ${toParam})`,
+            productTitle: `${activeTrip?.operator || activeTrip?.operatorName || 'Bus'} (${fromParam} -> ${toParam})`,
             itemId: activeTrip?.id,
             itemPayload: {
               trip: activeTrip,
               seatNumber,
+              seats: [seatNumber],
+              totalPrice: activeTrip?.fareBDT || activeTrip?.fare || 1000,
               fromCity: fromParam,
               toCity: toParam,
               journeyDate: dateParam,
             },
-            priceShownBDT: activeTrip?.fare || 1000,
+            priceShownBDT: activeTrip?.fareBDT || activeTrip?.fare || 1000,
             returnUrl: '/bus',
           }),
         });

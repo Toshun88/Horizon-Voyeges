@@ -57,6 +57,7 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
   // Assisted Booking Modal State
   const [assistedModalTrain, setAssistedModalTrain] = useState<any | null>(null);
   const [seatModalTrain, setSeatModalTrain] = useState<any | null>(null);
+  const [seatModalClass, setSeatModalClass] = useState<string | undefined>(undefined);
   const [selectedClass, setSelectedClass] = useState<string>('Snigdha');
   const [passengerCount, setPassengerCount] = useState<number>(1);
   const [passengers, setPassengers] = useState<Array<{ name: string; nid: string }>>([
@@ -135,7 +136,10 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
     setAssistedError(null);
   };
 
-  const handleSelectSeat = async (train: any) => {
+  const handleSelectSeat = async (train: any, preferredClass?: string) => {
+    const matchedCls = preferredClass
+      ? train.classes.find((c: any) => c.classCode === preferredClass || c.className === preferredClass)
+      : train.classes[0];
     if (!isAuthenticated) {
       try {
         await fetch('/api/booking/intent', {
@@ -145,19 +149,23 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
             productType: 'TRAIN',
             productTitle: `${train.name} (${train.trainNumber})`,
             itemId: train.id,
-            itemPayload: { train, fromParam, toParam, dateParam },
-            priceShownBDT: train.classes[0]?.totalPriceBDT || 500,
+            itemPayload: { train, fromParam, toParam, dateParam, preferredClass },
+            priceShownBDT: matchedCls?.totalPriceBDT || train.classes[0]?.totalPriceBDT || 500,
             returnUrl: '/train',
           }),
         });
       } catch (e) {
         console.error('Failed to create train intent:', e);
       }
-      setPendingAction(() => () => setSeatModalTrain(train));
+      setPendingAction(() => () => {
+        setSeatModalClass(preferredClass);
+        setSeatModalTrain(train);
+      });
       setAuthModalOpen(true);
       return;
     }
 
+    setSeatModalClass(preferredClass);
     setSeatModalTrain(train);
   };
 
@@ -199,10 +207,11 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
       assistedModalTrain.classes.find(
         (c: any) => c.className === selectedClass || c.classCode === selectedClass
       ) || assistedModalTrain.classes[0];
-    const ticketFarePerPerson = classInfo?.fareBDT || classInfo?.totalPriceBDT || 500;
+    const ticketFarePerPerson =
+      classInfo?.fareBDT || Math.max(0, (classInfo?.totalPriceBDT || 500) - 20);
     const ticketFareBDT = ticketFarePerPerson * passengerCount;
-    const serviceFeeBDT = 100 * passengerCount;
-    const totalPrice = ticketFareBDT + serviceFeeBDT;
+    const serviceFeeBDT = 20 * passengerCount;
+    const totalPrice = ticketFareBDT;
 
     const passengerSnapshots = passengers.map((p) => ({
       name: p.name.trim(),
@@ -431,15 +440,15 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
                             >
                               <div>
                                 <strong className="text-slate-900 block">{cls.className}</strong>
-                                <span className="text-[10px] text-slate-400">+5% Govt VAT</span>
+                                <span className="text-[10px] text-slate-400">incl. ৳20 Service Fee</span>
                               </div>
                               <div className="text-right flex items-center gap-2">
                                 <span className="font-extrabold text-brand-navy">
                                   {formatPrice(cls.totalPriceBDT, currency, locale)}
                                 </span>
                                 <button
-                                  onClick={() => handleSelectSeat(train)}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition-all shadow-xs flex items-center gap-1"
+                                  onClick={() => handleSelectSeat(train, cls.classCode || cls.className)}
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
                                 >
                                   {!isAuthenticated && <Lock className="w-2.5 h-2.5" />}
                                   <span>Select Seat</span>
@@ -678,30 +687,35 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
 
                 {/* Pricing Summary */}
                 <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 text-xs space-y-1.5 text-amber-950">
-                  <div className="flex justify-between">
-                    <span>Train Ticket Fare ({passengerCount}x):</span>
-                    <span className="font-bold">
-                      {formatPrice(
-                        (assistedModalTrain.classes.find((c: any) => c.className === selectedClass)?.totalPriceBDT || 500) * passengerCount,
-                        currency,
-                        locale
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Concierge Ticketing Service Fee (৳100/pax):</span>
-                    <span className="font-bold">{formatPrice(100 * passengerCount, currency, locale)}</span>
-                  </div>
-                  <div className="flex justify-between font-extrabold text-sm pt-2 border-t border-amber-200 text-brand-navy">
-                    <span>Total Amount Payable:</span>
-                    <span className="text-brand-orange text-base font-black">
-                      {formatPrice(
-                        (assistedModalTrain.classes.find((c: any) => c.className === selectedClass)?.totalPriceBDT || 500) * passengerCount + 100 * passengerCount,
-                        currency,
-                        locale
-                      )}
-                    </span>
-                  </div>
+                  {(() => {
+                    const chosen = assistedModalTrain.classes.find(
+                      (c: any) => c.className === selectedClass || c.classCode === selectedClass
+                    );
+                    const basePerTicket =
+                      chosen?.fareBDT || Math.max(0, (chosen?.totalPriceBDT || 500) - 20);
+                    const baseTotal = basePerTicket * passengerCount;
+                    const serviceTotal = 20 * passengerCount;
+                    return (
+                      <>
+                        <div className="flex justify-between">
+                          <span>Train Ticket Fare ({passengerCount}x):</span>
+                          <span className="font-bold">
+                            {formatPrice(baseTotal, currency, locale)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Train Service Fee (৳20/ticket):</span>
+                          <span className="font-bold">{formatPrice(serviceTotal, currency, locale)}</span>
+                        </div>
+                        <div className="flex justify-between font-extrabold text-sm pt-2 border-t border-amber-200 text-brand-navy">
+                          <span>Total Amount Payable:</span>
+                          <span className="text-brand-orange text-base font-black">
+                            {formatPrice(baseTotal + serviceTotal, currency, locale)}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="pt-2 space-y-3">
@@ -714,13 +728,18 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
                     <span>
                       {submittingAssisted
                         ? 'Preparing Checkout...'
-                        : `Proceed to Payment (${formatPrice(
-                            (assistedModalTrain.classes.find((c: any) => c.className === selectedClass)?.totalPriceBDT || 500) *
-                              passengerCount +
-                              100 * passengerCount,
-                            currency,
-                            locale
-                          )}) →`}
+                        : (() => {
+                            const chosen = assistedModalTrain.classes.find(
+                              (c: any) => c.className === selectedClass || c.classCode === selectedClass
+                            );
+                            const basePerTicket =
+                              chosen?.fareBDT || Math.max(0, (chosen?.totalPriceBDT || 500) - 20);
+                            return `Proceed to Payment (${formatPrice(
+                              basePerTicket * passengerCount + 20 * passengerCount,
+                              currency,
+                              locale
+                            )}) →`;
+                          })()}
                     </span>
                   </button>
 
@@ -739,11 +758,15 @@ export function TrainResultsClient({ initialTrains = [] }: TrainResultsClientPro
       {seatModalTrain && (
         <TrainSeatSelectorModal
           isOpen={!!seatModalTrain}
-          onClose={() => setSeatModalTrain(null)}
+          onClose={() => {
+            setSeatModalTrain(null);
+            setSeatModalClass(undefined);
+          }}
           train={seatModalTrain}
           fromStationCode={seatModalTrain.fromStationCode}
           toStationCode={seatModalTrain.toStationCode}
           journeyDate={dateParam}
+          initialClassCode={seatModalClass}
         />
       )}
 

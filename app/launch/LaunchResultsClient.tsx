@@ -116,6 +116,7 @@ export function LaunchResultsClient({ initialVoyages = [] }: LaunchResultsClient
               trip: voyage,
               cabinClass: selected.cabinType,
               cabinCount: selected.count,
+              totalPrice: selected.fare * selected.count,
               fromCity: fromParam,
               toCity: toParam,
               journeyDate: dateParam,
