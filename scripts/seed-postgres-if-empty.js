@@ -49,9 +49,25 @@ async function main() {
     ]);
 
     if (existingUsers > 0 && existingTrains > 0) {
-      console.log(
-        `[Postgres Seed] Already initialized (${existingUsers} users, ${existingTrains} trains). Preserving existing accounts & bookings.`
+      // Preserve existing users & bookings while syncing any newly added curated Packages
+      const pkgRows = normalizeRowTypes(
+        data.Package || [],
+        dateFields?.Package,
+        bigIntFields?.Package
       );
+      if (pkgRows.length > 0) {
+        const res = await prisma.package.createMany({
+          data: pkgRows,
+          skipDuplicates: true,
+        });
+        console.log(
+          `[Postgres Seed] Already initialized (${existingUsers} users, ${existingTrains} trains). Synced ${res.count} new curated tour package(s).`
+        );
+      } else {
+        console.log(
+          `[Postgres Seed] Already initialized (${existingUsers} users, ${existingTrains} trains). Preserving existing accounts & bookings.`
+        );
+      }
       return;
     }
 

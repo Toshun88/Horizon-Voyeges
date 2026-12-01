@@ -37,14 +37,30 @@ export function HolidaysResultsClient({ packages }: { packages: PackageData[] })
   const [maxBudget, setMaxBudget] = useState<number>(200000);
   const [durationFilter, setDurationFilter] = useState<'all' | 'weekend' | 'extended'>('all');
 
+  const counts = useMemo(() => {
+    const umrah = packages.filter((p) => p.isHajjUmrah).length;
+    const domestic = packages.filter((p) => p.country === 'Bangladesh' && !p.isHajjUmrah).length;
+    const international = packages.filter((p) => p.country !== 'Bangladesh' && !p.isHajjUmrah).length;
+    return { all: packages.length, domestic, international, umrah };
+  }, [packages]);
+
   const filteredPackages = useMemo(() => {
+    const destTokens = destinationParam
+      .toLowerCase()
+      .split(/[\s,&/()-]+/)
+      .map((tok) => tok.trim())
+      .filter((tok) => tok.length >= 3 && !['and', 'the', 'tour', 'packages'].includes(tok));
+
     return packages.filter((pkg) => {
       if (category === 'umrah' && !pkg.isHajjUmrah) return false;
       if (category === 'domestic' && (pkg.country !== 'Bangladesh' || pkg.isHajjUmrah)) return false;
       if (category === 'international' && (pkg.country === 'Bangladesh' || pkg.isHajjUmrah)) return false;
 
-      if (destinationParam && !pkg.destination.toLowerCase().includes(destinationParam.toLowerCase())) {
-        return false;
+      if (destinationParam) {
+        const haystack = `${pkg.destination} ${pkg.country} ${pkg.title}`.toLowerCase();
+        const directMatch = haystack.includes(destinationParam.toLowerCase());
+        const tokenMatch = destTokens.length > 0 && destTokens.some((tok) => haystack.includes(tok));
+        if (!directMatch && !tokenMatch) return false;
       }
 
       if (pkg.pricePerPerson > maxBudget) return false;
@@ -68,32 +84,42 @@ export function HolidaysResultsClient({ packages }: { packages: PackageData[] })
             Holiday Packages & Guided Tours
           </h1>
           <p className="text-slate-300 text-sm mt-1 max-w-xl">
-            Explore Bangladesh's cloud-capped hills and coral beaches or travel abroad to Dubai, Bangkok, Singapore and holy Makkah.
+            Explore Bangladesh&apos;s cloud-capped hills and coral beaches or travel abroad to Thailand, Dubai, Singapore &amp; Malaysia, Nepal, and holy Makkah.
           </p>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {/* Category Tabs */}
-        <div className="flex flex-wrap items-center gap-2 mb-8 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
-          {[
-            { id: 'all', label: 'All Packages (12)' },
-            { id: 'domestic', label: 'Bangladesh Domestic (7)' },
-            { id: 'international', label: 'International (3)' },
-            { id: 'umrah', label: 'Umrah & Spiritual (2)' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setCategory(tab.id as any)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                category === tab.id
-                  ? 'bg-brand-navy text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-brand-navy'
-              }`}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-8 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: `All Packages (${counts.all})` },
+              { id: 'domestic', label: `Bangladesh Domestic (${counts.domestic})` },
+              { id: 'international', label: `International (${counts.international})` },
+              { id: 'umrah', label: `Umrah & Spiritual (${counts.umrah})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setCategory(tab.id as any)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  category === tab.id
+                    ? 'bg-brand-navy text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-brand-navy'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {destinationParam && (
+            <Link
+              href="/holidays"
+              className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-brand-navy hover:bg-amber-100 transition-colors"
             >
-              {tab.label}
-            </button>
-          ))}
+              Filter: {destinationParam} &times; Clear
+            </Link>
+          )}
         </div>
 
         {/* 3-Column Packages Grid */}

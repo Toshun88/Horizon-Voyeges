@@ -43,10 +43,11 @@ export function HolidaySearchTab() {
               <option value="Sylhet">Sylhet & Sreemangal Tea Estates</option>
               <option value="Sundarbans">Sundarbans Tiger Cruise</option>
               <option value="Saint Martin">Saint Martin's Island</option>
-              <option value="Makkah & Madinah">Umrah & Hajj Packages</option>
-              <option value="Bangkok & Pattaya">Thailand (Bangkok & Pattaya)</option>
-              <option value="Dubai">Dubai & Desert Safari</option>
-              <option value="Singapore & Malaysia">Singapore & Malaysia</option>
+              <option value="Makkah & Madinah">Umrah &amp; Hajj Packages</option>
+              <option value="Bangkok & Pattaya">Thailand (Bangkok &amp; Pattaya)</option>
+              <option value="Dubai">Dubai &amp; Desert Safari</option>
+              <option value="Singapore & Malaysia">Singapore &amp; Malaysia</option>
+              <option value="Nepal">Nepal (Kathmandu &amp; Pokhara)</option>
             </select>
           </div>
         </div>

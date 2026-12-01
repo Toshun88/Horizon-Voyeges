@@ -617,7 +617,8 @@ async function main() {
     },
   ];
 
-  for (const p of packagesData) {
+  const { INTERNATIONAL_TOUR_PACKAGES } = require('./packagesCatalog');
+  for (const p of [...packagesData, ...INTERNATIONAL_TOUR_PACKAGES]) {
     await prisma.package.create({ data: p });
   }
 

@@ -47,7 +47,7 @@ export function HolidayPackages({ packages }: { packages: PackageSummary[] }) {
             href="/holidays"
             className="inline-flex items-center gap-1 text-sm font-bold text-brand-navy hover:text-brand-orange transition-colors"
           >
-            <span>View All Packages (12)</span>
+            <span>View All Packages ({packages.length})</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
