@@ -22,7 +22,25 @@ function resolveDatabaseUrl(): string {
     return '';
   }
 
-  // If an external connection string (Postgres, MySQL, Turso) is specified, use it directly
+  // 1. Prefer managed PostgreSQL / pooled connection strings (e.g., Prisma Postgres / Neon on Vercel)
+  const isPostgresUrl = (val: string | undefined): val is string =>
+    Boolean(val && /^postgres(ql)?:\/\//i.test(val.trim()));
+
+  const postgresCandidates = [
+    process.env.DATABASE_URL_POOLED,
+    process.env.DATABASE1_DATABASE_URL_POOLED,
+    process.env.POSTGRES_URL,
+    process.env.DATABASE1_POSTGRES_URL,
+    process.env.DATABASE1_DATABASE_URL,
+    process.env.DATABASE_URL,
+  ];
+  const resolvedPostgresUrl = postgresCandidates.find(isPostgresUrl);
+  if (resolvedPostgresUrl) {
+    process.env.DATABASE_URL = resolvedPostgresUrl;
+    return resolvedPostgresUrl;
+  }
+
+  // 2. If another external non-SQLite connection string (MySQL, Turso, etc.) is specified, use it directly
   const explicitUrl = process.env.DATABASE_URL;
   if (explicitUrl && !explicitUrl.startsWith('file:') && !explicitUrl.includes('.db')) {
     return explicitUrl;
