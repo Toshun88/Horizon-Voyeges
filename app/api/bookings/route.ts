@@ -50,7 +50,9 @@ export async function POST(request: Request) {
 
     const config = getServerConfig();
     const isMock = config.PAYMENT_PROVIDER === 'mock';
-    const isOffice = paymentMethod === 'OFFICE';
+    const isGroupTour = Boolean(item?.isGroupTour);
+    const effectivePaymentMethod = isGroupTour ? 'OFFICE' : paymentMethod;
+    const isOffice = effectivePaymentMethod === 'OFFICE';
     const trainMode = (process.env.TRAIN_BOOKING_MODE || 'assisted').toLowerCase();
 
     // Determine initial statuses
@@ -128,7 +130,7 @@ export async function POST(request: Request) {
         payments: {
           create: [
             {
-              method: paymentMethod,
+              method: effectivePaymentMethod,
               gatewayName,
               transactionId: finalTxId,
               amount: totalAmount,
@@ -142,7 +144,11 @@ export async function POST(request: Request) {
                   {
                     fromStatus: 'INITIATED',
                     toStatus: paymentStatus,
-                    reason: isOffice ? 'Offline office payment reserved' : 'Payment confirmed at checkout',
+                    reason: isGroupTour
+                      ? 'Group tour offline cash reservation confirmed'
+                      : isOffice
+                      ? 'Offline office payment reserved'
+                      : 'Payment confirmed at checkout',
                     operator: 'USER',
                   },
                 ],

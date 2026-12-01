@@ -183,6 +183,16 @@ export function calculateBookingPricing(
     const total = item.totalPrice || 8500;
     baseAmount = Math.round(total * 0.96);
     taxAmount = Math.round(total * 0.04);
+  } else if (bookingType === 'PACKAGE' && item?.isGroupTour) {
+    const total = item.totalPrice || 15000;
+    return {
+      baseAmount: total,
+      taxAmount: 0,
+      subtotal: total,
+      ticketCount: item.memberCount || count,
+      surchargeLabel: 'All-Inclusive Group Tour Breakdown (Offline Cash • 0% Fee)',
+      waiveGatewayFee: true,
+    };
   } else if (bookingType === 'PACKAGE' && item) {
     const total = item.totalPrice || 15000;
     baseAmount = Math.round(total * 0.97);

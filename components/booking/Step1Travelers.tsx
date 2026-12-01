@@ -28,7 +28,7 @@ import { useAuthStore } from '@/store/authStore';
 import { CheckoutAuthModal } from '@/components/auth/CheckoutAuthModal';
 
 export function Step1Travelers({ onNext }: { onNext: () => void }) {
-  const { travelers, setTravelers, updateTraveler, contact, setContact, bookingType } = useBookingStore();
+  const { travelers, setTravelers, updateTraveler, contact, setContact, bookingType, item } = useBookingStore();
   const { user, isAuthenticated } = useAuthStore();
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -416,6 +416,45 @@ export function Step1Travelers({ onNext }: { onNext: () => void }) {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Group Tour Summary & Expense Details Banner */}
+      {item?.isGroupTour && (
+        <div className="bg-gradient-to-br from-[#0B2545] to-[#134074] text-white rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-brand-orange block">
+                Group Tour Checkout • Offline Cash Only (0% Fee)
+              </span>
+              <h3 className="font-extrabold text-base text-white">{item.title}</h3>
+              <p className="text-xs text-slate-300 mt-0.5">
+                {item.originTerminal || item.origin} → {item.destinationTerminal || item.destination} • {item.memberCount} Members ({item.roomsNeeded} Rooms)
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-xs text-slate-300">Total Group Payable (Cash)</div>
+              <div className="text-xl font-black text-brand-orange">
+                ৳{Number(item.totalPrice || 0).toLocaleString()}
+              </div>
+              {item.perPersonBDT && (
+                <div className="text-[11px] text-emerald-300">
+                  ৳{Number(item.perPersonBDT).toLocaleString()} / person
+                </div>
+              )}
+            </div>
+          </div>
+
+          {Array.isArray(item.expenseItems) && item.expenseItems.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
+              {item.expenseItems.map((exp: any) => (
+                <div key={exp.id} className="bg-white/10 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                  <span className="text-slate-200 truncate">{exp.title}</span>
+                  <span className="font-bold text-white shrink-0">৳{Number(exp.amountBDT || 0).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

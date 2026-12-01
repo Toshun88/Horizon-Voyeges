@@ -72,8 +72,11 @@ export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: ()
     surchargeLabel,
     waiveGatewayFee,
   } = calculateBookingPricing(bookingType, item, travelers.length);
-  const currentInsurance = insuranceSelected ? insuranceAmount * travelers.length : 0;
-  const feeRule = GATEWAY_FEE_RATES[paymentMethod] || GATEWAY_FEE_RATES.BKASH;
+  const isGroupTour = Boolean(item?.isGroupTour);
+  const currentInsurance = insuranceSelected ? insuranceAmount * (isGroupTour ? 1 : travelers.length) : 0;
+  const feeRule = isGroupTour
+    ? GATEWAY_FEE_RATES.OFFICE
+    : GATEWAY_FEE_RATES[paymentMethod] || GATEWAY_FEE_RATES.BKASH;
   const calculatedGatewayFee = waiveGatewayFee ? 0 : Math.round((subtotal * feeRule.ratePercent) / 100);
   const finalTotal = Math.max(0, subtotal + calculatedGatewayFee + currentInsurance - discountAmount);
 
@@ -182,10 +185,20 @@ export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: ()
               'Travel Booking'}
           </p>
           <p className="text-xs text-slate-600">
-            {item?.flightNumber && `Flight: ${item.flightNumber} (${item.fromCity} to ${item.toCity})`}
+            {item?.flightNumber && (
+              <>
+                {item.tripType === 'multiCity'
+                  ? `Multi-City (${item.legsSummary?.length || item.itinerary?.length || 2} Flights)`
+                  : item.tripType === 'roundTrip'
+                  ? `Round Trip Flight: ${item.flightNumber} (${item.fromCity} ↔ ${item.toCity}${item.returnDate ? `, Return: ${item.returnDate}` : ''})`
+                  : `Flight: ${item.flightNumber} (${item.fromCity} to ${item.toCity})`}
+              </>
+            )}
             {item?.room && `Room: ${item.room.name} (${item.checkIn} to ${item.checkOut}, ${item.nights} nights)`}
             {item?.trainNumber && `Train: ${item.trainName} (#${item.trainNumber}) • ${item.fromStation} → ${item.toStation}`}
-            {item?.selectedDate && `Departure: ${item.selectedDate}`}
+            {isGroupTour &&
+              `Route: ${item.originTerminal || item.origin} → ${item.destinationTerminal || item.destination} • ${item.memberCount || 30} Members (${item.roomsNeeded || 8} Rooms) • ${item.duration || `${item.durationDays || 3} Days`}`}
+            {item?.selectedDate && ` • Departure: ${item.selectedDate}`}
             {(item?.seats || item?.selectedSeats) && ` • Seats: ${(item.seats || item.selectedSeats).join(', ')}`}
             {item?.coachClass && ` • Class: ${item.coachClass}`}
           </p>
@@ -193,6 +206,58 @@ export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: ()
             Primary Contact: {contact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`} &bull; {contact.email} &bull; {contact.phone}
           </p>
         </div>
+
+        {bookingType === 'FLIGHT' && Array.isArray(item?.legsSummary) && item.legsSummary.length > 1 && (
+          <div className="pt-4 border-t border-slate-100 space-y-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-brand-navy">
+              {item.tripType === 'roundTrip'
+                ? 'Round-Trip Flight Segments'
+                : `Multi-City Flight Segments (${item.legsSummary.length} Flights)`}
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              {item.legsSummary.map((leg: any) => (
+                <div key={leg.legNumber} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-0.5">
+                  <div className="font-bold text-brand-navy flex items-center justify-between">
+                    <span>
+                      Flight {leg.legNumber}: {leg.fromAirportCode} → {leg.toAirportCode}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-500">{leg.flightNumber}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-600">
+                    {leg.departureDate} &bull; {leg.depTime} – {leg.arrTime}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {isGroupTour && Array.isArray(item?.expenseItems) && item.expenseItems.length > 0 && (
+          <div className="pt-4 border-t border-slate-100 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-brand-navy">
+                Tour Expense Breakdown ({item.origin} → {item.destination} • {item.memberCount} Members)
+              </h4>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                Offline Cash Settlement (0% Fee)
+              </span>
+            </div>
+            <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/70">
+              {item.expenseItems.map((exp: any) => (
+                <div key={exp.id} className="p-3 flex items-start justify-between gap-3 text-xs">
+                  <div>
+                    <p className="font-bold text-slate-900">{exp.title}</p>
+                    <p className="text-[11px] text-slate-500">{exp.description}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-bold text-brand-navy">{formatPrice(exp.amountBDT, currency, locale)}</p>
+                    <p className="text-[10px] text-slate-500">{formatPrice(exp.perPersonBDT, currency, locale)}/p</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Travel Insurance Opt-In Card */}
@@ -289,7 +354,11 @@ export function Step2Review({ onNext, onBack }: { onNext: () => void; onBack: ()
 
         <div className="space-y-2 text-xs text-slate-600">
           <div className="flex justify-between">
-            <span>Base Fare ({ticketCount} {bookingType === 'TRAIN' ? (ticketCount > 1 ? 'Tickets' : 'Ticket') : `Passenger${ticketCount > 1 ? 's' : ''}`}):</span>
+            <span>
+              {isGroupTour
+                ? `Complete Group Tour Package (${item.memberCount || ticketCount} Members • ৳${(item.perPersonBDT || Math.round(baseAmount / Math.max(1, item.memberCount || ticketCount))).toLocaleString()}/person):`
+                : `Base Fare (${ticketCount} ${bookingType === 'TRAIN' ? (ticketCount > 1 ? 'Tickets' : 'Ticket') : `Passenger${ticketCount > 1 ? 's' : ''}`}):`}
+            </span>
             <span className="font-semibold text-slate-800">{formatPrice(baseAmount, currency, locale)}</span>
           </div>
 

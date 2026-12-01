@@ -11,6 +11,14 @@ export type SearchTabType =
   | 'visa'
   | 'bus-launch';
 
+export interface MultiCityLegState {
+  fromAirport: string;
+  fromCity: string;
+  toAirport: string;
+  toCity: string;
+  departureDate: string;
+}
+
 interface FlightSearchState {
   tripType: 'oneWay' | 'roundTrip' | 'multiCity';
   fromAirport: string;
@@ -19,6 +27,7 @@ interface FlightSearchState {
   toCity: string;
   departureDate: string;
   returnDate?: string;
+  multiCityLegs: MultiCityLegState[];
   adults: number;
   children: number;
   infants: number;
@@ -88,13 +97,24 @@ export const useSearchStore = create<GlobalSearchState>((set) => ({
     toAirport: 'CXB',
     toCity: "Cox's Bazar",
     departureDate: getTodayDateString(0),
+    returnDate: getTodayDateString(3),
+    multiCityLegs: [
+      { fromAirport: 'DAC', fromCity: 'Dhaka', toAirport: 'CXB', toCity: "Cox's Bazar", departureDate: getTodayDateString(0) },
+      { fromAirport: 'CXB', fromCity: "Cox's Bazar", toAirport: 'CGP', toCity: 'Chattogram', departureDate: getTodayDateString(4) },
+    ],
     adults: 1,
     children: 0,
     infants: 0,
     cabinClass: 'ECONOMY',
   },
   setFlightSearch: (patch) =>
-    set((state) => ({ flightSearch: { ...state.flightSearch, ...patch } })),
+    set((state) => {
+      const next = { ...state.flightSearch, ...patch };
+      if (next.tripType === 'roundTrip' && (!next.returnDate || next.returnDate < next.departureDate)) {
+        next.returnDate = next.departureDate;
+      }
+      return { flightSearch: next };
+    }),
   swapFlightAirports: () =>
     set((state) => ({
       flightSearch: {

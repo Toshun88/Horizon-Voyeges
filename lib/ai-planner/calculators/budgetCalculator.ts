@@ -1,15 +1,30 @@
-import { BudgetCategoryBreakdown, DayPlan, RealOption, RoomSharing, TravelerParty } from '../schemas';
+import {
+  BudgetCategoryBreakdown,
+  DayPlan,
+  HotelStarLevel,
+  RealOption,
+  RoomSharing,
+  TransportPreference,
+  TravelerParty,
+} from '../schemas';
+import { buildGroupTourExpenseBreakdown } from '@/lib/transport/cityTerminals';
 
 /**
  * Deterministic Group Tour Budget Calculator
  * Calculates exact integer totals in BDT for University Rag Tours, Batch Excursions,
- * Study Tours, and Group Retreats with Quad/Triple/Twin room-sharing math.
+ * Study Tours, and Group Retreats with Quad/Triple/Twin room-sharing math and
+ * route-dependent transport, accommodation, meals, and activity expense breakdowns.
  */
 export function calculateTripBudget(params: {
   days: DayPlan[];
   selectedOptions?: RealOption[];
   travelers: TravelerParty;
   roomSharing?: RoomSharing;
+  origin?: string;
+  destination?: string;
+  preferredTransport?: TransportPreference;
+  hotelStarLevel?: HotelStarLevel;
+  interests?: string[];
   targetBudgetMinBDT?: number;
   targetBudgetMaxBDT?: number;
   exchangeRateBDTPerUSD?: number;
@@ -44,7 +59,17 @@ export function calculateTripBudget(params: {
     }
   }
 
-  // 2. Anchor main transport & group hotel stay to live options
+  // 2. Compute route-aware baseline from city profile & distance
+  const originCity =
+    params.origin ||
+    params.selectedOptions?.find((o) => o.origin)?.origin ||
+    'Dhaka';
+  const destinationCity =
+    params.destination ||
+    params.selectedOptions?.find((o) => o.destination)?.destination ||
+    "Cox's Bazar";
+
+  // Anchor main transport & hotel stays to live options when available
   if (params.selectedOptions && params.selectedOptions.length > 0) {
     const transportOpts = params.selectedOptions.filter((o) =>
       ['BUS', 'TRAIN', 'LAUNCH', 'FLIGHT'].includes(o.productType)
@@ -55,7 +80,6 @@ export function calculateTripBudget(params: {
     if (transportOpts.length > 0) {
       const primaryTransport = transportOpts[0];
       const legMultiplier = params.days.length >= 2 ? 2 : 1;
-      // Group discount (~10%) applies automatically for 15+ members on buses
       const groupDiscount =
         primaryTransport.productType === 'BUS' && totalTravelers >= 15 ? 0.9 : 1;
       const mainTransportTotal = Math.round(
@@ -66,7 +90,6 @@ export function calculateTripBudget(params: {
 
     if (hotelOpts.length > 0) {
       const primaryHotel = hotelOpts[0];
-      // For quad/triple student group rooms, scale room rate responsibly if extra mattresses needed
       const sharingSurcharge = sharing === 'quad' ? 1.15 : sharing === 'triple' ? 1.08 : 1;
       accommodationBDT = Math.round(primaryHotel.priceBDT * sharingSurcharge) * roomsNeeded * nights;
     }
@@ -81,36 +104,69 @@ export function calculateTripBudget(params: {
     }
   }
 
-  // 3. Fallback group hotel / resort cost if no option present
-  if (accommodationBDT === 0) {
-    const fallbackPerRoomNight = sharing === 'quad' ? 2800 : sharing === 'triple' ? 2500 : 2200;
-    accommodationBDT = fallbackPerRoomNight * roomsNeeded * nights;
-  }
+  // 3. Build unified route & headcount expense breakdown (applies route charter + island/hill transfers)
+  const routeBreakdown = buildGroupTourExpenseBreakdown({
+    origin: originCity,
+    destination: destinationCity,
+    durationDays: params.days.length,
+    memberCount: totalTravelers,
+    roomSharing: sharing,
+    preferredTransport: params.preferredTransport,
+    hotelStarLevel: params.hotelStarLevel,
+    interests: params.interests,
+    transportBDTOverride: transportBDT > 0 ? Math.max(transportBDT, 0) : undefined,
+    accommodationBDTOverride: accommodationBDT > 0 ? accommodationBDT : undefined,
+    mealsBDTOverride: mealsBDT > 0 ? mealsBDT : undefined,
+    activitiesBDTOverride: activitiesBDT > 0 ? activitiesBDT : undefined,
+  });
 
-  // 4. Fallback group catering meals if missing
-  if (mealsBDT === 0) {
-    mealsBDT = 600 * totalTravelers * params.days.length;
-  }
+  // Always ensure transport respects the route distance floor (so Rajshahi -> Saint Martin > Dhaka -> Cox's Bazar)
+  const baselineRouteOnly = buildGroupTourExpenseBreakdown({
+    origin: originCity,
+    destination: destinationCity,
+    durationDays: params.days.length,
+    memberCount: totalTravelers,
+    roomSharing: sharing,
+    preferredTransport: params.preferredTransport,
+    hotelStarLevel: params.hotelStarLevel,
+    interests: params.interests,
+  });
 
-  const subtotalBDT = transportBDT + accommodationBDT + activitiesBDT + mealsBDT;
-  // 5% Organizer emergency fund (first-aid, water, coordinator reserve)
-  const contingencyAndFeesBDT = Math.round(subtotalBDT * 0.05);
-  const totalBDT = subtotalBDT + contingencyAndFeesBDT;
-  const perPersonBDT = Math.round(totalBDT / totalTravelers);
+  const finalTransport = Math.max(routeBreakdown.transportBDT, baselineRouteOnly.transportBDT);
+  const finalAccommodation = Math.max(routeBreakdown.accommodationBDT, baselineRouteOnly.accommodationBDT);
+  const finalMeals = Math.max(routeBreakdown.mealsBDT, baselineRouteOnly.mealsBDT);
+  const finalActivities = Math.max(routeBreakdown.activitiesBDT, baselineRouteOnly.activitiesBDT);
 
-  const totalUSD = Number((totalBDT / usdRate).toFixed(2));
-  const perPersonUSD = Number((perPersonBDT / usdRate).toFixed(2));
+  const syncedBreakdown = buildGroupTourExpenseBreakdown({
+    origin: originCity,
+    destination: destinationCity,
+    durationDays: params.days.length,
+    memberCount: totalTravelers,
+    roomSharing: sharing,
+    preferredTransport: params.preferredTransport,
+    hotelStarLevel: params.hotelStarLevel,
+    interests: params.interests,
+    transportBDTOverride: finalTransport,
+    accommodationBDTOverride: finalAccommodation,
+    mealsBDTOverride: finalMeals,
+    activitiesBDTOverride: finalActivities,
+  });
+
+  const totalUSD = Number((syncedBreakdown.totalBDT / usdRate).toFixed(2));
+  const perPersonUSD = Number((syncedBreakdown.perPersonBDT / usdRate).toFixed(2));
 
   return {
-    transportBDT,
-    accommodationBDT,
-    activitiesBDT,
-    mealsBDT,
-    contingencyAndFeesBDT,
-    totalBDT,
-    perPersonBDT,
+    transportBDT: syncedBreakdown.transportBDT,
+    accommodationBDT: syncedBreakdown.accommodationBDT,
+    activitiesBDT: syncedBreakdown.activitiesBDT,
+    mealsBDT: syncedBreakdown.mealsBDT,
+    contingencyAndFeesBDT: syncedBreakdown.contingencyAndFeesBDT,
+    totalBDT: syncedBreakdown.totalBDT,
+    perPersonBDT: syncedBreakdown.perPersonBDT,
     totalUSD,
     perPersonUSD,
     exchangeRateBDTPerUSD: usdRate,
+    routeDistanceKm: syncedBreakdown.distanceOneWayKm,
+    expenseItems: syncedBreakdown.expenseItems,
   };
 }

@@ -107,6 +107,16 @@ export const DayPlanSchema = z.object({
 });
 export type DayPlan = z.infer<typeof DayPlanSchema>;
 
+export const GroupTourExpenseItemSchema = z.object({
+  id: z.string(),
+  category: z.enum(['transport', 'accommodation', 'meals', 'activities', 'reserve']),
+  title: z.string(),
+  description: z.string(),
+  amountBDT: z.number().int().min(0),
+  perPersonBDT: z.number().int().min(0),
+});
+export type GroupTourExpenseItem = z.infer<typeof GroupTourExpenseItemSchema>;
+
 export const BudgetCategoryBreakdownSchema = z.object({
   transportBDT: z.number().int().min(0),
   accommodationBDT: z.number().int().min(0),
@@ -118,6 +128,8 @@ export const BudgetCategoryBreakdownSchema = z.object({
   totalUSD: z.number().min(0),
   perPersonUSD: z.number().min(0),
   exchangeRateBDTPerUSD: z.number().default(122.5),
+  routeDistanceKm: z.number().int().min(0).optional(),
+  expenseItems: z.array(GroupTourExpenseItemSchema).optional(),
 });
 export type BudgetCategoryBreakdown = z.infer<typeof BudgetCategoryBreakdownSchema>;
 
@@ -204,6 +216,8 @@ export const GroupSummarySchema = z.object({
   roomSharing: RoomSharingEnum.default('quad'),
   roomsNeeded: z.number().int().min(1).default(8),
   transportPlanLabel: z.string().default('1 × Reserved AC/Non-AC Tourist Bus'),
+  originTerminal: z.string().optional(),
+  destinationTerminal: z.string().optional(),
 });
 export type GroupSummary = z.infer<typeof GroupSummarySchema>;
 

@@ -54,17 +54,30 @@ export function Step3Payment({
 
   const { currency, locale } = useTranslation();
   const isBn = locale === 'bn';
+  const isGroupTour = Boolean(item?.isGroupTour);
 
   // Load configured payment channels
   const channels = useMemo(() => getEnabledPaymentChannels(), []);
   const [selectedChannelId, setSelectedChannelId] = useState<string>(
-    paymentMethod?.toLowerCase() || 'bkash'
+    isGroupTour ? 'office' : paymentMethod?.toLowerCase() || 'bkash'
   );
-  const [selectedGroup, setSelectedGroup] = useState<PaymentChannelGroup | 'OFFICE'>('MOBILE_BANKING');
+  const [selectedGroup, setSelectedGroup] = useState<PaymentChannelGroup | 'OFFICE'>(
+    isGroupTour ? 'OFFICE' : 'MOBILE_BANKING'
+  );
   const [isEmiSelected, setIsEmiSelected] = useState(false);
   const [emiTenure, setEmiTenure] = useState<number>(6);
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  React.useEffect(() => {
+    if (isGroupTour) {
+      setSelectedGroup('OFFICE');
+      setSelectedChannelId('office');
+      if (paymentMethod !== 'OFFICE') {
+        setPaymentMethod('OFFICE');
+      }
+    }
+  }, [isGroupTour, paymentMethod, setPaymentMethod]);
 
   // Selected channel object
   const currentChannel: PaymentChannelConfig | undefined = useMemo(() => {
@@ -233,15 +246,37 @@ export function Step3Payment({
           </span>
         </div>
 
+        {/* Group Tour Offline Cash Notice */}
+        {isGroupTour && (
+          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs space-y-1.5">
+            <div className="flex items-center gap-2 font-bold text-emerald-900">
+              <Landmark className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>
+                {isBn
+                  ? 'গ্রুপ ট্যুর পেমেন্ট — শুধুমাত্র অফলাইন ক্যাশ (০% ফি)'
+                  : 'Group Tour Settlement — Offline Cash Payment Only (0% Online Fee)'}
+              </span>
+            </div>
+            <p className="leading-relaxed text-emerald-800">
+              {isBn
+                ? 'গ্রুপ ও র‍্যাগ ট্যুরের সম্পূর্ণ টাকা অফিসে অথবা যাত্রার পূর্বে আমাদের কো-অর্ডিনেটরের কাছে নগদে পরিশোধ করতে হবে।'
+                : 'Group tours are confirmed with a reservation hold and paid strictly offline in cash at our office counter or via cash receipt upon group settlement.'}
+            </p>
+          </div>
+        )}
+
         {/* Channel Categories / Tabs */}
         <div className="flex overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 border-b border-slate-100 pb-3 sm:flex-wrap">
-          {[
-            { id: 'MOBILE_BANKING', label: isBn ? 'মোবাইল ব্যাংকিং (MFS)' : 'Mobile Banking', icon: Smartphone },
-            { id: 'CARDS', label: isBn ? 'কার্ড (ডেবিট/ক্রেডিট)' : 'Debit & Credit Cards', icon: CreditCard },
-            { id: 'INTERNET_BANKING', label: isBn ? 'ইন্টারনেট ব্যাংকিং' : 'Internet Banking', icon: Building },
-            { id: 'EMI', label: isBn ? 'ইএমআই (কিস্তি)' : 'EMI (Installments)', icon: Percent },
-            { id: 'OFFICE', label: isBn ? 'অফিস / ব্যাংক ক্যাশ' : 'Pay at Office', icon: Landmark },
-          ].map((cat) => {
+          {(isGroupTour
+            ? [{ id: 'OFFICE', label: isBn ? 'অফলাইন ক্যাশ পেমেন্ট (০% ফি)' : 'Offline Cash Payment (Pay at Office)', icon: Landmark }]
+            : [
+                { id: 'MOBILE_BANKING', label: isBn ? 'মোবাইল ব্যাংকিং (MFS)' : 'Mobile Banking', icon: Smartphone },
+                { id: 'CARDS', label: isBn ? 'কার্ড (ডেবিট/ক্রেডিট)' : 'Debit & Credit Cards', icon: CreditCard },
+                { id: 'INTERNET_BANKING', label: isBn ? 'ইন্টারনেট ব্যাংকিং' : 'Internet Banking', icon: Building },
+                { id: 'EMI', label: isBn ? 'ইএমআই (কিস্তি)' : 'EMI (Installments)', icon: Percent },
+                { id: 'OFFICE', label: isBn ? 'অফিস / ব্যাংক ক্যাশ' : 'Pay at Office', icon: Landmark },
+              ]
+          ).map((cat) => {
             const Icon = cat.icon;
             const isActive = selectedGroup === cat.id;
             return (

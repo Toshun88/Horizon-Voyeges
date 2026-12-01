@@ -22,6 +22,10 @@ import {
 import { calculateTripBudget } from '../calculators/budgetCalculator';
 import { validateAndRepairItinerary, computePlanDiff } from '../calculators/itineraryValidator';
 import { resolveDestinationMeta } from '../promptParser';
+import {
+  getBusTerminalLabel,
+  resolveCityTransportProfile,
+} from '@/lib/transport/cityTerminals';
 
 function addDays(isoDate: string, days: number): string {
   const d = new Date(`${isoDate}T00:00:00Z`);
@@ -73,11 +77,12 @@ export class MockAIProvider implements AIProvider {
         ? 3
         : undefined;
 
+    const originProfile = resolveCityTransportProfile(origin);
     // 1. Retrieve grounded transport, stay & destination metadata
     const [flights, hotels, busTrips, launchTrips, trains, packages, visaInfo, weather, exchangeRate] =
       await Promise.all([
         searchFlightsTool({
-          from: 'DAC',
+          from: originProfile.airportCode || 'DAC',
           to: destMeta.airportCode,
           departureDate: startDate,
           passengers: Math.min(9, memberCount),
@@ -152,12 +157,17 @@ export class MockAIProvider implements AIProvider {
 
     const { repairedDays } = validateAndRepairItinerary(rawDays, startDate, endDate);
 
-    // 3. Calculate Group Budget (Quad / Triple / Twin Sharing)
+    // 3. Calculate Group Budget (Route- & Quad / Triple / Twin Sharing aware)
     const budget = calculateTripBudget({
       days: repairedDays,
       selectedOptions: realOptions,
       travelers: { adults: memberCount, children: 0, infants: 0 },
       roomSharing,
+      origin,
+      destination,
+      preferredTransport: input.preferredTransport,
+      hotelStarLevel: input.hotelStarLevel,
+      interests: input.interests,
       exchangeRateBDTPerUSD: exchangeRate.rate,
     });
 
@@ -216,6 +226,8 @@ export class MockAIProvider implements AIProvider {
       roomSharing,
       roomsNeeded,
       transportPlanLabel,
+      originTerminal: getBusTerminalLabel(origin, 'boarding'),
+      destinationTerminal: getBusTerminalLabel(destination, 'dropping'),
     };
 
     const cleanGroupName = input.groupName?.trim();
@@ -491,6 +503,8 @@ export class MockAIProvider implements AIProvider {
       selectedOptions: updatedOptions,
       travelers: currentPlan.travelers,
       roomSharing,
+      origin: currentPlan.origin,
+      destination: destName,
       exchangeRateBDTPerUSD: currentPlan.budget.exchangeRateBDTPerUSD,
     });
 

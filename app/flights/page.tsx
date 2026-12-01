@@ -3,6 +3,7 @@ import FlightsResultsClient from './FlightsResultsClient';
 import { flightProvider } from '@/services';
 import type { FlightResult } from '@/services/interfaces';
 import { getTodayDateString } from '@/lib/utils';
+import { parseMultiCityLegsParam } from '@/lib/transport/flightHelpers';
 
 export const metadata = {
   title: 'Flight Results & Air Ticket Booking | Horizon Voyages',
@@ -15,10 +16,12 @@ export default async function FlightsPage({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   const params = await searchParams;
-  const fromCode = params.from || 'DAC';
-  const toCode = params.to || 'CXB';
-  const departureDate = params.departureDate || getTodayDateString(0);
+  const legs = parseMultiCityLegsParam(params.legs);
   const tripType = (params.tripType as any) || 'oneWay';
+  const fromCode = params.from || legs[0]?.from || 'DAC';
+  const toCode = params.to || legs[legs.length - 1]?.to || 'CXB';
+  const departureDate = params.departureDate || legs[0]?.departureDate || getTodayDateString(0);
+  const returnDate = params.returnDate || undefined;
   const cabinClass = (params.cabinClass as any) || 'ECONOMY';
   const adults = parseInt(params.adults || '1', 10);
   const childrenCount = parseInt(params.children || '0', 10);
@@ -30,7 +33,9 @@ export default async function FlightsPage({
       from: fromCode,
       to: toCode,
       departureDate,
+      returnDate,
       tripType,
+      legs: legs.length > 0 ? legs : undefined,
       cabinClass,
       adults,
       children: childrenCount,

@@ -28,6 +28,7 @@ import { useBookingStore } from '@/store/bookingStore';
 import { useSearchStore } from '@/store/searchStore';
 import { useAuthStore } from '@/store/authStore';
 import { CheckoutAuthModal } from '@/components/auth/CheckoutAuthModal';
+import { parseMultiCityLegsParam, triggerNativeDatePicker } from '@/lib/transport/flightHelpers';
 
 export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?: FlightResult[] }) {
   const router = useRouter();
@@ -41,9 +42,16 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
 
   const [isPending, startTransition] = useTransition();
 
-  const fromCode = searchParams.get('from') || flightSearch.fromAirport || 'DAC';
-  const toCode = searchParams.get('to') || flightSearch.toAirport || 'CXB';
-  const departureDate = searchParams.get('departureDate') || flightSearch.departureDate || getTodayDateString(0);
+  const legsParam = searchParams.get('legs') || '';
+  const parsedLegs = useMemo(() => parseMultiCityLegsParam(legsParam), [legsParam]);
+  const fromCode = searchParams.get('from') || parsedLegs[0]?.from || flightSearch.fromAirport || 'DAC';
+  const toCode = searchParams.get('to') || parsedLegs[parsedLegs.length - 1]?.to || flightSearch.toAirport || 'CXB';
+  const departureDate =
+    searchParams.get('departureDate') ||
+    parsedLegs[0]?.departureDate ||
+    flightSearch.departureDate ||
+    getTodayDateString(0);
+  const returnDate = searchParams.get('returnDate') || flightSearch.returnDate || departureDate;
   const tripType = (searchParams.get('tripType') as any) || flightSearch.tripType || 'oneWay';
   const cabinClass = (searchParams.get('cabinClass') as any) || flightSearch.cabinClass || 'ECONOMY';
   const adults = parseInt(searchParams.get('adults') || '1', 10);
@@ -53,6 +61,27 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
   const [loading, setLoading] = useState(initialFlights.length === 0);
   const [flights, setFlights] = useState<FlightResult[]>(initialFlights);
   const [selectedDayOffset, setSelectedDayOffset] = useState(0);
+  const [dateEditorOpen, setDateEditorOpen] = useState(false);
+  const [draftDepartureDate, setDraftDepartureDate] = useState(departureDate);
+  const [draftReturnDate, setDraftReturnDate] = useState(returnDate);
+  const [draftLegDates, setDraftLegDates] = useState<string[]>(() =>
+    parsedLegs.map((l) => l.departureDate)
+  );
+
+  useEffect(() => {
+    setDraftDepartureDate(departureDate);
+    setDraftReturnDate(returnDate);
+    setDraftLegDates(parsedLegs.map((l) => l.departureDate));
+  }, [departureDate, returnDate, parsedLegs]);
+
+  useEffect(() => {
+    if (initialFlights.length > 0) {
+      setFlights(initialFlights);
+      const highest = Math.max(...initialFlights.map((f) => f.totalPrice), 10000);
+      setMaxPrice(highest + 2000);
+      setLoading(false);
+    }
+  }, [initialFlights]);
 
   // Filters State
   const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
@@ -75,12 +104,8 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
   // Mobile Filter Drawer
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
-  // Client fetch fallback only if initialFlights were not supplied or params dynamically changed
+  // Client fetch fallback when params dynamically change or no SSR flights supplied
   useEffect(() => {
-    if (initialFlights.length > 0 && flights === initialFlights) {
-      return;
-    }
-
     let isMounted = true;
     setLoading(true);
 
@@ -94,6 +119,12 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
       children: childrenCount.toString(),
       infants: infants.toString(),
     });
+    if (tripType === 'roundTrip' && returnDate) {
+      query.set('returnDate', returnDate);
+    }
+    if (tripType === 'multiCity' && legsParam) {
+      query.set('legs', legsParam);
+    }
 
     fetch(`/api/flights/search?${query.toString()}`)
       .then((res) => res.json())
@@ -112,7 +143,7 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
     return () => {
       isMounted = false;
     };
-  }, [fromCode, toCode, departureDate, tripType, cabinClass, adults, childrenCount, infants]);
+  }, [fromCode, toCode, departureDate, returnDate, legsParam, tripType, cabinClass, adults, childrenCount, infants]);
 
   // Unique airlines from results
   const availableAirlines = useMemo(() => {
@@ -151,19 +182,81 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
       });
   }, [flights, selectedAirlines, stopsFilter, maxPrice, refundableOnly, timeSlot, sortBy]);
 
+  const pushUpdatedFlightQuery = (nextDeparture: string, nextReturn?: string, nextLegDates?: string[]) => {
+    const query = new URLSearchParams(searchParams.toString());
+    query.set('tripType', tripType);
+    query.set('departureDate', nextDeparture);
+    if (tripType === 'roundTrip') {
+      const safeReturn =
+        nextReturn && nextReturn >= nextDeparture ? nextReturn : nextDeparture;
+      query.set('returnDate', safeReturn);
+    }
+    if (tripType === 'multiCity' && parsedLegs.length > 0) {
+      const updatedLegs = parsedLegs.map((leg, i) => ({
+        fromAirport: leg.from,
+        fromCity: leg.fromCity || leg.from,
+        toAirport: leg.to,
+        toCity: leg.toCity || leg.to,
+        departureDate: (nextLegDates && nextLegDates[i]) || (i === 0 ? nextDeparture : leg.departureDate),
+      }));
+      query.set('legs', JSON.stringify(updatedLegs));
+      query.set('departureDate', updatedLegs[0].departureDate);
+    }
+    router.push(`/flights?${query.toString()}`);
+  };
+
+  const handleModifySearch = () => {
+    setFlightSearch({
+      tripType,
+      fromAirport: fromCode,
+      toAirport: toCode,
+      departureDate,
+      ...(tripType === 'roundTrip' ? { returnDate } : {}),
+      ...(tripType === 'multiCity' && parsedLegs.length > 0
+        ? {
+            multiCityLegs: parsedLegs.map((l) => ({
+              fromAirport: l.from,
+              fromCity: l.fromCity || l.from,
+              toAirport: l.to,
+              toCity: l.toCity || l.to,
+              departureDate: l.departureDate,
+            })),
+          }
+        : {}),
+      adults,
+      children: childrenCount,
+      infants,
+      cabinClass,
+    });
+    router.push('/#search');
+  };
+
   const handleSelectFlight = async (flight: FlightResult) => {
+    const bookedFlight: FlightResult = {
+      ...flight,
+      tripType: flight.tripType || tripType,
+      departureDate: flight.departureDate || departureDate,
+      ...(tripType === 'roundTrip' ? { returnDate: flight.returnDate || returnDate } : {}),
+    };
+    const routeLabel =
+      bookedFlight.tripType === 'multiCity' && bookedFlight.legsSummary?.length
+        ? bookedFlight.legsSummary.map((l) => l.fromAirportCode).concat(bookedFlight.legsSummary[bookedFlight.legsSummary.length - 1].toAirportCode).join(' → ')
+        : bookedFlight.tripType === 'roundTrip'
+        ? `${fromCode} ↔ ${toCode}`
+        : `${fromCode} → ${toCode}`;
+
     if (!isAuthenticated) {
-      setPendingFlight(flight);
+      setPendingFlight(bookedFlight);
       try {
         await fetch('/api/booking/intent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             productType: 'FLIGHT',
-            productTitle: `${flight.airlineName} ${flight.flightNumber} (${fromCode} -> ${toCode})`,
-            itemId: flight.id,
-            itemPayload: flight,
-            priceShownBDT: flight.totalPrice,
+            productTitle: `${bookedFlight.airlineName} ${bookedFlight.flightNumber} (${routeLabel})`,
+            itemId: bookedFlight.id,
+            itemPayload: bookedFlight,
+            priceShownBDT: bookedFlight.totalPrice,
             returnUrl: '/booking',
           }),
         });
@@ -174,7 +267,7 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
       return;
     }
 
-    setBookingItem('FLIGHT', flight);
+    setBookingItem('FLIGHT', bookedFlight);
     router.push('/booking');
   };
 
@@ -199,33 +292,158 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
     <div className="bg-brand-bg min-h-screen pb-16">
       {/* 1. Modify Search Bar Sticky Header */}
       <div className="bg-brand-navy text-white py-4 px-4 sm:px-6 lg:px-8 shadow-md">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <h1 className="flex items-center gap-2 font-bold text-lg text-white">
-              <span>{fromCode}</span>
-              <ArrowRight className="w-4 h-4 text-brand-orange" aria-hidden="true" />
-              <span>{toCode}</span>
-              <span className="sr-only">Flights from {fromCode} to {toCode}</span>
-            </h1>
+        <div className="max-w-7xl mx-auto space-y-3">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <h1 className="flex items-center gap-2 font-bold text-lg text-white">
+                {tripType === 'multiCity' && parsedLegs.length > 0 ? (
+                  <>
+                    <span>
+                      {parsedLegs
+                        .map((l) => l.from)
+                        .concat(parsedLegs[parsedLegs.length - 1].to)
+                        .join(' → ')}
+                    </span>
+                    <span className="sr-only">Multi-city flights</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{fromCode}</span>
+                    <ArrowRight className="w-4 h-4 text-brand-orange" aria-hidden="true" />
+                    <span>{toCode}</span>
+                    <span className="sr-only">Flights from {fromCode} to {toCode}</span>
+                  </>
+                )}
+              </h1>
 
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 border-l border-slate-700 pl-4">
-              <span>{departureDate}</span>
-              <span>&bull;</span>
-              <span>{tripType === 'oneWay' ? 'One Way' : 'Round Trip'}</span>
-              <span>&bull;</span>
-              <span>{adults + childrenCount + infants} Traveler(s)</span>
-              <span>&bull;</span>
-              <span className="capitalize">{cabinClass.toLowerCase()}</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 sm:border-l sm:border-slate-700 sm:pl-4">
+                <span>
+                  {tripType === 'roundTrip'
+                    ? `${departureDate} ↔ ${returnDate}`
+                    : tripType === 'multiCity' && parsedLegs.length > 0
+                    ? `${parsedLegs[0].departureDate} – ${parsedLegs[parsedLegs.length - 1].departureDate}`
+                    : departureDate}
+                </span>
+                <span>&bull;</span>
+                <span className="font-semibold text-brand-orange">
+                  {tripType === 'oneWay'
+                    ? 'One Way'
+                    : tripType === 'roundTrip'
+                    ? 'Round Trip'
+                    : `Multi-City (${parsedLegs.length || 2} Flights)`}
+                </span>
+                <span>&bull;</span>
+                <span>{adults + childrenCount + infants} Traveler(s)</span>
+                <span>&bull;</span>
+                <span className="capitalize">{cabinClass.replace('_', ' ').toLowerCase()}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <button
+                type="button"
+                onClick={() => setDateEditorOpen((prev) => !prev)}
+                className="flex-1 md:flex-none px-4 py-2 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{dateEditorOpen ? 'Hide Dates' : 'Change Dates'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleModifySearch}
+                className="flex-1 md:flex-none px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/20 transition-all text-white flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t('common.modifySearch')}</span>
+              </button>
             </div>
           </div>
 
-          <button
-            onClick={() => router.push('/#search')}
-            className="w-full md:w-auto px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/20 transition-all text-white flex items-center justify-center gap-1.5"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{t('common.modifySearch')}</span>
-          </button>
+          {/* Inline Functional Date Editor for One Way, Round Trip & Multi-City */}
+          {dateEditorOpen && (
+            <div className="bg-white/10 border border-white/15 rounded-xl p-3 flex flex-wrap items-end gap-3 animate-in fade-in">
+              {tripType === 'multiCity' && parsedLegs.length > 0 ? (
+                parsedLegs.map((leg, idx) => (
+                  <div
+                    key={idx}
+                    onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
+                    className="bg-white text-slate-900 rounded-lg px-3 py-2 min-w-[170px] cursor-pointer"
+                  >
+                    <span className="block text-[10px] font-bold uppercase text-slate-500">
+                      Flight {idx + 1}: {leg.from} → {leg.to}
+                    </span>
+                    <input
+                      type="date"
+                      value={draftLegDates[idx] || leg.departureDate}
+                      min={idx > 0 ? draftLegDates[idx - 1] || getTodayDateString(0) : getTodayDateString(0)}
+                      onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraftLegDates((prev) => prev.map((d, i) => (i === idx ? val : i > idx && d < val ? val : d)));
+                      }}
+                      className="text-xs font-bold text-brand-navy bg-transparent w-full focus:outline-none cursor-pointer"
+                    />
+                  </div>
+                ))
+              ) : (
+                <>
+                  <div
+                    onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
+                    className="bg-white text-slate-900 rounded-lg px-3 py-2 min-w-[170px] cursor-pointer"
+                  >
+                    <span className="block text-[10px] font-bold uppercase text-slate-500">
+                      Departure Date
+                    </span>
+                    <input
+                      type="date"
+                      value={draftDepartureDate}
+                      min={getTodayDateString(0)}
+                      onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraftDepartureDate(val);
+                        if (tripType === 'roundTrip' && draftReturnDate < val) {
+                          setDraftReturnDate(val);
+                        }
+                      }}
+                      className="text-xs font-bold text-brand-navy bg-transparent w-full focus:outline-none cursor-pointer"
+                    />
+                  </div>
+
+                  {tripType === 'roundTrip' && (
+                    <div
+                      onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
+                      className="bg-white text-slate-900 rounded-lg px-3 py-2 min-w-[170px] cursor-pointer"
+                    >
+                      <span className="block text-[10px] font-bold uppercase text-slate-500">
+                        Return Date
+                      </span>
+                      <input
+                        type="date"
+                        value={draftReturnDate}
+                        min={draftDepartureDate || getTodayDateString(0)}
+                        onClick={(e) => triggerNativeDatePicker(e.currentTarget)}
+                        onChange={(e) => setDraftReturnDate(e.target.value)}
+                        className="text-xs font-bold text-brand-navy bg-transparent w-full focus:outline-none cursor-pointer"
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  pushUpdatedFlightQuery(draftDepartureDate, draftReturnDate, draftLegDates);
+                  setDateEditorOpen(false);
+                }}
+                className="px-4 py-2.5 rounded-lg bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-bold shadow-sm cursor-pointer"
+              >
+                Update Dates
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -236,7 +454,10 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
             {flexibleDays.map((day) => (
               <button
                 key={day.offset}
-                onClick={() => setSelectedDayOffset(day.offset)}
+                onClick={() => {
+                  setSelectedDayOffset(day.offset);
+                  pushUpdatedFlightQuery(day.iso, draftReturnDate, [day.iso, ...draftLegDates.slice(1)]);
+                }}
                 className={`flex-1 p-2.5 rounded-xl text-center transition-all ${
                   selectedDayOffset === day.offset
                     ? 'bg-brand-navy text-white shadow-md'
@@ -527,40 +748,62 @@ export function FlightsResultsClient({ initialFlights = [] }: { initialFlights?:
                           </div>
                         </div>
 
-                        {/* Timing Schedule */}
-                        <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-6 md:gap-8 flex-1 w-full">
-                          {/* Departure */}
-                          <div className="text-left sm:text-right shrink-0">
-                            <span className="text-lg sm:text-xl md:text-2xl font-extrabold text-brand-navy block">
-                              {flight.departureTime}
-                            </span>
-                            <span className="font-bold text-xs text-slate-700 block">{flight.fromAirportCode}</span>
-                            <span className="text-[11px] text-slate-400">{flight.fromCity}</span>
-                          </div>
-
-                          {/* Flight Duration Bar */}
-                          <div className="flex flex-col items-center min-w-[72px] sm:min-w-[100px] shrink-0">
-                            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 mb-1">
-                              {formatDuration(flight.durationMinutes, locale)}
-                            </span>
-                            <div className="relative w-16 sm:w-28 md:w-32 h-0.5 bg-slate-300 flex items-center justify-center">
-                              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-brand-orange absolute left-0" />
-                              <Plane className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-navy" />
-                              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-brand-teal absolute right-0" />
+                        {/* Timing Schedule (Single or Multi-Leg Summary) */}
+                        <div className="flex-1 w-full space-y-2.5">
+                          <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-6 md:gap-8 w-full">
+                            {/* Departure */}
+                            <div className="text-left sm:text-right shrink-0">
+                              <span className="text-lg sm:text-xl md:text-2xl font-extrabold text-brand-navy block">
+                                {flight.departureTime}
+                              </span>
+                              <span className="font-bold text-xs text-slate-700 block">{flight.fromAirportCode}</span>
+                              <span className="text-[11px] text-slate-400">{flight.fromCity}</span>
                             </div>
-                            <span className="text-[9px] sm:text-[10px] font-bold text-emerald-600 mt-1">
-                              {flight.stops === 0 ? 'Direct Flight' : `${flight.stops} Stop`}
-                            </span>
+
+                            {/* Flight Duration Bar */}
+                            <div className="flex flex-col items-center min-w-[72px] sm:min-w-[100px] shrink-0">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 mb-1">
+                                {formatDuration(flight.durationMinutes, locale)}
+                              </span>
+                              <div className="relative w-16 sm:w-28 md:w-32 h-0.5 bg-slate-300 flex items-center justify-center">
+                                <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-brand-orange absolute left-0" />
+                                <Plane className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-navy" />
+                                <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-brand-teal absolute right-0" />
+                              </div>
+                              <span className="text-[9px] sm:text-[10px] font-bold text-emerald-600 mt-1">
+                                {flight.tripType === 'roundTrip'
+                                  ? 'Round Trip'
+                                  : flight.tripType === 'multiCity'
+                                  ? `${flight.legsSummary?.length || 2} Flights Package`
+                                  : flight.stops === 0
+                                  ? 'Direct Flight'
+                                  : `${flight.stops} Stop`}
+                              </span>
+                            </div>
+
+                            {/* Arrival */}
+                            <div className="text-right sm:text-left shrink-0">
+                              <span className="text-lg sm:text-xl md:text-2xl font-extrabold text-brand-navy block">
+                                {flight.arrivalTime}
+                              </span>
+                              <span className="font-bold text-xs text-slate-700 block">{flight.toAirportCode}</span>
+                              <span className="text-[11px] text-slate-400">{flight.toCity}</span>
+                            </div>
                           </div>
 
-                          {/* Arrival */}
-                          <div className="text-right sm:text-left shrink-0">
-                            <span className="text-lg sm:text-xl md:text-2xl font-extrabold text-brand-navy block">
-                              {flight.arrivalTime}
-                            </span>
-                            <span className="font-bold text-xs text-slate-700 block">{flight.toAirportCode}</span>
-                            <span className="text-[11px] text-slate-400">{flight.toCity}</span>
-                          </div>
+                          {flight.legsSummary && flight.legsSummary.length > 1 && (
+                            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+                              {flight.legsSummary.map((leg) => (
+                                <span
+                                  key={leg.legNumber}
+                                  className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium"
+                                >
+                                  <strong className="text-brand-navy">Flight {leg.legNumber}:</strong>{' '}
+                                  {leg.fromAirportCode}→{leg.toAirportCode} ({leg.departureDate}) {leg.depTime}–{leg.arrTime}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
                         {/* Baggage & Refundable Badges */}

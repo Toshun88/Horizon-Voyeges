@@ -23,6 +23,12 @@ import {
   StorageProvider,
 } from './interfaces';
 import { generatePnr, getTodayDateString } from '@/lib/utils';
+import {
+  getBusTerminalLabel,
+  getTrainStationLabel,
+  estimateBusSeatFareBDT,
+  resolveCityTransportProfile,
+} from '@/lib/transport/cityTerminals';
 
 // Helper to optionally simulate network latency only when explicitly enabled via SIMULATE_MOCK_LATENCY=true
 function sleep(minMs = 350, maxMs = 700): Promise<void> {
@@ -44,32 +50,23 @@ function hashString(str: string): number {
 }
 
 export class MockFlightProvider implements FlightProvider {
-  async searchFlights(params: FlightSearchParams): Promise<FlightResult[]> {
-    await sleep(400, 750);
-
+  private async buildSingleLegFlights(params: {
+    from: string;
+    to: string;
+    fromCityOverride?: string;
+    toCityOverride?: string;
+    departureDate: string;
+    cabinClass?: FlightSearchParams['cabinClass'];
+  }): Promise<FlightResult[]> {
     const fromCode = params.from?.toUpperCase() || 'DAC';
     const toCode = params.to?.toUpperCase() || 'CXB';
-
-    // 1. Check if DB has flights for this route
-    let dbFlights = await prisma.flight.findMany({
-      where: {
-        fromAirportCode: fromCode,
-        toAirportCode: toCode,
-      },
-    });
-
-    // If none found directly, fetch any domestic or intl flights to synthesize
-    if (dbFlights.length === 0) {
-      dbFlights = await prisma.flight.findMany({ take: 6 });
-    }
 
     const fromAirport = await prisma.airport.findUnique({ where: { code: fromCode } });
     const toAirport = await prisma.airport.findUnique({ where: { code: toCode } });
 
-    const fromCity = fromAirport?.city || fromCode;
-    const toCity = toAirport?.city || toCode;
+    const fromCity = params.fromCityOverride || fromAirport?.city || fromCode;
+    const toCity = params.toCityOverride || toAirport?.city || toCode;
 
-    // Airlines list for variety
     const airlines = [
       { code: 'BS', name: 'US-Bangla Airlines', logo: '/images/airlines/usbangla.png', aircraft: 'ATR 72-600' },
       { code: 'BG', name: 'Biman Bangladesh Airlines', logo: '/images/airlines/biman.png', aircraft: 'Boeing 737-800' },
@@ -80,8 +77,20 @@ export class MockFlightProvider implements FlightProvider {
     ];
 
     const results: FlightResult[] = [];
-    const dateSeed = hashString(params.departureDate || getTodayDateString(0));
-    const isDomestic = fromAirport?.isDomestic && toAirport?.isDomestic;
+    const dateSeed = hashString(`${fromCode}-${toCode}-${params.departureDate || getTodayDateString(0)}`);
+    const domesticSet = new Set(['DAC', 'CXB', 'CGP', 'ZYL', 'RJH', 'JSR', 'BZL', 'SPD']);
+    const isDomestic =
+      (fromAirport?.isDomestic && toAirport?.isDomestic) ||
+      (domesticSet.has(fromCode) && domesticSet.has(toCode));
+
+    const cabinMultiplier =
+      params.cabinClass === 'FIRST'
+        ? 2.4
+        : params.cabinClass === 'BUSINESS'
+        ? 1.75
+        : params.cabinClass === 'PREMIUM_ECONOMY'
+        ? 1.3
+        : 1.0;
 
     const baseFares = isDomestic ? [3800, 4200, 4500, 4900, 5200] : [24000, 31000, 37500, 42000, 48000];
     const departureSlots = isDomestic
@@ -105,7 +114,9 @@ export class MockFlightProvider implements FlightProvider {
 
     departureSlots.forEach((slot, index) => {
       const airline = selectedAirlines[index % selectedAirlines.length];
-      const basePrice = baseFares[index % baseFares.length] + ((dateSeed + index * 137) % 500);
+      const basePrice = Math.round(
+        (baseFares[index % baseFares.length] + ((dateSeed + index * 137) % 500)) * cabinMultiplier
+      );
       const taxPrice = isDomestic ? 725 : Math.floor(basePrice * 0.18);
       const flightNum = `${airline.code}-${300 + ((dateSeed + index * 43) % 690)}`;
 
@@ -115,6 +126,8 @@ export class MockFlightProvider implements FlightProvider {
         airlineCode: airline.code,
         airlineName: airline.name,
         airlineLogo: airline.logo,
+        tripType: 'oneWay',
+        departureDate: params.departureDate,
         fromAirportCode: fromCode,
         fromCity,
         toAirportCode: toCode,
@@ -124,7 +137,7 @@ export class MockFlightProvider implements FlightProvider {
         durationMinutes: slot.dur,
         stops: slot.stops,
         baggageKg: isDomestic ? (index % 2 === 0 ? 20 : 25) : 30,
-        refundable: index % 3 !== 2, // 2 out of 3 are refundable
+        refundable: index % 3 !== 2,
         basePrice,
         taxPrice,
         totalPrice: basePrice + taxPrice,
@@ -156,6 +169,182 @@ export class MockFlightProvider implements FlightProvider {
     });
 
     return results;
+  }
+
+  async searchFlights(params: FlightSearchParams): Promise<FlightResult[]> {
+    await sleep(400, 750);
+
+    const departureDate = params.departureDate || getTodayDateString(0);
+
+    // Multi-City Flight Package (Combines each leg sequentially into complete itineraries)
+    if (params.tripType === 'multiCity' && Array.isArray(params.legs) && params.legs.length >= 2) {
+      const legPools = await Promise.all(
+        params.legs.map((leg) =>
+          this.buildSingleLegFlights({
+            from: leg.from,
+            to: leg.to,
+            fromCityOverride: leg.fromCity,
+            toCityOverride: leg.toCity,
+            departureDate: leg.departureDate || departureDate,
+            cabinClass: params.cabinClass,
+          })
+        )
+      );
+
+      const firstPool = legPools[0] || [];
+      return firstPool.map((lead, idx) => {
+        const chosenLegs = legPools.map((pool, legIdx) => {
+          const picked = pool[(idx + legIdx) % pool.length] || lead;
+          return {
+            picked,
+            inputLeg: params.legs![legIdx],
+          };
+        });
+
+        const totalBase = chosenLegs.reduce((sum, l) => sum + l.picked.basePrice, 0);
+        const totalTax = chosenLegs.reduce((sum, l) => sum + l.picked.taxPrice, 0);
+        const totalDuration = chosenLegs.reduce((sum, l) => sum + l.picked.durationMinutes, 0);
+        const lastLeg = chosenLegs[chosenLegs.length - 1].picked;
+
+        return {
+          ...lead,
+          id: `mc-${chosenLegs.map((l) => l.picked.flightNumber).join('-')}-${idx}`,
+          flightNumber: chosenLegs.map((l) => l.picked.flightNumber).join(' + '),
+          tripType: 'multiCity',
+          departureDate: chosenLegs[0].inputLeg.departureDate || departureDate,
+          returnDate: lastLeg.departureDate,
+          fromAirportCode: lead.fromAirportCode,
+          fromCity: lead.fromCity,
+          toAirportCode: lastLeg.toAirportCode,
+          toCity: lastLeg.toCity,
+          durationMinutes: totalDuration,
+          stops: Math.max(0, chosenLegs.length - 1),
+          basePrice: totalBase,
+          taxPrice: totalTax,
+          totalPrice: totalBase + totalTax,
+          legsSummary: chosenLegs.map(({ picked, inputLeg }, legIdx) => ({
+            legNumber: legIdx + 1,
+            fromAirportCode: picked.fromAirportCode,
+            fromCity: picked.fromCity,
+            toAirportCode: picked.toAirportCode,
+            toCity: picked.toCity,
+            departureDate: inputLeg.departureDate || picked.departureDate || departureDate,
+            depTime: picked.departureTime,
+            arrTime: picked.arrivalTime,
+            durationMinutes: picked.durationMinutes,
+            flightNumber: picked.flightNumber,
+            airline: picked.airlineName,
+            aircraft: picked.aircraft,
+          })),
+          itinerary: chosenLegs.map(({ picked, inputLeg }, legIdx) => ({
+            segmentNumber: legIdx + 1,
+            airline: picked.airlineName,
+            flightNumber: picked.flightNumber,
+            origin: `${picked.fromCity} (${picked.fromAirportCode}) • ${inputLeg.departureDate}`,
+            destination: `${picked.toCity} (${picked.toAirportCode})`,
+            depTime: picked.departureTime,
+            arrTime: picked.arrivalTime,
+            duration: `${Math.floor(picked.durationMinutes / 60)}h ${picked.durationMinutes % 60}m`,
+            aircraft: picked.aircraft,
+          })),
+        };
+      });
+    }
+
+    // Outbound leg search (shared for oneWay and roundTrip)
+    const outboundFlights = await this.buildSingleLegFlights({
+      from: params.from,
+      to: params.to,
+      departureDate,
+      cabinClass: params.cabinClass,
+    });
+
+    // Round-Trip Flight Package (Pairs outbound + return on returnDate)
+    if (params.tripType === 'roundTrip') {
+      const returnDate = params.returnDate || departureDate;
+      const returnFlights = await this.buildSingleLegFlights({
+        from: params.to,
+        to: params.from,
+        departureDate: returnDate,
+        cabinClass: params.cabinClass,
+      });
+
+      return outboundFlights.map((out, idx) => {
+        const ret = returnFlights[(idx + 1) % returnFlights.length] || returnFlights[0] || out;
+        // ~5% round-trip combined fare efficiency
+        const combinedBase = Math.round((out.basePrice + ret.basePrice) * 0.95);
+        const combinedTax = out.taxPrice + ret.taxPrice;
+
+        return {
+          ...out,
+          id: `rt-${out.flightNumber}-${ret.flightNumber}-${idx}`,
+          flightNumber: `${out.flightNumber} / ${ret.flightNumber}`,
+          tripType: 'roundTrip',
+          departureDate,
+          returnDate,
+          basePrice: combinedBase,
+          taxPrice: combinedTax,
+          totalPrice: combinedBase + combinedTax,
+          durationMinutes: out.durationMinutes + ret.durationMinutes,
+          legsSummary: [
+            {
+              legNumber: 1,
+              fromAirportCode: out.fromAirportCode,
+              fromCity: out.fromCity,
+              toAirportCode: out.toAirportCode,
+              toCity: out.toCity,
+              departureDate,
+              depTime: out.departureTime,
+              arrTime: out.arrivalTime,
+              durationMinutes: out.durationMinutes,
+              flightNumber: out.flightNumber,
+              airline: out.airlineName,
+              aircraft: out.aircraft,
+            },
+            {
+              legNumber: 2,
+              fromAirportCode: ret.fromAirportCode,
+              fromCity: ret.fromCity,
+              toAirportCode: ret.toAirportCode,
+              toCity: ret.toCity,
+              departureDate: returnDate,
+              depTime: ret.departureTime,
+              arrTime: ret.arrivalTime,
+              durationMinutes: ret.durationMinutes,
+              flightNumber: ret.flightNumber,
+              airline: ret.airlineName,
+              aircraft: ret.aircraft,
+            },
+          ],
+          itinerary: [
+            {
+              segmentNumber: 1,
+              airline: out.airlineName,
+              flightNumber: out.flightNumber,
+              origin: `${out.fromCity} (${out.fromAirportCode}) • Outbound ${departureDate}`,
+              destination: `${out.toCity} (${out.toAirportCode})`,
+              depTime: out.departureTime,
+              arrTime: out.arrivalTime,
+              duration: `${Math.floor(out.durationMinutes / 60)}h ${out.durationMinutes % 60}m`,
+              aircraft: out.aircraft,
+            },
+            {
+              segmentNumber: 2,
+              airline: ret.airlineName,
+              flightNumber: ret.flightNumber,
+              origin: `${ret.fromCity} (${ret.fromAirportCode}) • Return ${returnDate}`,
+              destination: `${ret.toCity} (${ret.toAirportCode})`,
+              depTime: ret.departureTime,
+              arrTime: ret.arrivalTime,
+              duration: `${Math.floor(ret.durationMinutes / 60)}h ${ret.durationMinutes % 60}m`,
+              aircraft: ret.aircraft,
+            },
+          ],
+        };
+      });
+    }
+
+    return outboundFlights;
   }
 
   async getFare(flightId: string): Promise<FlightResult | null> {
@@ -394,14 +583,16 @@ export class MockBusProvider implements BusProvider {
     }
 
     const operators = [
-      { name: 'Green Line Paribahan', coach: 'Scania Multi-Axle Sleepers', fare: 2200 },
-      { name: 'Shohagh Paribahan', coach: 'Hyundai Universe AC', fare: 1800 },
-      { name: 'Hanif Enterprise', coach: 'Volvo B11R Multi-Axle AC', fare: 1750 },
-      { name: 'Saint Martin Travels', coach: 'Hino 1J AC Deluxe', fare: 1400 },
-      { name: 'Desh Travels', coach: 'Hyundai Noble AC', fare: 1600 },
+      { name: 'Green Line Paribahan', coach: 'Scania Multi-Axle Sleepers', fare: estimateBusSeatFareBDT(from, to, 1.25) },
+      { name: 'Shohagh Paribahan', coach: 'Hyundai Universe AC', fare: estimateBusSeatFareBDT(from, to, 1.08) },
+      { name: 'Hanif Enterprise', coach: 'Volvo B11R Multi-Axle AC', fare: estimateBusSeatFareBDT(from, to, 1.0) },
+      { name: 'Saint Martin Travels', coach: 'Hino 1J AC Deluxe', fare: estimateBusSeatFareBDT(from, to, 0.85) },
+      { name: 'Desh Travels', coach: 'Hyundai Noble AC', fare: estimateBusSeatFareBDT(from, to, 0.95) },
     ];
 
     const departures = ['07:30 AM', '09:00 AM', '01:30 PM', '09:00 PM', '10:30 PM', '11:15 PM'];
+    const boardingPoint = getBusTerminalLabel(from, 'boarding');
+    const droppingPoint = getBusTerminalLabel(to, 'dropping');
 
     return operators.map((op, idx) => {
       const depTime = departures[idx % departures.length];
@@ -433,8 +624,8 @@ export class MockBusProvider implements BusProvider {
         vehicleType: 'bus' as const,
         departureTime: depTime,
         arrivalTime: '06:00 AM (Next Day)',
-        boardingPoint: `${from} (Arambagh / Sayedabad / Gabtoli)`,
-        droppingPoint: `${to} (Central Bus Terminal / Jhawtola)`,
+        boardingPoint,
+        droppingPoint,
         fareBDT: op.fare,
         availableSeatsCount: 22 - idx * 2,
         seatRows: rows,
@@ -641,6 +832,46 @@ export class MockTrainProvider implements TrainProvider {
   async searchTrains(params: TrainSearchParams): Promise<TrainSearchResult[]> {
     await sleep(200, 400);
     const toNorm = (params.toStationCode || '').toLowerCase();
+    const fromProfile = resolveCityTransportProfile(params.fromStationCode || 'Dhaka');
+    const toProfile = resolveCityTransportProfile(params.toStationCode || 'Chattogram');
+    const isOriginDhaka = fromProfile.key === 'dhaka';
+
+    if (!isOriginDhaka) {
+      // Regional or connecting Bangladesh Railway corridor from the chosen origin city
+      const viaHub =
+        fromProfile.key === 'rajshahi' || fromProfile.key === 'bogura' || fromProfile.key === 'rangpur' || fromProfile.key === 'khulna'
+          ? 'Dhaka (Kamalapur) Rail Hub'
+          : 'Akhaura / Joydebpur Junction';
+      const snigdhaFare = Math.max(650, Math.round(estimateBusSeatFareBDT(fromProfile.canonicalCity, toProfile.canonicalCity, 0.72) / 10) * 10);
+      const shovanFare = Math.max(340, Math.round((snigdhaFare * 0.52) / 10) * 10);
+
+      const directRouteName =
+        fromProfile.key === 'chattogram' && (toNorm.includes('cox') || toNorm.includes('saint'))
+          ? "Chattogram–Cox's Bazar Special / Parjotak Express"
+          : fromProfile.key === 'chattogram' && (toNorm.includes('sylhet') || toNorm.includes('sreemangal'))
+          ? 'Paharika / Udayan Express'
+          : fromProfile.key === 'rajshahi' && (toNorm.includes('khulna') || toNorm.includes('sundarban'))
+          ? 'Kapotaksha / Sagardari Express'
+          : `${fromProfile.canonicalCity} → ${toProfile.canonicalCity} Intercity (via ${viaHub})`;
+
+      return [
+        {
+          trainNumber: fromProfile.key === 'chattogram' ? '816' : '792',
+          trainName: directRouteName,
+          origin: getTrainStationLabel(fromProfile.canonicalCity),
+          destination: toProfile.trainStation,
+          departureTime: '07:00',
+          arrivalTime: '17:30',
+          runningDays: ['Daily'],
+          classes: [
+            { className: 'Snigdha (AC Chair)', classCode: 'SNIGDHA', fareBDT: snigdhaFare, vatBDT: Math.round(snigdhaFare * 0.15), availableSeats: 44 },
+            { className: 'Shovan Chair', classCode: 'S_CHAIR', fareBDT: shovanFare, vatBDT: 0, availableSeats: 98 },
+          ],
+          source: 'official',
+          lastVerifiedAt: '2026-11-16T00:00:00Z',
+        },
+      ];
+    }
 
     if (toNorm.includes('sylhet') || toNorm.includes('sreemangal') || toNorm.includes('syl')) {
       return [

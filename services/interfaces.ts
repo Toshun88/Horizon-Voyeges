@@ -1,9 +1,33 @@
+export interface MultiCityLegInput {
+  from: string;
+  to: string;
+  fromCity?: string;
+  toCity?: string;
+  departureDate: string;
+}
+
+export interface FlightLegSummary {
+  legNumber: number;
+  fromAirportCode: string;
+  fromCity: string;
+  toAirportCode: string;
+  toCity: string;
+  departureDate: string;
+  depTime: string;
+  arrTime: string;
+  durationMinutes: number;
+  flightNumber: string;
+  airline: string;
+  aircraft: string;
+}
+
 export interface FlightSearchParams {
   from: string;
   to: string;
   departureDate: string;
   returnDate?: string;
   tripType: 'oneWay' | 'roundTrip' | 'multiCity';
+  legs?: MultiCityLegInput[];
   adults: number;
   children: number;
   infants: number;
@@ -16,6 +40,10 @@ export interface FlightResult {
   airlineCode: string;
   airlineName: string;
   airlineLogo?: string;
+  tripType?: 'oneWay' | 'roundTrip' | 'multiCity';
+  departureDate?: string;
+  returnDate?: string;
+  legsSummary?: FlightLegSummary[];
   fromAirportCode: string;
   fromCity: string;
   toAirportCode: string;

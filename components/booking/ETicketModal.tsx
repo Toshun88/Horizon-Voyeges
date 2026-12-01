@@ -139,13 +139,53 @@ export function extractETicketInfo(booking: any): ParsedETicketInfo {
   if (bookingType === 'FLIGHT') {
     const from = item.fromCity || item.origin || item.from || 'DAC';
     const to = item.toCity || item.destination || item.to || 'CXB';
+    const tripMode = item.tripType || 'oneWay';
     mainTitle = item.airlineName || mainTitle;
-    routeLine = `${from} → ${to}`;
-    subtitle = `Flight ${item.flightNumber || firstItemRecord.description || ''}`.trim();
-    if (item.flightNumber) detailRows.push({ label: 'Flight Number', value: String(item.flightNumber) });
+    if (tripMode === 'multiCity' && Array.isArray(item.legsSummary) && item.legsSummary.length > 0) {
+      routeLine = item.legsSummary.map((l: any) => `${l.fromAirportCode} → ${l.toAirportCode}`).join(' | ');
+      subtitle = `Multi-City Flight Itinerary (${item.legsSummary.length} Flights)`;
+      detailRows.push({ label: 'Trip Type', value: `Multi-City (${item.legsSummary.length} Segments)` });
+      item.legsSummary.forEach((leg: any, idx: number) => {
+        detailRows.push({
+          label: `Flight ${idx + 1} (${leg.departureDate || ''})`,
+          value: `${leg.fromCity} (${leg.fromAirportCode}) → ${leg.toCity} (${leg.toAirportCode}) • ${leg.depTime}–${leg.arrTime}`,
+        });
+      });
+    } else if (tripMode === 'roundTrip') {
+      routeLine = `${from} ↔ ${to}`;
+      subtitle = `Round-Trip Flight • ${item.flightNumber || ''}`.trim();
+      detailRows.push({ label: 'Trip Type', value: 'Round Trip' });
+      if (item.flightNumber) detailRows.push({ label: 'Flight Numbers', value: String(item.flightNumber) });
+      detailRows.push({ label: 'Route', value: routeLine });
+      if (item.selectedDate || item.departureDate)
+        detailRows.push({ label: 'Outbound Date', value: String(item.selectedDate || item.departureDate) });
+      if (item.returnDate)
+        detailRows.push({ label: 'Return Date', value: String(item.returnDate) });
+    } else if (item?.isGroupTour) {
+    mainTitle = item.title || mainTitle;
+    routeLine = `${item.originTerminal || item.origin} → ${item.destinationTerminal || item.destination}`;
+    subtitle = `Group Tour Package (${item.memberCount || 30} Members) • Offline Cash Payment`;
     detailRows.push({ label: 'Route', value: routeLine });
-    if (item.selectedDate || item.departureDate)
-      detailRows.push({ label: 'Travel Date', value: String(item.selectedDate || item.departureDate) });
+    if (item.selectedDate) detailRows.push({ label: 'Start Date', value: String(item.selectedDate) });
+    if (item.duration) detailRows.push({ label: 'Duration', value: String(item.duration) });
+    detailRows.push({ label: 'Group Size & Rooms', value: `${item.memberCount} Members • ${item.roomsNeeded || 8} Rooms` });
+    detailRows.push({ label: 'Payment Mode', value: 'Offline Cash Only (0% Online Fee)' });
+    if (Array.isArray(item.expenseItems)) {
+      item.expenseItems.forEach((exp: any) => {
+        detailRows.push({
+          label: exp.title,
+          value: `৳${Number(exp.amountBDT || 0).toLocaleString()} (৳${Number(exp.perPersonBDT || 0).toLocaleString()}/p)`,
+        });
+      });
+    }
+  } else {
+      routeLine = `${from} → ${to}`;
+      subtitle = `Flight ${item.flightNumber || firstItemRecord.description || ''}`.trim();
+      if (item.flightNumber) detailRows.push({ label: 'Flight Number', value: String(item.flightNumber) });
+      detailRows.push({ label: 'Route', value: routeLine });
+      if (item.selectedDate || item.departureDate)
+        detailRows.push({ label: 'Travel Date', value: String(item.selectedDate || item.departureDate) });
+    }
     if (item.departureTime) detailRows.push({ label: 'Departure', value: String(item.departureTime) });
     if (item.arrivalTime) detailRows.push({ label: 'Arrival', value: String(item.arrivalTime) });
     if (item.cabinClass || item.class)
@@ -204,6 +244,23 @@ export function extractETicketInfo(booking: any): ParsedETicketInfo {
     if (item.processingDays) detailRows.push({ label: 'Processing Window', value: `${item.processingDays}` });
     if (item.travelDate) detailRows.push({ label: 'Intended Travel Date', value: String(item.travelDate) });
     detailRows.push({ label: 'Applicants', value: `${item.applicantCount || passengers.length} Person(s)` });
+  } else if (item?.isGroupTour) {
+    mainTitle = item.title || mainTitle;
+    routeLine = `${item.originTerminal || item.origin} → ${item.destinationTerminal || item.destination}`;
+    subtitle = `Group Tour Package (${item.memberCount || 30} Members) • Offline Cash Payment`;
+    detailRows.push({ label: 'Route', value: routeLine });
+    if (item.selectedDate) detailRows.push({ label: 'Start Date', value: String(item.selectedDate) });
+    if (item.duration) detailRows.push({ label: 'Duration', value: String(item.duration) });
+    detailRows.push({ label: 'Group Size & Rooms', value: `${item.memberCount} Members • ${item.roomsNeeded || 8} Rooms` });
+    detailRows.push({ label: 'Payment Mode', value: 'Offline Cash Only (0% Online Fee)' });
+    if (Array.isArray(item.expenseItems)) {
+      item.expenseItems.forEach((exp: any) => {
+        detailRows.push({
+          label: exp.title,
+          value: `৳${Number(exp.amountBDT || 0).toLocaleString()} (৳${Number(exp.perPersonBDT || 0).toLocaleString()}/p)`,
+        });
+      });
+    }
   } else {
     mainTitle = item.title || item.package?.title || mainTitle;
     routeLine = item.destination || 'Curated Travel Package';

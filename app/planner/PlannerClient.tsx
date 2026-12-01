@@ -261,6 +261,8 @@ export function PlannerClient({
       selectedOptions: plan.realOptions,
       travelers: plan.travelers,
       roomSharing: plan.groupSummary?.roomSharing,
+      origin: plan.origin,
+      destination: plan.practicalInfo?.destinationName,
       exchangeRateBDTPerUSD: plan.budget.exchangeRateBDTPerUSD,
     });
 
@@ -334,6 +336,88 @@ export function PlannerClient({
       return null;
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleBookGroupTour = async () => {
+    if (!plan) return;
+
+    const memberCount = Math.max(2, plan.travelers.adults + plan.travelers.children);
+    const originCity = plan.origin || 'Dhaka';
+    const destCity = plan.practicalInfo?.destinationName || "Cox's Bazar";
+    const groupOption: RealOption = {
+      id: 'group-tour-package',
+      productType: 'PACKAGE',
+      title: plan.title,
+      supplierReference: `GRP-${plan.id}`,
+      subtitle: `${originCity} (${plan.groupSummary?.originTerminal || originCity}) → ${destCity} • ${memberCount} Members • Offline Cash`,
+      origin: originCity,
+      destination: destCity,
+      operator: 'Horizon Group Tours',
+      priceBDT: plan.budget.totalBDT,
+      pricePaisa: plan.budget.totalBDT * 100,
+      currency: 'BDT',
+      source: 'Horizon Group Tour Planner',
+      fetchedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      isAvailable: true,
+      availabilityNote: 'Offline Cash Payment Only (0% Gateway Fee)',
+      bookingActionPayload: {
+        productType: 'PACKAGE',
+        isGroupTour: true,
+        paymentMode: 'OFFLINE_CASH',
+        title: plan.title,
+        origin: originCity,
+        originTerminal: plan.groupSummary?.originTerminal || originCity,
+        destination: destCity,
+        destinationTerminal: plan.groupSummary?.destinationTerminal || destCity,
+        selectedDate: plan.startDate,
+        endDate: plan.endDate,
+        duration: `${plan.durationDays} Days / ${plan.durationNights} Nights`,
+        durationDays: plan.durationDays,
+        nights: plan.durationNights,
+        memberCount,
+        roomsNeeded: plan.groupSummary?.roomsNeeded || Math.ceil(memberCount / 4),
+        roomSharing: plan.groupSummary?.roomSharing || 'quad',
+        transportPlanLabel: plan.groupSummary?.transportPlanLabel || 'Reserved Coach',
+        perPersonBDT: plan.budget.perPersonBDT,
+        totalPrice: plan.budget.totalBDT,
+        priceBDT: plan.budget.totalBDT,
+        expenseItems: plan.budget.expenseItems || [],
+      },
+    };
+
+    if (!isAuthenticated) {
+      redirectToLoginPreservingPlan();
+      return;
+    }
+
+    setBookingLoadingId('group-tour-package');
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/trips/${savedTripId || 'preview'}/book-intent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          option: groupOption,
+          passengersCount: 1,
+          returnUrl: '/booking',
+        }),
+      });
+
+      const json = await res.json();
+      if (json.success && json.redirectUrl) {
+        router.push(json.redirectUrl);
+      } else if (res.status === 401) {
+        redirectToLoginPreservingPlan();
+      } else {
+        showNotice('error', json.error || 'Could not start group tour checkout.');
+      }
+    } catch (err) {
+      console.error(err);
+      showNotice('error', 'Error starting group tour checkout. Please try again.');
+    } finally {
+      setBookingLoadingId(null);
     }
   };
 
@@ -685,6 +769,24 @@ export function PlannerClient({
                       <span>{isExporting ? 'Preparing...' : isBn ? 'প্রিন্ট / PDF' : 'Print / PDF'}</span>
                     </button>
 
+                    <button
+                      type="button"
+                      onClick={handleBookGroupTour}
+                      disabled={bookingLoadingId === 'group-tour-package'}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orange-hover text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      <Wallet className="w-3.5 h-3.5" />
+                      <span>
+                        {bookingLoadingId === 'group-tour-package'
+                          ? isBn
+                            ? 'খুলছে...'
+                            : 'Starting...'
+                          : isBn
+                          ? 'গ্রুপ ট্যুর বুক (ক্যাশ)'
+                          : 'Book Group Tour (Cash)'}
+                      </span>
+                    </button>
+
                     {history.length > 0 && (
                       <button
                         type="button"
@@ -802,9 +904,11 @@ export function PlannerClient({
 
                 {resultTab === 'options' && (
                   <LiveOptionsPanel
+                    plan={plan}
                     options={plan.realOptions}
                     tripId={savedTripId || plan.id}
                     onBookOption={handleBookOption}
+                    onBookGroupTour={handleBookGroupTour}
                     bookingLoadingId={bookingLoadingId}
                   />
                 )}

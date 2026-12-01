@@ -51,35 +51,56 @@ export function BudgetPanel({
     return `৳${bdt.toLocaleString()}`;
   };
 
-  const rows = [
-    {
-      label: isBn ? 'গ্রুপ পরিবহন (বাস / ট্রেন / লঞ্চ)' : 'Group Transport (Bus / Train / Ship)',
-      amount: budget.transportBDT,
-      barColor: 'bg-blue-500',
-    },
-    {
-      label: isBn
-        ? `গ্রুপ আবাসন (${roomsNeeded}টি রুম)`
-        : `Group Accommodation (${roomsNeeded} rooms • ${sharingLabel})`,
-      amount: budget.accommodationBDT,
-      barColor: 'bg-amber-500',
-    },
-    {
-      label: isBn ? 'বনফায়ার, সাইটসিয়িং ও অ্যাক্টিভিটি' : 'Bonfire, Sightseeing & Group Games',
-      amount: budget.activitiesBDT,
-      barColor: 'bg-emerald-500',
-    },
-    {
-      label: isBn ? 'গ্রুপ ক্যাটারিং ও খাবার' : 'Group Meals & Catering',
-      amount: budget.mealsBDT,
-      barColor: 'bg-rose-500',
-    },
-    {
-      label: isBn ? 'জরুরি রিজার্ভ ফান্ড (৫%)' : 'Organizer Emergency Reserve (5%)',
-      amount: budget.contingencyAndFeesBDT,
-      barColor: 'bg-purple-500',
-    },
-  ];
+  const barColorMap: Record<string, string> = {
+    transport: 'bg-blue-500',
+    accommodation: 'bg-amber-500',
+    activities: 'bg-emerald-500',
+    meals: 'bg-rose-500',
+    reserve: 'bg-purple-500',
+  };
+
+  const rows =
+    budget.expenseItems && budget.expenseItems.length > 0
+      ? budget.expenseItems.map((item) => ({
+          label: item.title,
+          description: item.description,
+          amount: item.amountBDT,
+          barColor: barColorMap[item.category] || 'bg-slate-500',
+        }))
+      : [
+          {
+            label: isBn ? 'গ্রুপ পরিবহন (বাস / ট্রেন / লঞ্চ)' : 'Group Transport (Bus / Train / Ship)',
+            description: undefined as string | undefined,
+            amount: budget.transportBDT,
+            barColor: 'bg-blue-500',
+          },
+          {
+            label: isBn
+              ? `গ্রুপ আবাসন (${roomsNeeded}টি রুম)`
+              : `Group Accommodation (${roomsNeeded} rooms • ${sharingLabel})`,
+            description: undefined as string | undefined,
+            amount: budget.accommodationBDT,
+            barColor: 'bg-amber-500',
+          },
+          {
+            label: isBn ? 'বনফায়ার, সাইটসিয়িং ও অ্যাক্টিভিটি' : 'Bonfire, Sightseeing & Group Games',
+            description: undefined as string | undefined,
+            amount: budget.activitiesBDT,
+            barColor: 'bg-emerald-500',
+          },
+          {
+            label: isBn ? 'গ্রুপ ক্যাটারিং ও খাবার' : 'Group Meals & Catering',
+            description: undefined as string | undefined,
+            amount: budget.mealsBDT,
+            barColor: 'bg-rose-500',
+          },
+          {
+            label: isBn ? 'জরুরি রিজার্ভ ফান্ড (৫%)' : 'Organizer Emergency Reserve (5%)',
+            description: undefined as string | undefined,
+            amount: budget.contingencyAndFeesBDT,
+            barColor: 'bg-purple-500',
+          },
+        ];
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
@@ -160,8 +181,13 @@ export function BudgetPanel({
             const perMemberRow = Math.round(row.amount / totalMembers);
             return (
               <div key={row.label} className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-slate-700 font-semibold">{row.label}</span>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-slate-700 font-semibold block">{row.label}</span>
+                    {row.description && (
+                      <span className="text-[11px] text-slate-500 block mt-0.5">{row.description}</span>
+                    )}
+                  </div>
                   <span className="font-bold text-slate-900 shrink-0">
                     {formatCost(row.amount)}{' '}
                     <span className="text-[10px] font-medium text-slate-500">
