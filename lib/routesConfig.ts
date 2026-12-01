@@ -122,10 +122,11 @@ export function isPublicPath(pathname: string): boolean {
  * Checks if a pathname strictly requires a logged-in user
  */
 export function isAuthRequiredPath(pathname: string): boolean {
-  // Exclude intent creation, verified legacy guest lookup, public shared trips, and stateless preview PDF export
+  // Exclude intent creation, verified legacy guest lookup/cancellation, public shared trips, and stateless preview PDF export
   if (
     pathname === '/api/booking/intent' ||
     pathname === '/api/bookings/lookup' ||
+    pathname === '/api/bookings/cancel' ||
     pathname === '/api/trips/preview/export' ||
     pathname.startsWith('/api/trips/share/')
   ) {

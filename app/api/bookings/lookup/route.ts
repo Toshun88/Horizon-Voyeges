@@ -21,6 +21,7 @@ export async function GET(request: Request) {
         items: true,
         payments: true,
         tickets: true,
+        refunds: true,
         passengers: {
           select: {
             title: true,

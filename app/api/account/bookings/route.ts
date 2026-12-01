@@ -95,22 +95,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Booking not found' }, { status: 404 });
     }
 
-    const refundRes = await RefundEngine.processRefund({
+    const result = await RefundEngine.cancelAndRefundBooking({
       bookingId: booking.id,
       reason,
       operator: session.user.email || session.user.id,
     });
 
-    if (!refundRes.success) {
-      await prisma.booking.update({
-        where: { id: booking.id },
-        data: { status: 'CANCELLED' },
-      });
+    if (!result.success) {
+      return NextResponse.json(
+        { success: false, error: result.error || result.message, refund: result },
+        { status: 400 }
+      );
     }
 
     return NextResponse.json({
       success: true,
-      refund: refundRes,
+      refund: result,
     });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

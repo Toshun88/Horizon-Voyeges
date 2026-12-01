@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Calendar,
   Share2,
+  XCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/translations';
 import { formatPrice } from '@/lib/utils';
@@ -31,6 +32,11 @@ export function ManageBookingClient() {
   const [booking, setBooking] = useState<any | null>(null);
   const [error, setError] = useState('');
   const [ticketModalOpen, setTicketModalOpen] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('Change of travel plan');
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [cancelMsg, setCancelMsg] = useState('');
+  const [cancelErr, setCancelErr] = useState('');
 
   const handleLookup = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -56,6 +62,38 @@ export function ManageBookingClient() {
       setError('Failed to connect to booking database.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!booking || cancelLoading) return;
+    setCancelLoading(true);
+    setCancelErr('');
+    try {
+      const res = await fetch('/api/bookings/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingReference: booking.bookingReference,
+          contact: emailOrPhone,
+          reason: cancelReason,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCancelMsg(data.refund?.message || 'Booking cancelled successfully.');
+        await handleLookup();
+        setTimeout(() => {
+          setCancelModalOpen(false);
+          setCancelMsg('');
+        }, 2500);
+      } else {
+        setCancelErr(data.error || 'Could not process cancellation.');
+      }
+    } catch {
+      setCancelErr('Network error while cancelling booking.');
+    } finally {
+      setCancelLoading(false);
     }
   };
 
@@ -195,6 +233,25 @@ export function ManageBookingClient() {
                     <Printer className="w-4 h-4" />
                     <span>Print E-Ticket / Receipt</span>
                   </button>
+
+                  {!['CANCELLED', 'VOIDED', 'REFUNDED'].includes(booking.status) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCancelErr('');
+                        setCancelMsg('');
+                        setCancelModalOpen(true);
+                      }}
+                      className="px-5 py-2.5 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span>
+                        {booking.status === 'PAID' || booking.status === 'CONFIRMED'
+                          ? 'Cancel & Refund'
+                          : 'Cancel Booking'}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="text-xs text-slate-500 flex items-center gap-1.5">
@@ -211,6 +268,72 @@ export function ManageBookingClient() {
           onClose={() => setTicketModalOpen(false)}
           booking={booking}
         />
+
+        {cancelModalOpen && booking && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+              <h3 className="font-extrabold text-lg text-brand-navy">
+                Cancel Booking &amp; Request Refund
+              </h3>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <p className="text-slate-600">
+                  PNR: <strong className="font-mono text-brand-navy">{booking.bookingReference}</strong> &bull; Status:{' '}
+                  <strong>{booking.status}</strong>
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {booking.payments?.some((p: any) => p.status === 'PAID')
+                    ? 'Online paid ticket: Policy refund will be processed automatically with a Credit Note.'
+                    : 'Pending reservation hold: Cancels immediately with ৳0 charge.'}
+                </p>
+              </div>
+
+              {cancelErr && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{cancelErr}</span>
+                </div>
+              )}
+
+              {cancelMsg ? (
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <span>{cancelMsg}</span>
+                </div>
+              ) : (
+                <>
+                  <select
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+                  >
+                    <option value="Change of travel plan">Change of travel plan</option>
+                    <option value="Flight / Bus schedule change">Flight / Bus schedule change</option>
+                    <option value="Medical emergency">Medical emergency</option>
+                    <option value="Booked by mistake / Duplicate booking">Booked by mistake / Duplicate booking</option>
+                  </select>
+                  <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      disabled={cancelLoading}
+                      onClick={() => setCancelModalOpen(false)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                    >
+                      Keep Booking
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cancelLoading}
+                      onClick={handleConfirmCancel}
+                      className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {cancelLoading ? 'Processing...' : 'Confirm Cancellation'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

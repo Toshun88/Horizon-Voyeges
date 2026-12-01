@@ -357,10 +357,21 @@ export class PaymentStateMachine {
             description: `Ticket revenue recognized for booking ${payment.booking.bookingReference}`,
           },
         });
-      } else if (targetStatus === 'REFUNDED') {
+      } else if (targetStatus === 'REFUNDED' || targetStatus === 'PARTIALLY_REFUNDED') {
         await tx.booking.update({
           where: { id: payment.bookingId },
-          data: { status: 'REFUNDED', ticketingStatus: 'VOIDED' },
+          data: {
+            status: targetStatus === 'REFUNDED' ? 'REFUNDED' : 'CANCELLED',
+            ticketingStatus: 'VOIDED',
+          },
+        });
+
+        await tx.inventoryLock.deleteMany({
+          where: { bookingReference: payment.booking.bookingReference },
+        });
+
+        await tx.trainSeatOccupancy.deleteMany({
+          where: { bookingId: payment.booking.bookingReference },
         });
 
         // Ledger: Record refund
@@ -371,7 +382,7 @@ export class PaymentStateMachine {
             accountType: 'REFUNDS_PAYABLE',
             entryType: 'DEBIT',
             amountPaisa: refundAmountPaisa || updated.amountPaisa,
-            description: `Refund processed for booking ${payment.booking.bookingReference}: ${reason}`,
+            description: `Refund (${targetStatus}) processed for booking ${payment.booking.bookingReference}: ${reason}`,
           },
         });
         await tx.ledgerEntry.create({
